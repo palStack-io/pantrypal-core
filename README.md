@@ -1,21 +1,33 @@
-<div align="center">
-  <img width="120" height="120" alt="pantryPal" src="pantryPal.png" />
-  <h1>pantryPal</h1>
-  <p><strong>Know what's in your kitchen. Use it before it goes off.</strong></p>
+<p align="center">
+  <img src="pantryPal.png" width="112" alt="The pantryPal mark">
+</p>
 
-  <p>
-    <a href="#quick-start">Quick start</a> ·
-    <a href="https://pantrydemo.palstack.io">Live demo</a> ·
-    <a href="https://palstack.io/pantrypal/docs">Documentation</a> ·
-    <a href="https://discord.gg/mcgcp7RdYs">Discord</a>
-  </p>
+<h1 align="center">pantryPal</h1>
 
-  <p>
-    <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-    <a href="https://github.com/orgs/palStack-io/packages?repo_name=pantrypal-core"><img alt="Images on GHCR" src="https://img.shields.io/badge/images-ghcr.io-2496ED"></a>
-    <a href="docs/HOME_ASSISTANT.md"><img alt="Works with Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-works%20with-41BDF5"></a>
-  </p>
-</div>
+<p align="center">
+  <strong>Know what's in your kitchen. Use it before it goes off.</strong><br>
+  Scan what you buy, see what expires soon, keep one shared shopping list, and cook from what you have.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="license: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-FA7B17"></a>
+  <a href="https://github.com/orgs/palStack-io/packages?repo_name=pantrypal-core"><img alt="images: ghcr.io" src="https://img.shields.io/badge/images-ghcr.io-555"></a>
+  <a href="docs/HOME_ASSISTANT.md"><img alt="works with: Home Assistant" src="https://img.shields.io/badge/works%20with-Home%20Assistant-555"></a>
+  <a href="https://discord.gg/mcgcp7RdYs"><img alt="chat: Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
+</p>
+
+<p align="center">
+  <a href="https://pantrydemo.palstack.io"><img alt="Try the demo" src="https://img.shields.io/badge/Try%20the%20demo-pantrydemo-FA7B17?style=for-the-badge"></a>
+  &nbsp;
+  <a href="#quick-start"><img alt="Self-host it" src="https://img.shields.io/badge/Self--host%20it-Docker-FA7B17?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="https://palstack.io/pantrypal/docs">Documentation</a> &middot;
+  <a href="https://palstack.io/pantrypal">Website</a> &middot;
+  <a href="https://palstack.io">palStack.io</a>
+</p>
 
 pantryPal is a self-hosted pantry tracker for a household. Scan or type in what you buy, see what is about to expire,
 keep one shared shopping list, and find recipes that use what you already have. It runs on your own server with
