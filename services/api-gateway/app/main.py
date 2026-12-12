@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends, Response, Request, status
+from fastapi import FastAPI, HTTPException, Depends, Response, Request, status, Cookie, Header
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -336,18 +336,21 @@ async def login(request: Request, body: LoginRequest, response: Response):
     return response_data
 
 @app.post("/api/auth/logout")
-async def logout(response: Response, auth = Depends(get_current_auth)):
-    """Logout (delete current session)"""
-    if AUTH_MODE != "full":
-        return {"message": "Logout not needed in current auth mode"}
-    
-    # Only session-based auth can logout
-    if auth.get("type") == "session":
-        # Delete session cookie
-        response.delete_cookie(key="session_token")
-        return {"message": "Logged out successfully"}
-    
-    return {"message": "Not logged in via session"}
+async def logout(
+    response: Response,
+    session_token: Optional[str] = Cookie(None, alias="session_token"),
+    authorization: Optional[str] = Header(None),
+):
+    """Logout: end the current session on the server and clear the cookie, in every AUTH_MODE"""
+    token = None
+    if authorization and authorization.startswith('Bearer '):
+        token = authorization.replace('Bearer ', '')
+    elif session_token:
+        token = session_token
+    if token:
+        pg_auth.delete_session(token)
+    response.delete_cookie(key="session_token")
+    return {"message": "Logged out successfully" if token else "Not logged in via session"}
 
 @app.post("/api/auth/register")
 @limiter.limit("5/minute")
