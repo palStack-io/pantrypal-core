@@ -30,6 +30,10 @@ APPLE_BUNDLE_ID = "com.palstack.pantrypal"
 GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
 APPLE_DISCOVERY_URL = "https://appleid.apple.com/.well-known/openid-configuration"
 
+# Expected `iss` claim per provider (Google documents both forms).
+GOOGLE_ISSUER = ("https://accounts.google.com", "accounts.google.com")
+APPLE_ISSUER = "https://appleid.apple.com"
+
 _JWKS_CACHE_TTL = 3600
 _jwks_cache: Dict[str, tuple] = {}  # discovery_url -> (keys, expires_at)
 
@@ -53,9 +57,9 @@ def _provider_config(provider: str) -> Dict[str, str]:
         client_id = google_client_id()
         if not client_id:
             raise ValueError("Google sign-in is not configured on this server")
-        return {"client_id": client_id, "discovery_url": GOOGLE_DISCOVERY_URL}
+        return {"client_id": client_id, "discovery_url": GOOGLE_DISCOVERY_URL, "issuer": GOOGLE_ISSUER}
     if provider == "apple":
-        return {"client_id": APPLE_BUNDLE_ID, "discovery_url": APPLE_DISCOVERY_URL}
+        return {"client_id": APPLE_BUNDLE_ID, "discovery_url": APPLE_DISCOVERY_URL, "issuer": APPLE_ISSUER}
     raise ValueError(f"Unknown OIDC provider: {provider}")
 
 
@@ -92,7 +96,8 @@ async def verify_id_token(provider: str, id_token: str) -> Dict:
     try:
         # Algorithm is pinned here (RS256) — never trust the alg from the untrusted JWT header.
         claims = jose_jwt.decode(
-            id_token, matching, algorithms=["RS256"], audience=config["client_id"]
+            id_token, matching, algorithms=["RS256"],
+            audience=config["client_id"], issuer=config["issuer"],
         )
     except Exception as exc:
         raise ValueError(f"ID token verification failed: {exc}")

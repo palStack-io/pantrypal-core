@@ -89,3 +89,43 @@ def test_new_sso_account_is_verified_only_if_the_provider_said_so(db):
     b = pg_auth.create_user_from_oidc("dina", "dina@example.com", email_verified=True)
     assert a["email_verified"] is False and _user(db, a["id"]).email_verified is False
     assert b["email_verified"] is True
+
+
+def _signed_token(iss):
+    import asyncio  # noqa: F401
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from jose import jwk, jwt
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                            serialization.NoEncryption())
+    public = jwk.construct(key.public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo), "RS256").to_dict()
+    public["kid"] = "k1"
+    now = int(datetime.utcnow().timestamp())
+    token = jwt.encode({"iss": iss, "aud": "client", "sub": "s1", "email": "a@example.com",
+                        "iat": now, "exp": now + 600}, pem, algorithm="RS256", headers={"kid": "k1"})
+    return token, public
+
+
+@pytest.mark.parametrize("iss,ok", [
+    ("https://accounts.google.com", True),
+    ("accounts.google.com", True),
+    ("https://evil.example.com", False),
+])
+def test_native_tokens_are_checked_for_their_issuer(monkeypatch, iss, ok):
+    import asyncio
+
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "client")
+    token, public = _signed_token(iss)
+
+    async def fake_jwks(url):
+        return [public]
+
+    monkeypatch.setattr(oidc, "_fetch_jwks", fake_jwks)
+    if ok:
+        assert asyncio.run(oidc.verify_id_token("google", token))["sub"] == "s1"
+    else:
+        with pytest.raises(ValueError):
+            asyncio.run(oidc.verify_id_token("google", token))
