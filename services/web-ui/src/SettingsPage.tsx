@@ -4,7 +4,7 @@ import { getColors, spacing, borderRadius, getShadows } from './colors';
 import { useToast } from './components/Toast';
 import { useDialog } from './components/DialogProvider';
 import { getDefaultLocations, getDefaultCategories } from './defaults';
-import { getItems, addItemManual, getRecipeIntegration, createRecipeIntegration, deleteRecipeIntegration, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory } from './api';
+import { getItems, addItemManual, getRecipeIntegration, createRecipeIntegration, deleteRecipeIntegration, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory, setApiKey } from './api';
 import { useTheme } from './context/ThemeContext';
 import type { User as UserType } from './types';
 
@@ -292,9 +292,8 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     setApiUrl(stored);
     setSavedUrl(stored);
 
-    const savedApiKey = localStorage.getItem('API_KEY');
-    setCurrentApiKey(savedApiKey || '');
-    setShowApiKeyInput(!!savedApiKey);
+    // An API key is never kept in browser storage; clear any copy an older version left behind.
+    try { localStorage.removeItem('API_KEY'); } catch { /* storage denied */ }
 
     loadLocationsAndCategories();
 
@@ -769,13 +768,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     localStorage.setItem('API_BASE_URL', cleanUrl);
     setSavedUrl(cleanUrl);
 
-    if (currentApiKey.trim()) {
-      localStorage.setItem('API_KEY', currentApiKey.trim());
-    } else {
-      localStorage.removeItem('API_KEY');
-    }
+    // The key stays in memory for this tab only: it is never written to browser storage.
+    setApiKey(showApiKeyInput ? currentApiKey.trim() : null);
+    setCurrentApiKey('');
 
-    toast.success('Connection settings saved — please refresh the page for changes to take effect.');
+    toast.success('Connection settings saved. Refresh the page for a new server address to take effect; an API key is kept for this tab only and must be entered again after a refresh.');
   };
 
   const copyToClipboard = (text) => {
