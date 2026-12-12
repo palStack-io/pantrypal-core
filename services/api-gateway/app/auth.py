@@ -79,15 +79,10 @@ async def verify_api_key_or_session(
     authorization: Optional[str] = Header(None)
 ):
     """
-    Verify either API key or session token (supports both cookies and Authorization header)
-    API key takes precedence if both provided
+    Verify either a session token or an API key (supports both cookies and Authorization header).
+    A valid session wins over an API key, so a signed-in person is never treated as the key; a stale session
+    plus a valid key still falls through to the key.
     """
-    # Try API key first (for Home Assistant and other services)
-    if x_api_key:
-        key_info = validate_api_key(x_api_key)
-        if key_info:
-            return {"type": "api_key", **key_info}
-    
     # Try session token from Authorization header (mobile)
     if authorization and authorization.startswith('Bearer '):
         token = authorization.replace('Bearer ', '')
@@ -100,6 +95,12 @@ async def verify_api_key_or_session(
         user_info = validate_session(session_token)
         if user_info:
             return {"type": "session", **user_info}
+    
+    # Then an API key (for Home Assistant and other services)
+    if x_api_key:
+        key_info = validate_api_key(x_api_key)
+        if key_info:
+            return {"type": "api_key", **key_info}
     
     # Neither worked
     raise HTTPException(
@@ -117,7 +118,7 @@ async def verify_smart_auth(
 ):
     """
     Smart authentication mode:
-    - FIRST: Check for API key or session token (explicit authentication)
+    - FIRST: Check for a session token, then an API key (explicit authentication)
     - LAST: Fall back to trusted network check (implicit authentication)
     - External network without auth → Reject
     
@@ -127,24 +128,24 @@ async def verify_smart_auth(
     client_ip = get_client_ip(request)
     trusted = is_trusted_request(request)
     
-    # FIRST: Try API key (always works, takes priority)
-    if x_api_key:
-        key_info = validate_api_key(x_api_key)
-        if key_info:
-            return {"type": "api_key", "trusted": trusted, **key_info}
-    
-    # SECOND: Try session token from Authorization header (mobile)
+    # FIRST: Try session token from Authorization header (mobile)
     if authorization and authorization.startswith('Bearer '):
         token = authorization.replace('Bearer ', '')
         user_info = validate_session(token)
         if user_info:
             return {"type": "session", "trusted": trusted, **user_info}
     
-    # THIRD: Try session token from cookie (web)
+    # SECOND: Try session token from cookie (web)
     if session_token:
         user_info = validate_session(session_token)
         if user_info:
             return {"type": "session", "trusted": trusted, **user_info}
+    
+    # THIRD: Try an API key (a valid session above wins over a key)
+    if x_api_key:
+        key_info = validate_api_key(x_api_key)
+        if key_info:
+            return {"type": "api_key", "trusted": trusted, **key_info}
     
     # LAST: Check if from trusted network (allow without explicit auth)
     if trusted:
@@ -174,6 +175,18 @@ async def get_current_auth(
     Use this for all protected endpoints
     Supports both cookies (web) and Authorization header (mobile)
     """
+    auth = await _current_auth_for_mode(request, x_api_key, session_token, authorization)
+    # A read-only API key may only read, on every route (recipes, meal plan and pictures included).
+    if (auth.get("type") == "api_key" and auth.get("is_read_only")
+            and request is not None and request.method not in ("GET", "HEAD", "OPTIONS")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This API key is read-only and cannot perform write operations"
+        )
+    return auth
+
+
+async def _current_auth_for_mode(request, x_api_key, session_token, authorization):
     # Mode: none - no authentication required
     if AUTH_MODE == "none":
         return {"type": "none", "name": "Anonymous", "trusted": True}
