@@ -233,7 +233,7 @@ try:
             mark_email_verified(user["id"])
             user_ids[user_data["username"]] = user["id"]
 
-            print(f"✅ Created demo user '{user_data['username']}' (password: {user_data['password']})")
+            print(f"✅ Created demo user '{user_data['username']}'")
 
         except ValueError as e:
             if "already exists" in str(e):
@@ -258,12 +258,11 @@ try:
     print("   - All demo users share the same recipes")
     print("   - Favorites, notes, and cooking history are per-user")
     print("\nDemo Accounts (auto-logout after 10 minutes):")
-    print(f"  Username: demo1     Password: {_demo_password}")
-    print(f"  Username: demo2     Password: {_demo_password}")
-    print(f"  Username: demo3     Password: {_demo_password}")
-    print(f"  Username: demo4     Password: {_demo_password}")
+    print("  Usernames: demo1, demo2, demo3, demo4")
+    print("  Password: DEMO_ACCOUNT_PASSWORD in your .env (the compose file sets a default when it is unset)")
     print("\nAdmin Account:")
-    print(f"  Username: admin     Password: {_admin_password}")
+    print("  Username: admin")
+    print("  Password: the ADMIN_DEFAULT_PASSWORD value in your .env")
     print("="*50 + "\n")
 
 except Exception as e:
