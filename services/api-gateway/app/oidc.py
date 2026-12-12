@@ -29,6 +29,11 @@ APPLE_BUNDLE_ID = "com.palstack.pantrypal"
 
 GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
 APPLE_DISCOVERY_URL = "https://appleid.apple.com/.well-known/openid-configuration"
+GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+
+# Expected `iss` claim per provider (Google documents both forms).
+GOOGLE_ISSUER = ("https://accounts.google.com", "accounts.google.com")
+APPLE_ISSUER = "https://appleid.apple.com"
 
 _JWKS_CACHE_TTL = 3600
 _jwks_cache: Dict[str, tuple] = {}  # discovery_url -> (keys, expires_at)
@@ -53,9 +58,9 @@ def _provider_config(provider: str) -> Dict[str, str]:
         client_id = google_client_id()
         if not client_id:
             raise ValueError("Google sign-in is not configured on this server")
-        return {"client_id": client_id, "discovery_url": GOOGLE_DISCOVERY_URL}
+        return {"client_id": client_id, "discovery_url": GOOGLE_DISCOVERY_URL, "issuer": GOOGLE_ISSUER}
     if provider == "apple":
-        return {"client_id": APPLE_BUNDLE_ID, "discovery_url": APPLE_DISCOVERY_URL}
+        return {"client_id": APPLE_BUNDLE_ID, "discovery_url": APPLE_DISCOVERY_URL, "issuer": APPLE_ISSUER}
     raise ValueError(f"Unknown OIDC provider: {provider}")
 
 
@@ -92,7 +97,8 @@ async def verify_id_token(provider: str, id_token: str) -> Dict:
     try:
         # Algorithm is pinned here (RS256) — never trust the alg from the untrusted JWT header.
         claims = jose_jwt.decode(
-            id_token, matching, algorithms=["RS256"], audience=config["client_id"]
+            id_token, matching, algorithms=["RS256"],
+            audience=config["client_id"], issuer=config["issuer"],
         )
     except Exception as exc:
         raise ValueError(f"ID token verification failed: {exc}")
@@ -108,7 +114,17 @@ async def fetch_userinfo(provider: str, access_token: str) -> Dict:
     (expo-apple-authentication only ever returns an identityToken).
     """
     config = _provider_config(provider)
+    if provider != "google":
+        raise ValueError("Access tokens are accepted only for Google sign-in")
     async with httpx.AsyncClient(timeout=10) as client:
+        # An access token says nothing about which app it was issued to; ask Google, and accept only tokens
+        # issued to this server's own client ID.
+        info = await client.get(GOOGLE_TOKENINFO_URL, params={"access_token": access_token})
+        if info.status_code != 200:
+            raise ValueError("Access token rejected by OIDC provider")
+        claims = info.json()
+        if config["client_id"] not in (claims.get("aud"), claims.get("azp")):
+            raise ValueError("Access token was not issued to this server")
         disc_resp = await client.get(config["discovery_url"])
         disc_resp.raise_for_status()
         userinfo_endpoint = disc_resp.json()["userinfo_endpoint"]
@@ -196,6 +212,11 @@ def get_oauth_client():
     return oauth.oidc
 
 
+def _claim_is_true(value) -> bool:
+    """A JSON boolean, or the string "true" some providers send. The string "false" is not true."""
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
+
+
 def extract_user_info(oidc_user: Dict) -> Dict:
     """
     Normalize claims across providers into a standard shape.
@@ -217,7 +238,7 @@ def extract_user_info(oidc_user: Dict) -> Dict:
     return {
         "oidc_id": oidc_id,
         "email": email,
-        "email_verified": bool(oidc_user.get("email_verified", False)),
+        "email_verified": _claim_is_true(oidc_user.get("email_verified", False)),
         "name": name,
         "username": username,
     }
