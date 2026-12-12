@@ -4,8 +4,7 @@ you already have, with a calendar download.
 
 CORE IS SINGLE-TENANT, so the plan belongs to the install: every signed-in user
 sees and edits the same calendar, as they do recipes. There is no pantry id to
-scope by. (Premium's version of this file keys the same table by pantry and adds
-suggestions, opt-in AI and a live subscribe feed; none of that exists here.)
+scope by.
 
 Core has no tiers and no AI, so this file is only: entries, mark-cooked,
 plan -> shopping list, and a one-off .ics download.

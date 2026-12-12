@@ -10,8 +10,7 @@ import { useEffect, useId, useRef } from 'react';
  * `document.activeElement` on `<body>`, Escape does nothing, and the page
  * behind keeps scrolling.
  *
- * Ported from pantrypal_premium, where the same defect was measured on
- * 2026-09-20; core carries the same overlays from the same shared ancestry.
+ * The defect was measured on 2026-09-20.
  *
  * Migrating all of them onto `Modal.tsx` would mean restructuring eight
  * layouts, because that component owns its header and footer markup. This is
