@@ -15,7 +15,8 @@ def get_trusted_networks() -> List[ipaddress.IPv4Network]:
         "127.0.0.0/8",       # Localhost
     ]
     
-    networks_str = os.getenv("TRUSTED_NETWORKS", ",".join(default_networks))
+    # An empty value (compose passes TRUSTED_NETWORKS= when it is unset) means the defaults.
+    networks_str = os.getenv("TRUSTED_NETWORKS") or ",".join(default_networks)
     networks = []
     
     for network_str in networks_str.split(","):
@@ -53,23 +54,63 @@ def is_trusted_network(client_ip: str) -> bool:
         return False
 
 
+def _parse_ip(value: str):
+    try:
+        return ipaddress.ip_address((value or "").strip())
+    except ValueError:
+        return None
+
+
+def _peer_is_internal(request) -> bool:
+    """True when the direct peer is on a private or loopback address, i.e. our own nginx on the compose network."""
+    peer = _parse_ip(request.client.host) if request.client else None
+    return bool(peer and (peer.is_private or peer.is_loopback))
+
+
+def _forwarded_chain(request) -> List[str]:
+    header = request.headers.get("X-Forwarded-For") or ""
+    return [part.strip() for part in header.split(",") if part.strip()]
+
+
 def get_client_ip(request) -> str:
     """
-    Extract client IP from request, handling proxies
+    The address of whoever connected to pantryPal.
+
+    The bundled nginx appends the address it saw to X-Forwarded-For, so the RIGHT-most entry is the one nginx wrote.
+    Entries to its left were sent by the client or by another proxy and are never trusted. The header is read only
+    when the direct peer is internal (nginx on the compose network); otherwise the direct peer address is used.
     """
-    # Check X-Forwarded-For header (if behind nginx/proxy)
-    forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
-        # Get first IP in the chain
-        return forwarded_for.split(",")[0].strip()
-    
-    # Check X-Real-IP header
-    real_ip = request.headers.get("X-Real-IP")
-    if real_ip:
-        return real_ip.strip()
-    
-    # Fall back to direct client host
-    if request.client:
-        return request.client.host
-    
-    return "unknown"
+    peer = request.client.host if request.client else ""
+    if _peer_is_internal(request):
+        chain = _forwarded_chain(request)
+        if chain and _parse_ip(chain[-1]):
+            return chain[-1]
+    return peer or "unknown"
+
+
+# Headers a reverse proxy, tunnel or CDN adds and our nginx passes through untouched. Our nginx overwrites
+# X-Real-IP, so it copies any incoming value to X-Upstream-Real-IP first.
+_OTHER_PROXY_HEADERS = (
+    "Forwarded", "X-Upstream-Real-IP", "CF-Connecting-IP", "True-Client-IP", "X-Client-IP",
+    "X-Forwarded-Host", "X-Forwarded-Server", "Via",
+)
+
+
+def came_through_another_proxy(request) -> bool:
+    """
+    True when the request reached our nginx with proxy headers already on it: another reverse proxy or tunnel sits in
+    front (Caddy, Traefik, cloudflared...), or the client wrote the headers itself. Either way the address nginx saw
+    is not the visitor's own, so it must not count as being on the home network.
+    """
+    if any(request.headers.get(h) for h in _OTHER_PROXY_HEADERS):
+        return True
+    if _peer_is_internal(request):
+        return len(_forwarded_chain(request)) > 1
+    return bool(_forwarded_chain(request))
+
+
+def is_trusted_request(request) -> bool:
+    """Smart mode: the visitor connected straight to pantryPal from an address in TRUSTED_NETWORKS."""
+    if came_through_another_proxy(request):
+        return False
+    return is_trusted_network(get_client_ip(request))

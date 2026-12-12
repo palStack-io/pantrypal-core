@@ -9,11 +9,28 @@ pantryPal supports flexible authentication to fit different use cases. Configure
 | Mode | Best For | Home Network | External Access |
 |------|----------|--------------|-----------------|
 | **full** | Maximum security (recommended) | Login required | Login required |
-| **smart** | Convenience + security | Auto-login on home network | Login required externally |
+| **smart** | A home server reached directly on the LAN | No sign-in from `TRUSTED_NETWORKS` | Login required externally |
 | **api_key_only** | API integrations only | API key required | API key required |
 | **none** | Single user only (not recommended) | Open access | Open access (insecure) |
 
 **Default Mode:** `full` - All users must create accounts and login, ensuring secure access from anywhere.
+
+### Smart mode and reverse proxies
+
+Smart mode decides by the address that connected to pantryPal's own port (the bundled nginx). Visitors from
+`TRUSTED_NETWORKS` (default: the private ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`)
+use the app without signing in; everyone else signs in. `X-Forwarded-For` headers sent by the visitor are not
+believed.
+
+- Use smart mode only when browsers on your network reach pantryPal's port directly (for example
+  `http://192.168.1.10:8888`).
+- A request that arrives through another reverse proxy or tunnel (Caddy, Traefik, Nginx Proxy Manager,
+  Cloudflare Tunnel) carries proxy headers, so it always has to sign in, even from home. If your proxy does not
+  add `X-Forwarded-For`, every request looks like it comes from the proxy's own private address: set
+  `TRUSTED_NETWORKS` to your LAN range only (so the proxy's address is not in it), or use `full`.
+- Do not publish the API gateway's port 8000 or let other containers call it directly; reach the app through
+  nginx. The gateway believes the forwarding header only from a private address, which should be nginx.
+- If you are unsure, use `full`.
 
 ### Authentication Features
 - **Session-based authentication** for web and mobile (extends automatically while in use)
@@ -53,6 +70,7 @@ No defaults. `docker compose` refuses to start until each is set. The [quick sta
 |----------|---------|-------------|
 | `AUTH_MODE` | `full` | Authentication mode: `full`, `smart`, `api_key_only`, `none` |
 | `ALLOW_REGISTRATION` | `false` | Enable public user registration |
+| `TRUSTED_NETWORKS` | private ranges | Smart mode only: comma-separated ranges that use the app without signing in (see above) |
 | `APP_URL` | `http://localhost:8888` | Base URL for email links |
 | `HTTP_PORT` | `8888` | Port pantryPal is served on |
 

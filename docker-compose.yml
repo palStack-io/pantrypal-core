@@ -90,6 +90,8 @@ services:
       # Options: none, api_key_only, full, smart
       - AUTH_MODE=${AUTH_MODE:-full}
       - ALLOW_REGISTRATION=${ALLOW_REGISTRATION:-false}
+      # smart mode only: home-network ranges that skip sign-in (empty = private ranges)
+      - TRUSTED_NETWORKS=${TRUSTED_NETWORKS:-}
 
       # Demo Mode (creates demo accounts on startup)
       - DEMO_MODE=${DEMO_MODE:-false}

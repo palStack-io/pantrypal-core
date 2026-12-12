@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 import os
 from .pg_api_keys import validate_api_key
 from .pg_auth import validate_session, hash_password
-from .network_utils import is_trusted_network, get_client_ip
+from .network_utils import get_client_ip, is_trusted_request
 from .database import get_db
 from .models import User
 
@@ -125,28 +125,29 @@ async def verify_smart_auth(
     session credentials instead of being treated as anonymous trusted users.
     """
     client_ip = get_client_ip(request)
+    trusted = is_trusted_request(request)
     
     # FIRST: Try API key (always works, takes priority)
     if x_api_key:
         key_info = validate_api_key(x_api_key)
         if key_info:
-            return {"type": "api_key", "trusted": is_trusted_network(client_ip), **key_info}
+            return {"type": "api_key", "trusted": trusted, **key_info}
     
     # SECOND: Try session token from Authorization header (mobile)
     if authorization and authorization.startswith('Bearer '):
         token = authorization.replace('Bearer ', '')
         user_info = validate_session(token)
         if user_info:
-            return {"type": "session", "trusted": is_trusted_network(client_ip), **user_info}
+            return {"type": "session", "trusted": trusted, **user_info}
     
     # THIRD: Try session token from cookie (web)
     if session_token:
         user_info = validate_session(session_token)
         if user_info:
-            return {"type": "session", "trusted": is_trusted_network(client_ip), **user_info}
+            return {"type": "session", "trusted": trusted, **user_info}
     
     # LAST: Check if from trusted network (allow without explicit auth)
-    if is_trusted_network(client_ip):
+    if trusted:
         return {
             "type": "trusted_network",
             "name": "Local Network User",

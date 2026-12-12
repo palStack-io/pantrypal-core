@@ -4,7 +4,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import RedirectResponse
 from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from datetime import datetime, timedelta
 from typing import Optional
@@ -16,7 +15,7 @@ from pydantic import BaseModel, EmailStr
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-from .network_utils import get_client_ip, is_trusted_network
+from .network_utils import get_client_ip
 
 # Import auth modules
 from .auth import get_current_auth, require_admin, require_write_scope
@@ -38,7 +37,7 @@ from .routes import images, meal_plan, recipes
 app = FastAPI(title="PantryPal API Gateway", version="2.0.0")
 
 # Rate limiter — keyed by client IP
-limiter = Limiter(key_func=get_remote_address)
+limiter = Limiter(key_func=get_client_ip)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
