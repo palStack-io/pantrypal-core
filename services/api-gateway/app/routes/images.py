@@ -31,7 +31,7 @@ def _validate_image(data: bytes) -> None:
 from ..database import get_db
 from ..models import ProductImage, UserImage, RecipeImage, Recipe, User
 from ..local_storage_service import get_local_storage_service, LocalStorageService
-from ..auth import get_current_user
+from ..auth import get_current_user, require_write_scope
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
@@ -202,6 +202,7 @@ async def get_recipe_image(
 async def upload_custom_image(
     item_id: str,
     file: UploadFile = File(...),
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -211,7 +212,7 @@ async def upload_custom_image(
     Requires authentication - per-user images
     """
     # Validate file type (content-type header check — quick, not authoritative)
-    if not file.content_type.startswith('image/'):
+    if not (file.content_type or '').startswith('image/'):
         raise HTTPException(status_code=400, detail="File must be an image")
 
     # Read up to limit + 1 byte to detect oversized files without loading everything
@@ -268,6 +269,7 @@ async def upload_custom_image(
 async def upload_recipe_image(
     recipe_id: str,
     file: UploadFile = File(...),
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -282,7 +284,7 @@ async def upload_recipe_image(
         raise HTTPException(status_code=404, detail="Recipe not found")
 
     # Validate file type (content-type header check — quick, not authoritative)
-    if not file.content_type.startswith('image/'):
+    if not (file.content_type or '').startswith('image/'):
         raise HTTPException(status_code=400, detail="File must be an image")
 
     # Read up to limit + 1 byte to detect oversized files without loading everything
@@ -338,6 +340,7 @@ async def upload_recipe_image(
 @router.delete("/custom/{item_id}")
 async def delete_custom_image(
     item_id: str,
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -374,6 +377,7 @@ async def delete_custom_image(
 @router.delete("/recipe/{recipe_id}")
 async def delete_recipe_image(
     recipe_id: str,
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)

@@ -148,3 +148,19 @@ def test_custom_upload_route_refuses_a_path_like_item_id(storage, monkeypatch):
         asyncio.run(images.upload_custom_image(item_id="../../u2/items/i1", file=upload,
                                                current_user=_User("u1"), storage=storage, db=None))
     assert e.value.status_code == 400
+
+
+def test_upload_and_delete_routes_need_write_scope():
+    from app.auth import require_write_scope
+    from app.main import app as fastapi_app
+
+    wanted = {("POST", "/api/images/upload/custom"), ("POST", "/api/images/upload/recipe"),
+              ("DELETE", "/api/images/custom/{item_id}"), ("DELETE", "/api/images/recipe/{recipe_id}")}
+    found = set()
+    for route in fastapi_app.routes:
+        for method in getattr(route, "methods", ()) or ():
+            if (method, getattr(route, "path", "")) in wanted:
+                deps = {d.call for d in route.dependant.dependencies}
+                assert require_write_scope in deps, (method, route.path)
+                found.add((method, route.path))
+    assert found == wanted
