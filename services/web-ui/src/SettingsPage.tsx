@@ -5,6 +5,7 @@ import { useToast } from './components/Toast';
 import { useDialog } from './components/DialogProvider';
 import { getDefaultLocations, getDefaultCategories } from './defaults';
 import { getItems, addItemManual, getRecipeIntegration, createRecipeIntegration, deleteRecipeIntegration, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory, setApiKey } from './api';
+import { profileUpdateMessage } from './profileUpdateMessage';
 import { useTheme } from './context/ThemeContext';
 import type { User as UserType } from './types';
 
@@ -351,14 +352,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       const data = await response.json();
 
       if (response.ok) {
-        if (usernameChanged) {
-          setProfileMessage('✅ Profile updated successfully! Your username has been changed. Please refresh the page to see the changes.');
-        } else {
-          setProfileMessage('✅ Profile updated successfully');
-        }
+        setProfileMessage(profileUpdateMessage(data, usernameChanged));
         // Reload the profile to get the latest data
         await loadProfile();
-        setTimeout(() => setProfileMessage(''), 5000);
+        // A confirm-your-email message stays until the next save; others clear after 5 seconds.
+        if (!data?.email_verification_sent) setTimeout(() => setProfileMessage(''), 5000);
       } else {
         setProfileMessage(`❌ ${data.detail || 'Failed to update profile'}`);
       }
