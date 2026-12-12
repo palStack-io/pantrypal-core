@@ -15,6 +15,10 @@ from pydantic import BaseModel, EmailStr
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+from .config_guard import refuse_placeholder_secrets
+
+# Stop before serving anything if a secret is still a CHANGEME placeholder.
+refuse_placeholder_secrets()
 from .network_utils import get_client_ip
 
 # Import auth modules
