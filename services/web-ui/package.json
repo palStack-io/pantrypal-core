@@ -12,7 +12,8 @@
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,css}\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,css}\"",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",

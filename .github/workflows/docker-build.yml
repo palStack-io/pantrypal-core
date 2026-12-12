@@ -34,6 +34,23 @@ jobs:
           pip install -r requirements.txt pytest
           pytest tests/ -q -p no:asyncio
 
+  web-ui-tests:
+    name: Web UI Tests (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The service worker route tests import only their own module: no npm ci needed.
+      - name: web-ui tests
+        working-directory: services/web-ui
+        run: npm test
+
   build-api-gateway:
     name: Build API Gateway
     runs-on: ubuntu-latest
