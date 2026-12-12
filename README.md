@@ -57,9 +57,9 @@ This repository is **pantryPal Core**: open source, complete, and free to self-h
 - **QR labels and CSV export** for jars, leftovers and backups of your data.
 - **Home Assistant.** Read expiring items and manage the shopping list over the REST API with an API key.
   See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
-- **Sign-in your way.** Password accounts, Google and Apple sign-in, or any OIDC provider (Authentik, Keycloak, Authelia,
-  Okta, Microsoft Entra ID).
-- **Installable web app** with dark mode and offline support: changes made offline sync when you reconnect.
+- **Sign-in your way.** Password accounts, Google sign-in, or any OIDC provider (Authentik, Keycloak, Authelia,
+  Okta, Microsoft Entra ID). Apple sign-in is in the phone app.
+- **Installable web app** with dark mode. Your inventory and shopping list stay readable when the connection drops.
 
 <p align="center">
   <img src="docs/screenshots/shopping.png" alt="Shared shopping list" width="49%" />
@@ -95,7 +95,8 @@ Open **http://localhost:8888** and sign in as `admin` with the password printed 
 To serve on another port, set `HTTP_PORT` in `.env`. Put pantryPal behind a reverse proxy with HTTPS (Caddy,
 nginx, Traefik) before exposing it outside your network.
 
-**Upgrade:** `docker compose pull && docker compose up -d`.
+**Upgrade:** `docker compose pull && docker compose up -d`. Read the [changelog](CHANGELOG.md) first: the current
+release has security fixes, so upgrade soon if you run an older image.
 **Back up:** set `DB_BACKUP_ENABLED=true` for scheduled database and image backups;
 see [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
 
@@ -112,15 +113,16 @@ which is what the [live demo](https://pantrydemo.palstack.io) shows.
 | Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
 | Shared shopping list, recipes from Mealie or Tandoor, meal plan | Yes | Yes |
 | Home Assistant and API keys | Yes | Yes |
-| Password, Google and Apple sign-in | Yes | Yes |
+| Password and Google sign-in | Yes | Yes |
+| Apple sign-in | In the phone app, from January 2027 | Yes |
 | Any OIDC provider (Authentik, Keycloak, Authelia, Entra ID) | Yes | No |
 | Households | One shared pantry per server | Several pantries, with paid plans |
-| Receipt scanning, AI recipe suggestions, nutrition | No | Paid plans |
+| Receipt scanning, AI recipe suggestions | No | Paid plans |
 | Backups | Built-in backup container you run | Managed |
 | Where your data lives | Your server | palStack's servers |
 
 **Phone app (iOS and Android):** included with hosted pantryPal; for Core servers it will be a one-time purchase from
-January 2027. On a Core server, hosted-only features are hidden.
+January 2027. Connected to a Core server, it offers what that server has: the features in the Core column above.
 
 ## Architecture
 
