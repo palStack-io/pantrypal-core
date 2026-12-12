@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="license: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-FA7B17"></a>
+  <a href="LICENSE"><img alt="license: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-FA7B17"></a>
   <a href="https://github.com/orgs/palStack-io/packages?repo_name=pantrypal-core"><img alt="images: ghcr.io" src="https://img.shields.io/badge/images-ghcr.io-555"></a>
   <a href="docs/HOME_ASSISTANT.md"><img alt="works with: Home Assistant" src="https://img.shields.io/badge/works%20with-Home%20Assistant-555"></a>
   <a href="https://discord.gg/mcgcp7RdYs"><img alt="chat: Discord" src="https://img.shields.io/badge/chat-Discord-555"></a>
@@ -29,22 +29,78 @@
   <a href="https://palstack.io">palStack.io</a>
 </p>
 
-pantryPal is a self-hosted pantry tracker for a household. Scan or type in what you buy, see what is about to expire,
-keep one shared shopping list, and find recipes that use what you already have. It runs on your own server with
-Docker; nothing is sent to us.
-
-This repository is **pantryPal Core**: open source, complete, and free to self-host.
-
-> [!NOTE]
-> pantryPal is under active development. Configuration and APIs can change between releases. Back up before
-> upgrading, and pin an image tag (for example `pantrypal-api-gateway:api-gateway-<commit>`) instead of `:latest` if you need stability.
-
 <p align="center">
-  <img src="docs/screenshots/inventory.png" alt="Inventory with expiry dates by location" width="49%" />
-  <img src="docs/screenshots/insights.png" alt="Insights: expiry status and waste watch" width="49%" />
+  <img src="docs/screenshots/inventory.png" alt="The inventory: items by location with the days left before each one expires, soonest first" width="900">
 </p>
 
-## Features
+pantryPal is a pantry tracker you run on your own server. Scan or type in what you buy, see what is about to expire,
+keep one shared shopping list for the household, and find recipes that use what you already have. No analytics, no
+tracking, no AI, and nothing about your kitchen is sent to us.
+
+This repository is **pantryPal Core**: open source (AGPL-3.0-only), complete, and free to self-host.
+
+> [!WARNING]
+> **pantryPal is under active development.** Configuration, APIs and the database schema can still change between
+> releases. Back up before upgrading, and read the [changelog](CHANGELOG.md) first.
+
+## Quick start
+
+Three commands. Nothing to build: the compose file pulls prebuilt images.
+
+```bash
+git clone https://github.com/palStack-io/pantrypal-core.git && cd pantrypal-core
+./scripts/setup-env.sh        # writes .env with generated secrets and prints your admin password
+docker compose up -d
+```
+
+Open **http://localhost:8888** and sign in as `admin` with the password the script printed. Then change it in
+**Settings**, and add household members under **Admin → Users** (open registration is off by default). Set
+`HTTP_PORT` in `.env` to serve on another port.
+
+pantryPal ships with no secrets and **refuses to start** without them, or on a `CHANGEME` placeholder; that is what
+`setup-env.sh` fills in. It never overwrites an existing `.env`.
+
+**Only want the compose file?** In an empty folder:
+
+```bash
+curl -fsSL -O https://raw.githubusercontent.com/palStack-io/pantrypal-core/main/docker-compose.yml
+curl -fsSL -o .env.example https://raw.githubusercontent.com/palStack-io/pantrypal-core/main/.env.example
+curl -fsSL https://raw.githubusercontent.com/palStack-io/pantrypal-core/main/scripts/setup-env.sh | sh
+docker compose up -d
+```
+
+You need Docker with the Compose plugin, 1 GB of RAM and 2 GB of disk. Images are `linux/amd64`; on ARM, build from
+source with `docker-compose.dev.yml`. Put pantryPal behind a reverse proxy with HTTPS (Caddy, nginx, Traefik) before
+you open it to the internet, and set `APP_URL` and the `SMTP_*` settings in `.env` if you want password-reset and
+invitation emails.
+
+**Upgrading:** `docker compose pull && docker compose up -d`. The current release has security fixes; upgrade soon if
+you run an older image. **Back up:** set `DB_BACKUP_ENABLED=true` for scheduled database and picture backups; see
+[docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md). Other ways to run it: `docker-compose.dev.yml` builds every
+service from this checkout, and `docker-compose-portainer.yml` is one file for the Portainer stack editor.
+
+No install at all? The **[live demo](https://pantrydemo.palstack.io)** shows the hosted edition.
+
+## Core and hosted: what is in this repository
+
+| | pantryPal Core (this repo, self-hosted) | Hosted pantryPal (palstack.io) |
+|---|---|---|
+| Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
+| Shared shopping list, recipes from Mealie or Tandoor, meal plan | Yes | Yes |
+| Home Assistant and API keys | Yes | Yes |
+| Password and Google sign-in | Yes | Yes |
+| Any OIDC provider (Authentik, Keycloak, Authelia, Entra ID) | Yes | No |
+| Households | One shared pantry per server | Several pantries, with paid plans |
+| Receipt scanning, AI recipe suggestions | No | Paid plans |
+| Backups | Built-in backup container you run | Managed |
+| Phone app (iOS and Android), with Apple sign-in | In the works: a one-time fee, from January 2027 | Included |
+
+**The app for Core.** The pantryPal phone app will connect to your own server, not ours, as a one-time fee rather than a
+subscription. Connected to a Core server, it offers what that server has: the features in the Core column above.
+
+Everything in Core stays open source and complete. The hosted edition funds this work; it takes nothing away from it.
+
+## What you get
 
 - **Inventory by location.** Fridge, freezer, pantry or your own locations, with categories, quantities and notes.
 - **Barcode lookup.** Scan with a phone camera or type a code; product details come from Open Food Facts (with a
@@ -58,83 +114,34 @@ This repository is **pantryPal Core**: open source, complete, and free to self-h
 - **Home Assistant.** Read expiring items and manage the shopping list over the REST API with an API key.
   See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
 - **Sign-in your way.** Password accounts, Google sign-in, or any OIDC provider (Authentik, Keycloak, Authelia,
-  Okta, Microsoft Entra ID). Apple sign-in is in the phone app.
+  Okta, Microsoft Entra ID).
 - **Installable web app** with dark mode. Your inventory and shopping list stay readable when the connection drops.
 
 <p align="center">
-  <img src="docs/screenshots/shopping.png" alt="Shared shopping list" width="49%" />
-  <img src="docs/screenshots/inventory-dark.png" alt="Inventory in dark mode" width="49%" />
+  <img src="docs/screenshots/recipes.png" alt="Recipes that use what is about to expire, with how much of each recipe you already have" width="49%" />
+  <img src="docs/screenshots/insights-dark.png" alt="Insights in dark mode: items, expiry status and the waste watch" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/shopping-dark.png" alt="The shared shopping list in dark mode" width="49%" />
+  <img src="docs/screenshots/inventory-dark.png" alt="The inventory in dark mode" width="49%" />
 </p>
 
-## Quick start
+## Your data stays on your server
 
-You need Docker with the Compose plugin, 1 GB of RAM and 2 GB of disk. The compose file pulls prebuilt images
-(`linux/amd64`; on ARM, build from source with `docker-compose.dev.yml`).
+No analytics, no telemetry, no AI. Your inventory, lists, recipes and accounts live in your own Postgres database and
+your own `./data` folder, and nothing about them is sent to us.
 
-```bash
-mkdir pantrypal && cd pantrypal
-curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/palStack-io/pantrypal-core/main/docker-compose.yml
-curl -fsSL -o .env https://raw.githubusercontent.com/palStack-io/pantrypal-core/main/.env.example
+A few lookups do leave your server, and you can see each one in the code:
 
-# Generate your own secrets (pantryPal ships with none and refuses to start without them)
-for key in DB_PASSWORD SECRET_KEY INTERNAL_SERVICE_TOKEN ENCRYPTION_SALT; do
-  sed -i.bak "s|^$key=.*|$key=$(openssl rand -hex 32)|" .env
-done
-sed -i.bak "s|^ADMIN_DEFAULT_PASSWORD=.*|ADMIN_DEFAULT_PASSWORD=$(openssl rand -base64 18)|" .env && rm .env.bak
+- **Barcode lookups** send the barcode (nothing else) to [Open Food Facts](https://world.openfoodfacts.org), and to
+  UPCitemDB when Open Food Facts has no match. Results are cached for 30 days.
+- **Recipe imports** talk only to the Mealie or Tandoor server you configure.
+- **Sign-in with Google or an OIDC provider**, only if you switch it on, talks to that provider.
+- **Email** goes through the SMTP server you set, only if you set one.
+- **The web app's font** is loaded by your browser from Google Fonts.
 
-docker compose up -d
-grep ^ADMIN_DEFAULT_PASSWORD .env   # your admin password
-```
-
-Open **http://localhost:8888** and sign in as `admin` with the password printed by the last command. Then:
-
-1. Change the admin password in **Settings**.
-2. Add household members under **Admin → Users** (open registration is off by default).
-3. Set `APP_URL` and the `SMTP_*` settings in `.env` if you want password-reset and invitation emails.
-
-To serve on another port, set `HTTP_PORT` in `.env`. Put pantryPal behind a reverse proxy with HTTPS (Caddy,
-nginx, Traefik) before exposing it outside your network.
-
-**Upgrade:** `docker compose pull && docker compose up -d`. Read the [changelog](CHANGELOG.md) first: the current
-release has security fixes, so upgrade soon if you run an older image.
-**Back up:** set `DB_BACKUP_ENABLED=true` for scheduled database and image backups;
-see [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
-
-Other ways to run it: `docker-compose.dev.yml` builds every service from this checkout, and
-`docker-compose-portainer.yml` is a single file for the Portainer stack editor.
-
-## Core and hosted
-
-pantryPal Core is the whole product for one household on your own server. palStack also runs a hosted edition,
-which is what the [live demo](https://pantrydemo.palstack.io) shows.
-
-| | Core (this repository) | Hosted |
-|---|---|---|
-| Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
-| Shared shopping list, recipes from Mealie or Tandoor, meal plan | Yes | Yes |
-| Home Assistant and API keys | Yes | Yes |
-| Password and Google sign-in | Yes | Yes |
-| Apple sign-in | In the phone app, from January 2027 | Yes |
-| Any OIDC provider (Authentik, Keycloak, Authelia, Entra ID) | Yes | No |
-| Households | One shared pantry per server | Several pantries, with paid plans |
-| Receipt scanning, AI recipe suggestions | No | Paid plans |
-| Backups | Built-in backup container you run | Managed |
-| Where your data lives | Your server | palStack's servers |
-
-**Phone app (iOS and Android):** included with hosted pantryPal; for Core servers it will be a one-time purchase from
-January 2027. Connected to a Core server, it offers what that server has: the features in the Core column above.
-
-## Architecture
-
-```
-nginx                    reverse proxy, serves the web app
-├── api-gateway          FastAPI: auth, sessions, OIDC, recipes, meal plan, images, email
-├── inventory-service    items, locations, shopping list
-├── lookup-service       barcode to product, cached
-├── web-ui               React + TypeScript, installable web app
-├── postgres             PostgreSQL 15
-└── backup               scheduled database and image backups (opt-in)
-```
+If someone else runs your server, they hold the database, the backups and the mail server. That is true of any app you
+do not host yourself; the difference is that you can read every line of this one.
 
 ## Documentation
 
@@ -147,18 +154,19 @@ nginx                    reverse proxy, serves the web app
 | [Backup and restore](docs/BACKUP_AND_RESTORE.md) | Scheduled backups and how to restore them |
 | [Email link troubleshooting](docs/TROUBLESHOOTING_EMAIL_LINKS.md) | When reset links point at the wrong address |
 | [Changelog](CHANGELOG.md) | What changed, release by release |
+| [Contributing](CONTRIBUTING.md) | How to report a bug or suggest an idea |
 
 Full documentation: **[palstack.io/pantrypal/docs](https://palstack.io/pantrypal/docs)**.
 
 ## Contributing
 
-We have paused code contributions while we work out how to review AI-assisted changes well. Bug reports, ideas and
+We are not taking code contributions for now; see [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports, ideas and
 questions are very welcome: open an [issue](https://github.com/palStack-io/pantrypal-core/issues) or join us on
-[Discord](https://discord.gg/mcgcp7RdYs).
+[Discord](https://discord.gg/mcgcp7RdYs). For a bug, include the steps, what you expected and what happened.
 
 Found a security problem? Please report it privately; see [SECURITY.md](https://github.com/palStack-io/.github/blob/main/SECURITY.md).
 
-## License
+## Licence
 
 pantryPal Core is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`).
 You can use it for any purpose, change it and self-host it. If you run a modified version as a network service, you
@@ -169,8 +177,11 @@ The names and logos are not covered by the code licence: see [TRADEMARKS.md](TRA
 
 Copyright (c) 2025-2026 palStack LLC.
 
----
+## Contact
+
+[Discord](https://discord.gg/mcgcp7RdYs) · [palstack.io](https://palstack.io) ·
+[Issues](https://github.com/palStack-io/pantrypal-core/issues)
 
 <div align="center">
-  <sub>Part of <a href="https://palstack.io">palStack.io</a>: everyday tools for food, money, home and friends.</sub>
+  <sub>Built by palStack. Everyday tools for food, money, home and friends.</sub>
 </div>
