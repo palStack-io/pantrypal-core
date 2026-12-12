@@ -30,12 +30,36 @@ class LocalStorageService:
         ]:
             (self.root / bucket).mkdir(parents=True, exist_ok=True)
 
+    @property
+    def buckets(self) -> tuple:
+        return (self.bucket_products, self.bucket_users, self.bucket_recipes)
+
     def _path_for(self, bucket_name: str, object_name: str) -> Path:
-        candidate = (self.root / bucket_name / object_name).resolve()
+        """Resolve an object to a file inside one of our own buckets, or raise ValueError.
+
+        The bucket must be one we created (never a name taken from the request as a directory), and the
+        resolved path, links included, must stay inside that bucket's folder under the fixed storage root.
+        """
+        if bucket_name not in self.buckets:
+            raise ValueError("Unknown storage bucket")
+        if not object_name or "\x00" in object_name:
+            raise ValueError("Invalid storage object path")
         bucket_root = (self.root / bucket_name).resolve()
-        if not str(candidate).startswith(str(bucket_root)):
+        candidate = (bucket_root / object_name).resolve()
+        if candidate == bucket_root or not candidate.is_relative_to(bucket_root):
             raise ValueError("Invalid storage object path")
         return candidate
+
+    def is_owned_by(self, bucket_name: str, object_name: str, owner_id: str) -> bool:
+        """True when the object resolves inside the owner's own folder (<bucket>/<owner_id>/...)."""
+        if not owner_id or owner_id in (".", "..") or "/" in owner_id or "\\" in owner_id:
+            return False
+        try:
+            path = self._path_for(bucket_name, object_name)
+        except ValueError:
+            return False
+        owner_root = (self.root / bucket_name / owner_id).resolve()
+        return path.is_relative_to(owner_root) and path != owner_root
 
     def upload_product_image(self, barcode: str, image_data: bytes) -> str:
         processed = self._process_image(image_data, max_size=800)
@@ -44,8 +68,10 @@ class LocalStorageService:
         return object_name
 
     def upload_custom_image(self, user_id: str, item_id: str, image_data: bytes) -> str:
-        processed = self._process_image(image_data, max_size=1024)
         object_name = f"{user_id}/items/{item_id}.webp"
+        if not self.is_owned_by(self.bucket_users, object_name, str(user_id)):
+            raise ValueError("Invalid storage object path")
+        processed = self._process_image(image_data, max_size=1024)
         self._write_object(self.bucket_users, object_name, processed)
         return object_name
 

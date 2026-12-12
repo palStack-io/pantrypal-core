@@ -6,7 +6,7 @@ Shared Household Model:
 - Recipe images are shared (anyone can view/upload for shared recipes)
 - Custom user images remain per-user
 """
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, UploadFile, File, Response
 from sqlalchemy.orm import Session
 from typing import Optional
 import os
@@ -31,18 +31,40 @@ def _validate_image(data: bytes) -> None:
 from ..database import get_db
 from ..models import ProductImage, UserImage, RecipeImage, Recipe, User
 from ..local_storage_service import get_local_storage_service, LocalStorageService
-from ..auth import get_current_user
+from ..auth import get_current_user, require_write_scope
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
 
+# Product and recipe pictures are shared household data and are served without sign-in (the phone app's image
+# component cannot send a session). Anything in the users bucket belongs to one account: it needs a signed-in caller
+# and is served only to the account whose id starts the object path. Any other bucket name is refused.
+PUBLIC_BUCKETS = ("products", "recipes")
+PRIVATE_BUCKETS = ("users",)
+
+
 @router.get("/file/{bucket_name}/{object_path:path}")
 async def get_local_file_image(
+    request: Request,
     bucket_name: str,
     object_path: str,
-    storage: LocalStorageService = Depends(get_local_storage_service)
+    x_api_key: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None, alias="session_token"),
+    authorization: Optional[str] = Header(None),
+    storage: LocalStorageService = Depends(get_local_storage_service),
+    db: Session = Depends(get_db),
 ):
     """Serve an image from local file storage."""
+    if bucket_name in PUBLIC_BUCKETS:
+        cache = 'public, max-age=3600'
+    elif bucket_name in PRIVATE_BUCKETS:
+        user = await get_current_user(request, x_api_key, session_token, authorization, db)
+        if not storage.is_owned_by(bucket_name, object_path, str(user.id)):
+            raise HTTPException(status_code=404, detail="Image not found")
+        cache = 'private, max-age=3600'
+    else:
+        raise HTTPException(status_code=404, detail="Image not found")
+
     try:
         data = storage.get_object_bytes(bucket_name=bucket_name, object_name=object_path)
     except Exception:
@@ -51,7 +73,7 @@ async def get_local_file_image(
     return Response(
         content=data,
         media_type='image/webp',
-        headers={'Cache-Control': 'public, max-age=3600'},
+        headers={'Cache-Control': cache},
     )
 
 
@@ -180,6 +202,7 @@ async def get_recipe_image(
 async def upload_custom_image(
     item_id: str,
     file: UploadFile = File(...),
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -189,7 +212,7 @@ async def upload_custom_image(
     Requires authentication - per-user images
     """
     # Validate file type (content-type header check — quick, not authoritative)
-    if not file.content_type.startswith('image/'):
+    if not (file.content_type or '').startswith('image/'):
         raise HTTPException(status_code=400, detail="File must be an image")
 
     # Read up to limit + 1 byte to detect oversized files without loading everything
@@ -207,6 +230,8 @@ async def upload_custom_image(
             item_id=item_id,
             image_data=image_data
         )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid item id")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to upload image: {e}")
 
@@ -244,6 +269,7 @@ async def upload_custom_image(
 async def upload_recipe_image(
     recipe_id: str,
     file: UploadFile = File(...),
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -258,7 +284,7 @@ async def upload_recipe_image(
         raise HTTPException(status_code=404, detail="Recipe not found")
 
     # Validate file type (content-type header check — quick, not authoritative)
-    if not file.content_type.startswith('image/'):
+    if not (file.content_type or '').startswith('image/'):
         raise HTTPException(status_code=400, detail="File must be an image")
 
     # Read up to limit + 1 byte to detect oversized files without loading everything
@@ -314,6 +340,7 @@ async def upload_recipe_image(
 @router.delete("/custom/{item_id}")
 async def delete_custom_image(
     item_id: str,
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
@@ -350,6 +377,7 @@ async def delete_custom_image(
 @router.delete("/recipe/{recipe_id}")
 async def delete_recipe_image(
     recipe_id: str,
+    _write=Depends(require_write_scope),
     current_user: User = Depends(get_current_user),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
