@@ -15,7 +15,7 @@ from pydantic import BaseModel, EmailStr
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-from .config_guard import refuse_placeholder_secrets
+from .config_guard import cors_settings, refuse_placeholder_secrets
 
 # Stop before serving anything if a secret is still a CHANGEME placeholder.
 refuse_placeholder_secrets()
@@ -97,17 +97,10 @@ app.include_router(meal_plan.router)
 # Get AUTH_MODE for informational purposes
 AUTH_MODE = os.getenv("AUTH_MODE", "full").lower()
 
-# Get CORS origins from environment variable
-cors_origins_env = os.getenv("CORS_ORIGINS", "*")
-if cors_origins_env == "*":
-    # When using wildcard, we cannot use credentials
-    # For production, set specific origins in CORS_ORIGINS env var
-    cors_origins = ["*"]
-    allow_credentials = False
-else:
-    # Split comma-separated origins
-    cors_origins = [origin.strip() for origin in cors_origins_env.split(",")]
-    allow_credentials = True
+# CORS: the web app is served from the same origin as the API and needs none.
+# CORS_ORIGINS="*" allows any origin without credentials; a comma-separated list
+# allows those origins; unset allows only APP_URL's origin (or none).
+cors_origins, allow_credentials = cors_settings(os.getenv("CORS_ORIGINS"), os.getenv("APP_URL"))
 
 app.add_middleware(
     CORSMiddleware,

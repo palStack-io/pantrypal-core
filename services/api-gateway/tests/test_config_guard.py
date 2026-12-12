@@ -43,3 +43,30 @@ def test_main_runs_the_guard_at_import():
     import pathlib
     source = (pathlib.Path(__file__).parent.parent / "app" / "main.py").read_text()
     assert "refuse_placeholder_secrets()" in source
+
+
+# CORS: the web app is same-origin, so cross-origin access is off unless asked for.
+
+def test_cors_unset_without_app_url_allows_no_origin():
+    assert config_guard.cors_settings(None, None) == ([], False)
+    assert config_guard.cors_settings("", "") == ([], False)
+
+
+def test_cors_unset_uses_app_url_origin():
+    assert config_guard.cors_settings("", "https://pantry.example.com/") == (["https://pantry.example.com"], True)
+    assert config_guard.cors_settings(None, "http://192.168.1.10:8888/x") == (["http://192.168.1.10:8888"], True)
+
+
+def test_cors_wildcard_never_sends_credentials():
+    assert config_guard.cors_settings("*", "https://pantry.example.com") == (["*"], False)
+
+
+def test_cors_explicit_list():
+    assert config_guard.cors_settings("https://a.example, https://b.example/", None) == (
+        ["https://a.example", "https://b.example"], True)
+
+
+def test_main_uses_cors_settings():
+    import pathlib
+    source = (pathlib.Path(__file__).parent.parent / "app" / "main.py").read_text()
+    assert 'cors_settings(os.getenv("CORS_ORIGINS"), os.getenv("APP_URL"))' in source
