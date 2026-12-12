@@ -175,6 +175,18 @@ async def get_current_auth(
     Use this for all protected endpoints
     Supports both cookies (web) and Authorization header (mobile)
     """
+    auth = await _current_auth_for_mode(request, x_api_key, session_token, authorization)
+    # A read-only API key may only read, on every route (recipes, meal plan and pictures included).
+    if (auth.get("type") == "api_key" and auth.get("is_read_only")
+            and request is not None and request.method not in ("GET", "HEAD", "OPTIONS")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This API key is read-only and cannot perform write operations"
+        )
+    return auth
+
+
+async def _current_auth_for_mode(request, x_api_key, session_token, authorization):
     # Mode: none - no authentication required
     if AUTH_MODE == "none":
         return {"type": "none", "name": "Anonymous", "trusted": True}
