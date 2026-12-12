@@ -1,122 +1,45 @@
-# PantryPal Build & Release Scripts
+# Scripts
 
-This directory contains automation scripts for versioning and deployment.
+Helpers for working on pantryPal Core from a checkout.
 
-## Version Management
-
-### Bump Version
-
-Automatically increments version numbers across mobile app and web UI:
+## First run
 
 ```bash
-# From project root
-npm run bump-version patch   # 1.3.0 -> 1.3.1 (bug fixes)
-npm run bump-version minor   # 1.3.0 -> 1.4.0 (new features)
-npm run bump-version major   # 1.3.0 -> 2.0.0 (breaking changes)
+./scripts/setup-env.sh   # writes .env from .env.example with generated secrets and prints the admin password
 ```
 
-This script will:
-- Update version in `mobile/app.json`
-- Increment iOS build number automatically
-- Update version in `services/web-ui/package.json`
-- Update version in root `package.json`
+It never overwrites an existing `.env`.
 
-### What Gets Updated
+## Run the stack from source
 
-**Mobile (`mobile/app.json`):**
-```json
-{
-  "expo": {
-    "version": "1.3.0",        // Updated to new version
-    "ios": {
-      "buildNumber": "4"       // Auto-incremented
-    }
-  }
-}
-```
-
-**Web UI (`services/web-ui/package.json`):**
-```json
-{
-  "version": "1.3.0"           // Updated to new version
-}
-```
-
-## Docker Management
-
-### Build and Push to Docker Hub
+From the repository root:
 
 ```bash
-# Build all Docker images
-npm run docker:build
-
-# Push all images to Docker Hub
-npm run docker:push
-
-# Build and push in one command
-npm run docker:deploy
+npm run docker:build     # build every image from this checkout (docker-compose.dev.yml)
+npm run docker:up        # start it on http://localhost:8888
+npm run docker:down      # stop it
+npm run docker:rebuild   # all three in a row
 ```
 
-### Individual Docker Commands
+Release images are built and published to `ghcr.io/palstack-io/pantrypal-*` by the GitHub workflow in
+`.github/workflows/docker-build.yml`; there is no manual push step.
+
+## Smoke tests
+
+Run against a running stack (default `http://localhost:8888`):
 
 ```bash
-npm run docker:up       # Start all containers
-npm run docker:down     # Stop all containers
-npm run docker:rebuild  # Rebuild and restart
+BASE_URL=http://localhost:8888 ./scripts/test_shared_household.sh   # shared household: accounts, inventory, recipes
+./scripts/test_backend.sh                                            # older recipe and image checks
 ```
 
-## Mobile App Builds
+`test_backend.sh` still has a section for MinIO, which pantryPal no longer uses; those checks report a failure
+and can be ignored.
+
+## Unit tests
 
 ```bash
-npm run mobile:build:ios       # Build and submit to App Store
-npm run mobile:build:android   # Build and submit to Play Store
-npm run mobile:build:all       # Build for both platforms
+cd services/api-gateway
+pip install -r requirements.txt pytest
+pytest tests/ -q -p no:asyncio
 ```
-
-## Complete Release Workflow
-
-### Patch Release (Bug Fixes)
-
-```bash
-npm run release:patch
-npm run docker:push
-npm run mobile:build:all
-git add . && git commit -m "chore: release v1.3.1"
-git tag v1.3.1
-git push && git push --tags
-```
-
-### Minor Release (New Features)
-
-```bash
-npm run release:minor
-npm run docker:push
-npm run mobile:build:all
-git add . && git commit -m "chore: release v1.4.0"
-git tag v1.4.0
-git push && git push --tags
-```
-
-### Major Release (Breaking Changes)
-
-```bash
-npm run release:major
-npm run docker:push
-npm run mobile:build:all
-git add . && git commit -m "chore: release v2.0.0"
-git tag v2.0.0
-git push && git push --tags
-```
-
-## Files Modified by Scripts
-
-- `mobile/app.json` - App version and iOS build number
-- `services/web-ui/package.json` - Web UI version
-- `package.json` - Root package version
-
-## Notes
-
-- The bump-version script uses the mobile app version as the source of truth
-- iOS build numbers are auto-incremented on each version bump
-- Docker images are always tagged with `latest`
-- All scripts should be run from the project root directory

@@ -1,5 +1,5 @@
 """
-Postgres-backed fixtures (same shape as pantrypal_premium's tests/pg/conftest.py).
+Postgres-backed fixtures.
 
 The parent tests/conftest.py stubs app.database so pure-unit tests need no
 infrastructure. These tests need the real thing, so this removes the stub and

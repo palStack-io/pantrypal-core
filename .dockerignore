@@ -48,7 +48,6 @@ data/
 # Build Scripts & Deployment
 # ===================================
 scripts/
-build-multiarch.sh
 build-and-push.sh
 install-dockerignore.sh
 docker-compose*.yml

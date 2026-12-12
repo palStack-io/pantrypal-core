@@ -435,7 +435,7 @@ class MealPlanEntry(Base):
 
     Core is single-tenant (one household per install), so the plan belongs to the
     install and every signed-in user sees and edits the same calendar, exactly as
-    with recipes. (Premium keys the same table by pantry.)
+    with recipes.
 
     `plan_date` is a plain DATE with no time zone on purpose: "dinner on the 13th"
     means the 13th wherever the viewer is, and a timestamp here is how the UTC

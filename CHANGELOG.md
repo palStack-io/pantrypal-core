@@ -1,5 +1,61 @@
 # PantryPal Changelog
 
+## [Unreleased]
+
+### Security: upgrade now
+This release tightens several checks. There is no configuration to change for most installs; read "Behaviour
+changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
+
+- The local image file route serves only the product and recipe picture folders publicly. Your own uploaded photos
+  need you to be signed in, and every path is resolved inside its folder.
+- `AUTH_MODE=smart` decides by the address that connected to pantryPal's own nginx and ignores client-supplied
+  forwarding headers. Sign-in rate limits now count per visitor.
+- Changing your email address needs the new address confirmed again. Google, Apple and OIDC sign-in join an
+  existing account by email only when both the provider and the account have verified that address. Google and
+  Apple ID tokens are checked for their issuer.
+- If you run `AUTH_MODE=smart` behind a reverse proxy or tunnel, visitors who come through it now have to sign in.
+- Creating a new account through Google, Apple or OIDC sign-in now needs `ALLOW_REGISTRATION=true`.
+- Picture uploads and deletions need write access.
+- API keys belong to the account that made them. Making, listing and revoking keys needs a signed-in session; an
+  API key cannot manage keys. A valid session is used before an API key sent with it.
+- The API gateway refuses to start while a secret still holds a `CHANGEME` placeholder.
+- Python and npm dependencies updated; Dependabot watches them.
+
+### Behaviour changes
+- **Smart mode behind a reverse proxy or tunnel:** requests that come through another proxy (Caddy, Traefik, Nginx
+  Proxy Manager, Cloudflare Tunnel) now have to sign in. See "Smart mode and reverse proxies" in
+  [docs/CONFIGURATION.md](docs/CONFIGURATION.md). New setting `TRUSTED_NETWORKS` in the compose files.
+- **CORS:** `CORS_ORIGINS` no longer defaults to `*`. Empty means only `APP_URL`'s origin. The web app is served from
+  the same origin and is not affected.
+- **Email:** `.env.example` no longer pre-fills Gmail settings; email stays off until `SMTP_HOST`, `SMTP_USERNAME`
+  and `SMTP_PASSWORD` are set. New settings in `.env.example`: `AUTH_MODE`, `ALLOW_REGISTRATION`, `COOKIE_SECURE`,
+  `CORS_ORIGINS`.
+- **API keys:** after the upgrade, keys made earlier are listed and managed only by admins. A read-only key can
+  only read, on every route. A disabled account's keys stop working.
+- **Google and Apple sign-in** create a new account only when `ALLOW_REGISTRATION=true`. Accounts made by
+  self-registration while email is off are no longer marked as having a verified address.
+- **Sign-out** ends the session on the server in every sign-in mode.
+- **Web app offline:** the service worker caches the inventory, shopping list, locations and categories for
+  offline reading and clears that cache when you sign out. Signing out now also ends the session on the server.
+
+### Removed
+- Internal templates and build scripts that pushed to an old Docker Hub account, and the phone app build scripts
+  (the phone app lives in its own repository).
+
+## Changes since 1.4.0 (2026)
+
+- **Licence:** pantryPal Core is open source under the GNU AGPL v3 (see [LICENSE](LICENSE)).
+- **Images:** prebuilt images are published to `ghcr.io/palstack-io/pantrypal-*`; `docker-compose.yml` pulls them.
+- **Sign-in:** generic OIDC (Authentik, Keycloak, Authelia, Okta, Microsoft Entra ID) next to Google sign-in. No
+  built-in admin password: the first admin's password comes from `ADMIN_DEFAULT_PASSWORD`.
+- **Storage:** MinIO retired; pictures are stored on local disk under `./data`.
+- **Meal plan:** a household meal calendar built from your recipes, with an `.ics` download.
+- **Recipes:** a better "what can I make" matcher; one bad recipe no longer fails a whole Mealie or Tandoor import.
+- **Web app:** reachable navigation on phones, accessibility and contrast fixes, dark mode for the sign-in pages,
+  and a fix for a blank page after build.
+- **Fixes:** clearing checked shopping items and deleting API keys no longer fail; the gateway no longer crashes when
+  `SMTP_PORT` is unset; profile time zone.
+
 ## [1.4.0] - 2026-01-29
 
 ### Added
@@ -30,7 +86,7 @@
   - Recipe deduplication during migration
 
 ### Security
-- Default admin credentials: `admin` / `admin` (change immediately!)
+- Default admin credentials: `admin` / `admin` (no longer: since November 2026 the first admin password comes from `ADMIN_DEFAULT_PASSWORD`)
 - Last admin protection prevents accidental lockout
 
 ---
@@ -65,7 +121,7 @@
 - **Docker Images**: Rebuilt and pushed all services to Docker Hub
   - Multi-architecture support: AMD64 + ARM64
   - Services: web-ui, api-gateway, inventory-service, lookup-service, nginx
-  - Available at: `docker.io/harung43/pantrypal-*:latest`
+  - (Those Docker Hub images are no longer updated; use `ghcr.io/palstack-io/pantrypal-*`.)
 
 ## [1.3.0] - Previous Release
 
@@ -119,7 +175,7 @@ Always check `.env.example` for new variables after updates.
 
 ## Links
 
-- **GitHub**: https://github.com/harung43/pantrypal
-- **Docker Hub**: https://hub.docker.com/u/harung43
-- **Documentation**: `/backend/docs/`
-- **Issues**: https://github.com/harung43/pantrypal/issues
+- **GitHub**: https://github.com/palStack-io/pantrypal-core
+- **Images**: https://github.com/orgs/palStack-io/packages?repo_name=pantrypal-core
+- **Documentation**: https://palstack.io/pantrypal/docs
+- **Issues**: https://github.com/palStack-io/pantrypal-core/issues

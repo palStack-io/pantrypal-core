@@ -1,5 +1,5 @@
 """
-Mealie/Tandoor import — the defects core shares with premium (found 2026-09-30):
+Mealie/Tandoor import — defects found 2026-09-30:
 
 1. A failed insert left the session needing a rollback, so every later recipe in
    the batch failed too.
@@ -74,7 +74,7 @@ def test_import_errors_do_not_leak_sql(db, make_user, fake_mealie):
 
 def test_import_with_an_image_counts_as_imported(db, make_user, fake_mealie, monkeypatch):
     """The image step commits on its own; it must not run inside the per-recipe savepoint
-    (premium's demo: every recipe with a photo was saved AND reported failed)."""
+    (otherwise every recipe with a photo was saved AND reported failed)."""
     from app.models import Recipe
     from app.recipe_import_service import RecipeImportService
 
