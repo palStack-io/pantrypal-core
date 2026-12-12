@@ -112,7 +112,8 @@ Redirect-flow OIDC for self-hosted IdPs — Authentik, Keycloak, Authelia, Okta,
 #### Advanced
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `CORS_ORIGINS` | `*` | Allowed CORS origins (comma-separated) |
+| `CORS_ORIGINS` | empty | Cross-origin access to the API. Empty: only `APP_URL`'s origin (none if `APP_URL` is empty). `*`: any origin, without cookies. Or a comma-separated list of origins. The web app is same-origin and needs none. |
+| `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS so the session cookie is only sent over HTTPS |
 | `DATABASE_URL` | - | PostgreSQL connection string (auto-configured) |
 
 ### Example Configuration

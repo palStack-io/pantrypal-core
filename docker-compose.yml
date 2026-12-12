@@ -79,9 +79,6 @@ services:
       # Local file storage (recipe/product/user images)
       - LOCAL_STORAGE_PATH=/app/data/storage
 
-      # Recipe Integration
-      - ENABLE_RECIPE_INTEGRATION=true
-
       # Security
       - "SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in .env}"
       - "ENCRYPTION_SALT=${ENCRYPTION_SALT:?ENCRYPTION_SALT must be set in .env}"
@@ -113,22 +110,24 @@ services:
       - OIDC_AUTO_LINK=${OIDC_AUTO_LINK:-true}
       - OIDC_AUTO_CREATE=${OIDC_AUTO_CREATE:-true}
 
-      # CORS Configuration
-      # Use "*" for development (no credentials) or specify origins like:
-      # "http://localhost:8080,http://192.168.1.100:8080,http://your-ip:8080"
-      - CORS_ORIGINS=*
-      # Email settings (for password reset and notifications)
-      - SMTP_HOST=${SMTP_HOST}
-      - SMTP_PORT=${SMTP_PORT}
-      - SMTP_USERNAME=${SMTP_USERNAME}
-      - SMTP_PASSWORD=${SMTP_PASSWORD}
-      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL}
-      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
-      - SMTP_USE_TLS=${SMTP_USE_TLS}
+      # CORS: the web app needs none (same origin). Empty = only APP_URL's origin.
+      # "*" = any origin without credentials, or a comma-separated list of origins.
+      - CORS_ORIGINS=${CORS_ORIGINS:-}
+      # Set to true when pantryPal is served over HTTPS (session cookie gets Secure)
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}
+      # Email (password reset, verification). Off until SMTP_HOST, SMTP_USERNAME
+      # and SMTP_PASSWORD are all set.
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL:-}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-pantryPal}
+      - SMTP_USE_TLS=${SMTP_USE_TLS:-true}
       # Application URL (for email links)
-      # Set this to your public-facing domain (e.g., https://pantrypal.palstack.io)
+      # Set this to the address people use (e.g. https://pantry.example.com)
       # If not set, will use the incoming request URL
-      - APP_URL=${APP_URL}
+      - APP_URL=${APP_URL:-}
     volumes:
       - ./data:/app/data
     networks:

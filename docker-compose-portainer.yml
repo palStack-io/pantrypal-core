@@ -16,9 +16,11 @@
 #                                  as "admin" with it; 12+ characters)
 #      Set them once and keep them: changing DB_PASSWORD locks you out of the
 #      existing database; changing SECRET_KEY or ENCRYPTION_SALT makes saved
-#      Mealie/Tandoor credentials unreadable.
+#      Mealie/Tandoor credentials unreadable. The API refuses to start while
+#      any of them still begins with CHANGEME.
 #   2. Optional env vars (SMTP, APP_URL) can be left blank —
 #      features that need them will simply be disabled at runtime.
+#      Set COOKIE_SECURE to "true" once pantryPal is served over HTTPS.
 #   3. AUTH_MODE controls access:
 #        none         — open access (home lab / trusted LAN)
 #        api_key_only — API keys required
@@ -87,18 +89,22 @@ services:
       # none | api_key_only | full | smart
       AUTH_MODE: full
       # Registration is disabled by default — admin creates household members.
-      # Default admin login: admin / admin  (CHANGE PASSWORD ON FIRST LOGIN!)
+      # Sign in as "admin" with the ADMIN_DEFAULT_PASSWORD you set above.
       ALLOW_REGISTRATION: "false"
       # smart mode only: home-network ranges that skip sign-in (empty = private ranges)
       TRUSTED_NETWORKS: ""
+      # "true" when served over HTTPS (session cookie gets the Secure flag)
+      COOKIE_SECURE: "false"
 
-      # ── Features ──────────────────────────────────────────────────────────
-      ENABLE_RECIPE_INTEGRATION: "true"
-      CORS_ORIGINS: "*"
+      # ── CORS ──────────────────────────────────────────────────────────────
+      # The web app needs none (same origin). Empty = only APP_URL's origin;
+      # "*" = any origin without credentials; or a comma-separated list.
+      CORS_ORIGINS: ""
 
       # ── Demo Mode (optional) ──────────────────────────────────────────────
+      # Demo mode creates shared demo accounts and shows their password on the
+      # sign-in page: for public demos only. Add DEMO_ACCOUNT_PASSWORD to pick it.
       DEMO_MODE: "false"
-      DEMO_ACCOUNT_PASSWORD: demo123
       DEMO_MEALIE_URL: ""
       DEMO_MEALIE_TOKEN: ""
 
@@ -126,7 +132,7 @@ services:
       SMTP_USE_TLS: "true"
 
       # ── Application URL (needed for email links) ───────────────────────────
-      APP_URL: ""    # e.g. http://your-server-ip:8080
+      APP_URL: ""    # e.g. https://pantry.example.com
     volumes:
       - gateway_data:/app/data
     networks:
