@@ -13,6 +13,8 @@ changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
 - Changing your email address needs the new address confirmed again. Google, Apple and OIDC sign-in join an
   existing account by email only when both the provider and the account have verified that address. Google and
   Apple ID tokens are checked for their issuer.
+- If you run `AUTH_MODE=smart` behind a reverse proxy or tunnel, visitors who come through it now have to sign in.
+- Creating a new account through Google, Apple or OIDC sign-in now needs `ALLOW_REGISTRATION=true`.
 - Picture uploads and deletions need write access.
 - API keys belong to the account that made them. Making, listing and revoking keys needs a signed-in session; an
   API key cannot manage keys. A valid session is used before an API key sent with it.
