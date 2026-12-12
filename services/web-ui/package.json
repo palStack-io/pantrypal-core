@@ -19,7 +19,7 @@
     "@react-oauth/google": "^0.13.5",
     "@types/react-window": "^2.0.0",
     "axios": "^1.12.2",
-    "lucide-react": "^0.553.0",
+    "lucide-react": "^1.89.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
