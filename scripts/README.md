@@ -2,6 +2,14 @@
 
 Helpers for working on pantryPal Core from a checkout.
 
+## First run
+
+```bash
+./scripts/setup-env.sh   # writes .env from .env.example with generated secrets and prints the admin password
+```
+
+It never overwrites an existing `.env`.
+
 ## Run the stack from source
 
 From the repository root:
