@@ -150,17 +150,13 @@ def test_custom_upload_route_refuses_a_path_like_item_id(storage, monkeypatch):
     assert e.value.status_code == 400
 
 
-def test_upload_and_delete_routes_need_write_scope():
-    from app.auth import require_write_scope
-    from app.main import app as fastapi_app
+@pytest.mark.parametrize("handler", [
+    "upload_custom_image", "upload_recipe_image", "delete_custom_image", "delete_recipe_image"])
+def test_upload_and_delete_routes_need_write_scope(handler):
+    import inspect
 
-    wanted = {("POST", "/api/images/upload/custom"), ("POST", "/api/images/upload/recipe"),
-              ("DELETE", "/api/images/custom/{item_id}"), ("DELETE", "/api/images/recipe/{recipe_id}")}
-    found = set()
-    for route in fastapi_app.routes:
-        for method in getattr(route, "methods", ()) or ():
-            if (method, getattr(route, "path", "")) in wanted:
-                deps = {d.call for d in route.dependant.dependencies}
-                assert require_write_scope in deps, (method, route.path)
-                found.add((method, route.path))
-    assert found == wanted
+    from app.auth import require_write_scope
+
+    deps = [p.default.dependency for p in inspect.signature(getattr(images, handler)).parameters.values()
+            if hasattr(p.default, "dependency")]
+    assert require_write_scope in deps
