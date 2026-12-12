@@ -135,3 +135,16 @@ def test_storage_refuses_unknown_buckets_and_escapes(storage):
 def test_custom_upload_cannot_write_outside_the_users_folder(storage):
     with pytest.raises(ValueError):
         storage.upload_custom_image(user_id="u1", item_id="../../u2/items/i1", image_data=b"")
+
+
+def test_custom_upload_route_refuses_a_path_like_item_id(storage, monkeypatch):
+    import io
+    from starlette.datastructures import Headers, UploadFile
+
+    png = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                        "1f15c4890000000d49444154789c63f8cfc0f00f0004850180848c8c210000000049454e44ae426082")
+    upload = UploadFile(io.BytesIO(png), filename="x.png", headers=Headers({"content-type": "image/png"}))
+    with pytest.raises(HTTPException) as e:
+        asyncio.run(images.upload_custom_image(item_id="../../u2/items/i1", file=upload,
+                                               current_user=_User("u1"), storage=storage, db=None))
+    assert e.value.status_code == 400

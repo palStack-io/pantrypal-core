@@ -229,6 +229,8 @@ async def upload_custom_image(
             item_id=item_id,
             image_data=image_data
         )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid item id")
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to upload image: {e}")
 
