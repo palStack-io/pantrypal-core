@@ -40,26 +40,28 @@ class LocalStorageService:
         The bucket must be one we created (never a name taken from the request as a directory), and the
         resolved path, links included, must stay inside that bucket's folder under the fixed storage root.
         """
-        if bucket_name not in self.buckets:
+        bucket_dirs = {bucket: bucket for bucket in self.buckets}
+        if bucket_name not in bucket_dirs:
             raise ValueError("Unknown storage bucket")
         if not object_name or "\x00" in object_name:
             raise ValueError("Invalid storage object path")
-        bucket_root = (self.root / bucket_name).resolve()
-        candidate = (bucket_root / object_name).resolve()
-        if candidate == bucket_root or not candidate.is_relative_to(bucket_root):
+        bucket_root = os.path.realpath(os.path.join(str(self.root), bucket_dirs[bucket_name]))
+        candidate = os.path.realpath(os.path.join(bucket_root, object_name))
+        if not candidate.startswith(bucket_root + os.sep):
             raise ValueError("Invalid storage object path")
-        return candidate
+        return Path(candidate)
 
     def is_owned_by(self, bucket_name: str, object_name: str, owner_id: str) -> bool:
         """True when the object resolves inside the owner's own folder (<bucket>/<owner_id>/...)."""
-        if not owner_id or owner_id in (".", "..") or "/" in owner_id or "\\" in owner_id:
+        if not owner_id or owner_id in (".", "..") or "/" in owner_id or "\\" in owner_id or "\x00" in owner_id:
             return False
         try:
-            path = self._path_for(bucket_name, object_name)
+            path = str(self._path_for(bucket_name, object_name))
         except ValueError:
             return False
-        owner_root = (self.root / bucket_name / owner_id).resolve()
-        return path.is_relative_to(owner_root) and path != owner_root
+        bucket_root = os.path.realpath(os.path.join(str(self.root), bucket_name))
+        owner_root = os.path.realpath(os.path.join(bucket_root, owner_id))
+        return owner_root.startswith(bucket_root + os.sep) and path.startswith(owner_root + os.sep)
 
     def upload_product_image(self, barcode: str, image_data: bytes) -> str:
         processed = self._process_image(image_data, max_size=800)
