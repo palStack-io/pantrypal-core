@@ -9,7 +9,7 @@ from typing import Optional, List, Dict
 import secrets
 
 from .database import SessionLocal
-from .models import APIKey
+from .models import APIKey, User
 
 # Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -94,6 +94,12 @@ def validate_api_key(plain_key: str) -> Optional[Dict]:
                 # Check if expired
                 if api_key.expires_at and datetime.utcnow() > api_key.expires_at:
                     return None
+
+                # A disabled account's keys stop working with it
+                if api_key.user_id:
+                    owner = db.query(User).filter(User.id == api_key.user_id).first()
+                    if not owner or not owner.is_active:
+                        return None
 
                 # Update last used timestamp
                 api_key.last_used_at = datetime.utcnow()
