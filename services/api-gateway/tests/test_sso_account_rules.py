@@ -2,7 +2,9 @@
 
 - A Google access token is accepted only when Google says it was issued to this server's client ID.
 - A new account is made from Google/Apple sign-in only when ALLOW_REGISTRATION is on.
-- An email already used by an account that cannot be joined gives a clear 409, not a server error.
+- An email already used by an account that cannot be joined is refused with the same message as a missing
+  account (nothing says the account exists), and the server log tells the admin how to resolve it.
+- Email lookups ignore case, like the uniqueness check.
 - Changing your email also stops password reset links sent before the change.
 """
 import asyncio
@@ -83,9 +85,40 @@ def test_verified_account_is_joined(db, monkeypatch):
     assert r.json()["user"]["id"] == "u1"
 
 
-def test_unverified_account_email_is_a_clear_conflict(db, monkeypatch):
+def test_unverified_local_account_is_refused_generically_and_logged(db, monkeypatch, caplog):
+    caplog.set_level("WARNING", logger=main.logger.name)
     r = _login(monkeypatch, {"sub": "a4", "email": "bob@example.com", "email_verified": "true"}, "true")
-    assert r.status_code == 409
+    assert r.status_code == 403
+    assert r.json()["detail"] == main.SSO_REFUSED_DETAIL
+    assert "account u2 already uses the address" in caplog.text
+    assert pg_auth.find_oidc_connection("apple", "a4") is None
+    assert db.query(User).filter(User.email == "bob@example.com").count() == 1
+
+
+def test_refusal_does_not_say_whether_an_account_exists(db, monkeypatch):
+    taken = _login(monkeypatch, {"sub": "a5", "email": "bob@example.com", "email_verified": "true"})
+    missing = _login(monkeypatch, {"sub": "a6", "email": "nobody@example.com", "email_verified": "true"})
+    assert taken.status_code == missing.status_code == 403
+    assert taken.json() == missing.json() == {"detail": main.SSO_REFUSED_DETAIL}
+
+
+def test_unverified_provider_claim_does_not_join_a_verified_account(db, monkeypatch):
+    r = _login(monkeypatch, {"sub": "a7", "email": "ann@example.com", "email_verified": "false"}, "true")
+    assert r.status_code == 403
+    assert r.json()["detail"] == main.SSO_REFUSED_DETAIL
+    assert pg_auth.find_oidc_connection("apple", "a7") is None
+
+
+def test_find_user_by_email_ignores_case(db):
+    assert pg_auth.find_user_by_email("ANN@Example.com")["id"] == "u1"
+    assert pg_auth.find_user_by_email(" ann@example.com ")["id"] == "u1"
+    assert pg_auth.find_user_by_email("") is None
+
+
+def test_mixed_case_provider_email_joins_the_verified_account(db, monkeypatch):
+    r = _login(monkeypatch, {"sub": "a8", "email": "Ann@Example.COM", "email_verified": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["user"]["id"] == "u1"
 
 
 def test_email_change_stops_old_reset_links(db):

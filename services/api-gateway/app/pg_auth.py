@@ -546,10 +546,12 @@ def update_user_status(user_id: str, is_active: Optional[bool] = None, is_admin:
 
 
 def find_user_by_email(email: str) -> Optional[Dict]:
-    """Find user by email address"""
+    """Find the user with this email address, ignoring case (the same rule the uniqueness check uses)."""
+    if not email or not email.strip():
+        return None
     db = SessionLocal()
     try:
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
         if not user:
             return None
 

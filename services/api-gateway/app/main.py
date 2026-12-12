@@ -610,6 +610,24 @@ class OidcAuthRequest(BaseModel):
     full_name: Optional[str] = None      # Apple only returns this on first sign-in
 
 
+SSO_REFUSED_DETAIL = "Could not sign you in with this provider. Ask your admin."
+
+
+def _refuse_sso_sign_in(provider: str, existing_user: Optional[dict] = None):
+    """Refuse an SSO sign-in with one message for every reason, so the answer never says whether an account
+    exists. When an account already holds the address but cannot be joined automatically (one side has not
+    verified it), log it so an admin can resolve it."""
+    if existing_user:
+        logger.warning(
+            "SSO sign-in with %s refused: account %s already uses the address the provider gave, and it cannot "
+            "be joined automatically because the address is not verified on both sides. To resolve it, the "
+            "account's owner confirms the address from a confirmation email, or an admin changes that account's "
+            "email or deletes the account.",
+            provider, existing_user.get("id"),
+        )
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=SSO_REFUSED_DETAIL)
+
+
 @app.post("/api/auth/oidc")
 @limiter.limit("10/minute")
 async def oidc_login(request: Request, body: OidcAuthRequest, response: Response):
@@ -652,16 +670,9 @@ async def oidc_login(request: Request, body: OidcAuthRequest, response: Response
             user_id = existing_user["id"]
             pg_auth.create_oidc_connection(user_id, body.provider, provider_user_id, email)
         elif email and pg_auth.find_user_by_email(email):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="An account already uses this email address. Sign in with your password, confirm your "
-                       "email address, then try again.",
-            )
+            _refuse_sso_sign_in(body.provider, pg_auth.find_user_by_email(email))
         elif os.getenv("ALLOW_REGISTRATION", "false").lower() != "true":
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="No account found. Please contact an administrator.",
-            )
+            _refuse_sso_sign_in(body.provider)
         else:
             username = email.split("@")[0] if email else f"{body.provider}_{provider_user_id[:8]}"
             new_user = pg_auth.create_user_from_oidc(
@@ -759,11 +770,7 @@ async def oidc_redirect_callback(request: Request, response: Response):
             user_id = existing_user['id']
             pg_auth.create_oidc_connection(user_id, 'oidc', provider_user_id, oidc_user['email'])
         elif oidc_user['email'] and pg_auth.find_user_by_email(oidc_user['email']):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="An account already uses this email address. Sign in with your password, confirm your "
-                       "email address, then try again.",
-            )
+            _refuse_sso_sign_in('oidc', pg_auth.find_user_by_email(oidc_user['email']))
         elif OIDC_AUTO_CREATE:
             new_user = pg_auth.create_user_from_oidc(
                 username=oidc_user['username'],
@@ -774,7 +781,7 @@ async def oidc_redirect_callback(request: Request, response: Response):
             user_id = new_user['id']
             pg_auth.create_oidc_connection(user_id, 'oidc', provider_user_id, oidc_user['email'])
         else:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No account found. Please contact an administrator.")
+            _refuse_sso_sign_in('oidc')
 
     session_token = pg_auth.create_session(
         user_id=user_id,
