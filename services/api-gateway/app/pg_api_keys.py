@@ -31,7 +31,8 @@ def verify_api_key(plain_key: str, hashed_key: str) -> bool:
     return pwd_context.verify(plain_key, hashed_key)
 
 
-def create_api_key(name: str, description: Optional[str] = None, expires_in_days: Optional[int] = None, is_read_only: bool = False) -> Dict:
+def create_api_key(name: str, description: Optional[str] = None, expires_in_days: Optional[int] = None, is_read_only: bool = False,
+                   user_id: Optional[str] = None) -> Dict:
     """
     Create a new API key
     Returns: Dict with the plain key (only time it's shown!) and key info
@@ -56,7 +57,8 @@ def create_api_key(name: str, description: Optional[str] = None, expires_in_days
             created_at=created_at,
             expires_at=expires_at,
             is_active=True,
-            is_read_only=is_read_only
+            is_read_only=is_read_only,
+            user_id=user_id,
         )
         db.add(api_key)
         db.commit()
@@ -70,7 +72,8 @@ def create_api_key(name: str, description: Optional[str] = None, expires_in_days
             "created_at": api_key.created_at.isoformat(),
             "expires_at": api_key.expires_at.isoformat() if api_key.expires_at else None,
             "is_active": api_key.is_active,
-            "is_read_only": api_key.is_read_only
+            "is_read_only": api_key.is_read_only,
+            "user_id": api_key.user_id,
         }
     finally:
         db.close()
@@ -110,11 +113,14 @@ def validate_api_key(plain_key: str) -> Optional[Dict]:
         db.close()
 
 
-def list_api_keys() -> List[Dict]:
-    """List all API keys (without the actual keys)"""
+def list_api_keys(user_id: Optional[str] = None) -> List[Dict]:
+    """List API keys (without the actual keys): one account's own keys, or every key when user_id is None."""
     db = SessionLocal()
     try:
-        api_keys = db.query(APIKey).order_by(APIKey.created_at.desc()).all()
+        query = db.query(APIKey)
+        if user_id is not None:
+            query = query.filter(APIKey.user_id == user_id)
+        api_keys = query.order_by(APIKey.created_at.desc()).all()
 
         return [{
             "id": api_key.id,
@@ -124,7 +130,8 @@ def list_api_keys() -> List[Dict]:
             "last_used_at": api_key.last_used_at.isoformat() if api_key.last_used_at else None,
             "expires_at": api_key.expires_at.isoformat() if api_key.expires_at else None,
             "is_active": api_key.is_active,
-            "is_read_only": api_key.is_read_only
+            "is_read_only": api_key.is_read_only,
+            "user_id": api_key.user_id,
         } for api_key in api_keys]
     finally:
         db.close()
@@ -147,7 +154,8 @@ def get_api_key(key_id: str) -> Optional[Dict]:
             "last_used_at": api_key.last_used_at.isoformat() if api_key.last_used_at else None,
             "expires_at": api_key.expires_at.isoformat() if api_key.expires_at else None,
             "is_active": api_key.is_active,
-            "is_read_only": api_key.is_read_only
+            "is_read_only": api_key.is_read_only,
+            "user_id": api_key.user_id,
         }
     finally:
         db.close()

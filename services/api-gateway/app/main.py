@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 from .network_utils import get_client_ip
 
 # Import auth modules
-from .auth import get_current_auth, require_admin, require_write_scope
+from .auth import get_current_auth, require_admin, require_write_scope, verify_session_only
 from . import pg_api_keys, pg_auth
 from .email_service import send_password_reset_email, send_welcome_email, send_verification_email, is_email_configured
 from .oidc import (
@@ -783,9 +783,18 @@ async def oidc_redirect_callback(request: Request, response: Response):
 # API KEY MANAGEMENT ENDPOINTS
 # ============================================================================
 
+def _may_manage_key(key: Optional[dict], auth: dict) -> bool:
+    """Your own keys, or any key for an admin (including keys made before owners were recorded)."""
+    if not key:
+        return False
+    return bool(auth.get("is_admin")) or (key.get("user_id") is not None and key.get("user_id") == auth.get("id"))
+
+
+# Key management always needs a signed-in person (a session), whatever AUTH_MODE is: an API key cannot make,
+# list or revoke keys, so a read-only key can never mint a write key.
 @app.post("/api/auth/keys")
-async def create_api_key(request: CreateApiKeyRequest, auth = Depends(get_current_auth)):
-    """Create a new API key"""
+async def create_api_key(request: CreateApiKeyRequest, auth = Depends(verify_session_only)):
+    """Create a new API key owned by the signed-in account"""
     # Demo accounts cannot create API keys
     if auth.get("is_demo", False):
         raise HTTPException(
@@ -798,10 +807,11 @@ async def create_api_key(request: CreateApiKeyRequest, auth = Depends(get_curren
             name=request.name,
             description=request.description,
             expires_in_days=request.expires_in_days,
-            is_read_only=request.is_read_only
+            is_read_only=request.is_read_only,
+            user_id=auth["id"],
         )
         return {
-            "message": "⚠️ Save this key now! It won't be shown again.",
+            "message": "Save this key now. It won't be shown again.",
             "api_key": key_info["key"],
             "key_info": {
                 "id": key_info["id"],
@@ -817,18 +827,20 @@ async def create_api_key(request: CreateApiKeyRequest, auth = Depends(get_curren
         raise HTTPException(status_code=500, detail="Failed to create API key")
 
 @app.get("/api/auth/keys")
-async def list_api_keys(auth = Depends(get_current_auth)):
-    """List all API keys (without exposing the actual key values)"""
+async def list_api_keys(auth = Depends(verify_session_only)):
+    """List your own API keys, or every key for an admin (never the key values)"""
     try:
-        keys = pg_api_keys.list_api_keys()
+        keys = pg_api_keys.list_api_keys(None if auth.get("is_admin") else auth["id"])
         return {"keys": keys, "total": len(keys)}
     except Exception as e:
         logger.error("Failed to list API keys: %s", e)
         raise HTTPException(status_code=500, detail="Failed to list API keys")
 
 @app.delete("/api/auth/keys/{key_id}")
-async def delete_api_key(key_id: str, auth = Depends(get_current_auth)):
-    """Permanently delete an API key"""
+async def delete_api_key(key_id: str, auth = Depends(verify_session_only)):
+    """Permanently delete one of your API keys (any key for an admin)"""
+    if not _may_manage_key(pg_api_keys.get_api_key(key_id), auth):
+        raise HTTPException(status_code=404, detail="API key not found")
     try:
         success = pg_api_keys.delete_api_key(key_id)
         if not success:
@@ -841,8 +853,10 @@ async def delete_api_key(key_id: str, auth = Depends(get_current_auth)):
         raise HTTPException(status_code=500, detail="Failed to delete API key")
 
 @app.post("/api/auth/keys/{key_id}/revoke")
-async def revoke_api_key(key_id: str, auth = Depends(get_current_auth)):
-    """Revoke (deactivate) an API key without deleting it"""
+async def revoke_api_key(key_id: str, auth = Depends(verify_session_only)):
+    """Revoke (deactivate) one of your API keys (any key for an admin) without deleting it"""
+    if not _may_manage_key(pg_api_keys.get_api_key(key_id), auth):
+        raise HTTPException(status_code=404, detail="API key not found")
     try:
         success = pg_api_keys.revoke_api_key(key_id)
         if not success:

@@ -81,6 +81,8 @@ class APIKey(Base):
     expires_at = Column(DateTime)
     is_active = Column(Boolean, default=True, nullable=False)
     is_read_only = Column(Boolean, default=False, nullable=False)
+    # The account that made the key. Keys made before owners were recorded have none; only an admin manages those.
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
 
 
 class PasswordResetToken(Base):

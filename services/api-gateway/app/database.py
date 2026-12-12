@@ -104,6 +104,22 @@ def run_migrations():
         except Exception as e:
             print(f"Migration check for is_read_only: {e}")
 
+        # Migration: Add user_id (owner) column to api_keys table
+        try:
+            result = conn.execute(text("""
+                SELECT column_name FROM information_schema.columns
+                WHERE table_name = 'api_keys' AND column_name = 'user_id'
+            """))
+            if result.fetchone() is None:
+                conn.execute(text("""
+                    ALTER TABLE api_keys ADD COLUMN user_id VARCHAR(36) REFERENCES users(id) ON DELETE CASCADE
+                """))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_api_keys_user_id ON api_keys (user_id)"))
+                conn.commit()
+                print("Migration: Added user_id column to api_keys table")
+        except Exception as e:
+            print(f"Migration check for api_keys.user_id: {e}")
+
         # Migration: Add onboarding_done column to users table
         try:
             result = conn.execute(text("""
