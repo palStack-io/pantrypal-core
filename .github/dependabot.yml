@@ -9,6 +9,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: bcrypt
+        # bcrypt 5 raises on passwords over 72 bytes, which passlib passes through, so
+        # long passwords fail to hash or verify. Revisit when passlib is replaced.
+        versions: [">=5"]
+      - dependency-name: sqlalchemy
+        # 2.1 makes postgresql:// use the psycopg 3 driver; the services ship psycopg2,
+        # so they fail at start. Revisit when moving to psycopg 3 or postgresql+psycopg2:// URLs.
+        versions: [">=2.1"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -18,6 +27,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: sqlalchemy
+        # 2.1 makes postgresql:// use the psycopg 3 driver; the services ship psycopg2,
+        # so they fail at start. Revisit when moving to psycopg 3 or postgresql+psycopg2:// URLs.
+        versions: [">=2.1"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -27,6 +41,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: sqlalchemy
+        # 2.1 makes postgresql:// use the psycopg 3 driver; the services ship psycopg2,
+        # so they fail at start. Revisit when moving to psycopg 3 or postgresql+psycopg2:// URLs.
+        versions: [">=2.1"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
@@ -72,6 +91,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      # The web build stays on the Node 22 LTS line.
+      - dependency-name: node
+        versions: [">=23"]
+      # The backup image needs postgresql15-client (to match the postgres:15 server);
+      # Alpine 3.22 is the last release that has it.
+      - dependency-name: alpine
+        versions: [">=3.23"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
