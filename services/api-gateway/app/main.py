@@ -240,7 +240,7 @@ async def auth_status():
 
     # Add demo accounts info if demo mode is enabled
     if demo_mode:
-        demo_password = os.getenv("DEMO_ACCOUNT_PASSWORD", "demo123")
+        demo_password = os.getenv("DEMO_ACCOUNT_PASSWORD", "demo12345")
         response["demo_accounts"] = [
             {"username": "demo1", "password": demo_password},
             {"username": "demo2", "password": demo_password},
