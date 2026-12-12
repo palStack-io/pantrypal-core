@@ -8,6 +8,9 @@ import { getItems, addItemManual, getRecipeIntegration, createRecipeIntegration,
 import { useTheme } from './context/ThemeContext';
 import type { User as UserType } from './types';
 
+// Where users can get this deployment's source (AGPL-3.0 s.13). Forks that change the code must point it at their own source.
+const SOURCE_URL = import.meta.env.VITE_SOURCE_URL || 'https://github.com/palStack-io/pantrypal-core';
+
 interface SettingsPageProps {
   onBack: () => void;
   currentUser?: UserType | null;
@@ -3564,6 +3567,39 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
                 fontSize: '14px',
               }}>
                 palStack is a collection of practical, privacy-focused tools that help you manage your home, track your inventory, and organize your life – all on your own terms, hosted wherever you choose.
+              </p>
+            </div>
+
+            {/* Source code and licence (AGPL-3.0 section 13: users of a network service can get its source) */}
+            <div style={{
+              marginTop: spacing.xl,
+              paddingTop: spacing.xl,
+              borderTop: `1px solid ${colors.border}`,
+            }}>
+              <h3 style={{
+                margin: 0,
+                marginBottom: spacing.sm,
+                color: colors.textPrimary,
+                fontSize: '18px',
+              }}>
+                Source code and licence
+              </h3>
+              <p style={{
+                color: colors.textSecondary,
+                lineHeight: 1.6,
+                fontSize: '14px',
+                margin: 0,
+              }}>
+                pantryPal Core is free software under the GNU Affero General Public License, version 3 only.
+                You can get the source code of the version running here, change it and share it under the same licence.{' '}
+                <a
+                  href={SOURCE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: colors.primary }}
+                >
+                  Get the source code
+                </a>
               </p>
             </div>
           </div>
