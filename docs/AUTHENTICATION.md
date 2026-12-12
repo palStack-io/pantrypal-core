@@ -85,7 +85,6 @@ PantryPal implements a flexible, multi-method authentication system designed for
 **Files:**
 - Backend: `/backend/services/api-gateway/app/main.py` (login endpoint)
 - Web UI: `/backend/services/web-ui/src/LandingPage.jsx`
-- Mobile: `/mobile/src/screens/LoginScreen.js`
 
 ### 2. OIDC/OAuth 2.0 (Single Sign-On)
 
@@ -113,7 +112,6 @@ PantryPal implements a flexible, multi-method authentication system designed for
 - Backend: `/backend/services/api-gateway/app/oidc.py`
 - Backend: `/backend/services/api-gateway/app/main.py` (OIDC endpoints)
 - Web UI: `/backend/services/web-ui/src/LandingPage.jsx`
-- Mobile: `/mobile/src/screens/LoginScreen.js`
 
 ### 3. API Keys
 
@@ -158,8 +156,6 @@ PantryPal implements a flexible, multi-method authentication system designed for
 - Android: Fingerprint, Face Unlock
 
 **Files:**
-- Mobile: `/mobile/src/services/biometricAuth.js`
-- Mobile: `/mobile/src/screens/LoginScreen.js`
 
 ---
 
@@ -641,8 +637,6 @@ Create user account (admin only).
 **Files Involved:**
 - Web: `/backend/services/web-ui/src/LandingPage.jsx` (signup form)
 - Web: `/backend/services/web-ui/src/VerifyEmailPage.jsx` (verification page)
-- Mobile: `/mobile/src/screens/SignupScreen.js` (signup form)
-- Mobile: `/mobile/src/screens/VerifyEmailScreen.js` (verification screen)
 - Backend: `/backend/services/api-gateway/app/main.py` (register, verify endpoints)
 - Backend: `/backend/services/api-gateway/app/email_service.py` (verification email)
 
@@ -789,8 +783,6 @@ Next login:
 
 **Files Involved:**
 - Web: `/backend/services/web-ui/src/ResetPasswordPage.jsx`
-- Mobile: `/mobile/src/screens/ResetPasswordScreen.js`
-- Mobile: `/mobile/src/screens/ForgotPasswordScreen.js`
 - Backend: `/backend/services/api-gateway/app/main.py` (forgot, reset endpoints)
 - Backend: `/backend/services/api-gateway/app/email_service.py` (reset email)
 
@@ -1002,7 +994,6 @@ Admins can promote or demote users to/from admin status via the `PATCH /api/admi
 
 **Files Involved:**
 - Web: `/backend/services/web-ui/src/LandingPage.jsx` (OIDC button)
-- Mobile: `/mobile/src/screens/LoginScreen.js` (OIDC button)
 - Backend: `/backend/services/api-gateway/app/oidc.py` (OIDC logic)
 - Backend: `/backend/services/api-gateway/app/main.py` (OIDC endpoints)
 - Backend: `/backend/services/api-gateway/app/user_db.py` (OIDC connections)
@@ -1129,108 +1120,10 @@ if (!currentUser) {
 
 ---
 
-### Mobile UI Architecture
+### Phone app
 
-**Technology Stack:**
-- React Native (Expo)
-- React Navigation (stack + tab)
-- AsyncStorage for persistence
-- Expo SecureStore for biometrics
-- Deep linking support
-
-**Key Screens:**
-
-#### LandingScreen.js
-**Location:** `/mobile/src/screens/LandingScreen.js`
-
-**Purpose:** Server configuration (first-time setup)
-
-**Flow:**
-1. Check if `API_BASE_URL` exists in AsyncStorage
-2. If not → show server config form
-3. If yes → show auth buttons (navigate to Login/Signup)
-
-#### LoginScreen.js
-**Location:** `/mobile/src/screens/LoginScreen.js`
-
-**Purpose:** Handle login with multiple methods
-
-**Features:**
-- Username/password login
-- OIDC button (fetches config from `/api/auth/status`)
-- Biometric login (if enabled)
-- "OR" dividers between methods
-- Forgot password link
-
-**Integration:**
-```javascript
-// Fetch OIDC config on mount
-useEffect(() => {
-  fetchOidcConfig();
-}, []);
-
-const fetchOidcConfig = async () => {
-  const baseURL = await getApiBaseUrl();
-  const response = await fetch(`${baseURL}/api/auth/status`);
-  const data = await response.json();
-  if (data.oidc?.enabled) {
-    setOidcConfig(data.oidc);
-  }
-};
-
-// Open OIDC login in browser
-const handleOidcLogin = async () => {
-  const baseURL = await getApiBaseUrl();
-  const oidcUrl = `${baseURL}/api/auth/oidc/login`;
-
-  Alert.alert(
-    'OIDC Login',
-    `Opening browser to sign in with ${oidcConfig.provider_name}`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Continue',
-        onPress: () => Linking.openURL(oidcUrl)
-      }
-    ]
-  );
-};
-```
-
-#### SignupScreen.js
-**Location:** `/mobile/src/screens/SignupScreen.js`
-
-**Purpose:** User registration
-
-**Features:**
-- Form validation
-- Email verification prompt after signup
-- Immediate session creation
-
-#### VerifyEmailScreen.js
-**Location:** `/mobile/src/screens/VerifyEmailScreen.js`
-
-**Purpose:** Handle email verification from deep link
-
-**Deep Link URL:** `pantrypal://verify-email?token=xyz`
-
-**Flow:**
-1. App opens from deep link with token
-2. Screen auto-submits verification request
-3. Shows success/error message
-4. Navigates to Login on success
-
-#### ResetPasswordScreen.js
-**Location:** `/mobile/src/screens/ResetPasswordScreen.js`
-
-**Purpose:** Handle password reset from deep link
-
-**Deep Link URL:** `pantrypal://reset-password?token=xyz`
-
-**Features:**
-- Password input with show/hide toggle
-- Confirm password validation
-- Token expiration handling
+The pantryPal phone app (iOS and Android) is a separate app, not part of this repository. It signs in against the
+same endpoints described here and sends the session token as an `Authorization: Bearer` header.
 
 ---
 
@@ -1252,10 +1145,6 @@ Universal Links: https://pantrypal.palstack.io
   }
 }
 ```
-
-**Configuration Files:**
-- `/mobile/app.json` - Expo config with scheme
-- `/mobile/App.js` - Linking configuration
 
 **Email Links:**
 - Web: `https://pantrypal.palstack.io/verify-email?token=xyz`
@@ -1290,44 +1179,10 @@ await fetch('/api/auth/logout', {
 // Cookie cleared by server (Set-Cookie with expired date)
 ```
 
-#### Mobile
+#### Phone app
 
-**Storage:** AsyncStorage (unencrypted, but app sandboxed)
-
-**Key:** `SESSION_TOKEN`
-
-**API Usage:**
-```javascript
-// api.js wraps fetch with auto-injected token
-import api from './services/api';
-
-const response = await api.get('/api/items');
-// Automatically adds Authorization header
-```
-
-**Implementation:**
-```javascript
-// /mobile/src/services/api.js
-const getSessionToken = async () => {
-  return await AsyncStorage.getItem('SESSION_TOKEN');
-};
-
-const apiGet = async (url) => {
-  const token = await getSessionToken();
-  return fetch(url, {
-    headers: {
-      'Authorization': `Bearer ${token}`
-    }
-  });
-};
-```
-
-**Logout:**
-```javascript
-await AsyncStorage.removeItem('SESSION_TOKEN');
-await AsyncStorage.removeItem('API_BASE_URL');
-// Navigate to LandingScreen
-```
+The phone app keeps the session token in the device's secure storage and sends it as an
+`Authorization: Bearer <token>` header. Signing out calls `POST /api/auth/logout` and forgets the token.
 
 ---
 
@@ -1539,7 +1394,7 @@ OIDC_AUTO_CREATE=true
 ```yaml
 services:
   api-gateway:
-    image: harung43/pantrypal-api-gateway:latest
+    image: ghcr.io/palstack-io/pantrypal-api-gateway:latest
     environment:
       - SMTP_HOST=smtp.gmail.com
       - SMTP_PORT=587
@@ -1722,8 +1577,6 @@ OIDC_REDIRECT_URI=https://pantrypal.palstack.io/api/auth/oidc/callback
 - Biometric data never leaves device
 - Can disable at any time (clears stored credentials)
 
-**Code Location:** `/mobile/src/services/biometricAuth.js`
-
 **Supported Platforms:**
 - iOS: Face ID, Touch ID
 - Android: Fingerprint, Face Unlock
@@ -1732,65 +1585,8 @@ OIDC_REDIRECT_URI=https://pantrypal.palstack.io/api/auth/oidc/callback
 
 ### Deep Linking
 
-**Setup:**
-
-`/mobile/app.json`:
-```json
-{
-  "expo": {
-    "scheme": "pantrypal",
-    "experiments": {
-      "typedRoutes": false
-    }
-  }
-}
-```
-
-`/mobile/App.js`:
-```javascript
-const linking = {
-  prefixes: [
-    'pantrypal://',
-    'https://pantrypal.palstack.io',
-    'http://pantrypal.palstack.io'
-  ],
-  config: {
-    screens: {
-      VerifyEmail: 'verify-email',
-      ResetPassword: 'reset-password',
-      Home: '',
-    }
-  }
-};
-
-<NavigationContainer linking={linking}>
-  <Stack.Navigator>
-    <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
-    <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-  </Stack.Navigator>
-</NavigationContainer>
-```
-
-**Supported Links:**
-
-| URL | Screen | Purpose |
-|-----|--------|---------|
-| `pantrypal://verify-email?token=xyz` | VerifyEmailScreen | Email verification |
-| `pantrypal://reset-password?token=xyz` | ResetPasswordScreen | Password reset |
-| `https://pantrypal.palstack.io/verify-email?token=xyz` | VerifyEmailScreen | Universal link (fallback) |
-
-**Email Template:**
-
-Backend generates mobile-friendly links:
-```python
-# Check if client is mobile (via User-Agent or explicit param)
-if is_mobile:
-    verification_link = f"pantrypal://verify-email?token={token}"
-else:
-    verification_link = f"{APP_URL}/verify-email?token={token}"
-```
-
-Currently, backend uses web URLs for all emails. Mobile apps handle universal links and fall back to custom scheme.
+Email links (`/verify-email?token=...`, `/reset-password?token=...`) open the web app at `APP_URL`. The phone app
+can also open them through the `pantrypal://` scheme.
 
 ---
 
@@ -1986,23 +1782,6 @@ docker compose exec postgres psql -U pantrypal -d pantrypal -c "SELECT created_a
 | `/backend/services/web-ui/src/App.jsx` | Main app, routing, special route handling |
 | `/backend/services/web-ui/src/api.js` | API client utilities |
 
-### Mobile App Files
-
-| File | Purpose |
-|------|---------|
-| `/mobile/src/screens/LandingScreen.js` | Server configuration |
-| `/mobile/src/screens/LoginScreen.js` | Login (password, OIDC, biometric) |
-| `/mobile/src/screens/SignupScreen.js` | User registration |
-| `/mobile/src/screens/VerifyEmailScreen.js` | Email verification |
-| `/mobile/src/screens/ResetPasswordScreen.js` | Password reset |
-| `/mobile/src/screens/ForgotPasswordScreen.js` | Request password reset |
-| `/mobile/src/services/api.js` | API client with auto-injected tokens |
-| `/mobile/src/services/biometricAuth.js` | Biometric authentication utilities |
-| `/mobile/App.js` | Navigation, deep linking config |
-| `/mobile/app.json` | Expo config, deep linking scheme |
-
----
-
 ## Changelog
 
 ### v1.3.0 (January 2026)
@@ -2038,10 +1817,10 @@ docker compose exec postgres psql -U pantrypal -d pantrypal -c "SELECT created_a
 
 ## License
 
-This documentation is part of the PantryPal project.
+This documentation is part of pantryPal Core and is covered by the repository's licence.
 
-**Repository:** https://github.com/harung1993/PantryPal
-**Documentation:** https://github.com/harung1993/PantryPal/tree/main/backend/docs
+**Repository:** https://github.com/palStack-io/pantrypal-core
+**Documentation:** https://palstack.io/pantrypal/docs
 
 ---
 
