@@ -77,6 +77,11 @@ def test_smart_mode_lets_a_home_visitor_in():
     {"X-Forwarded-For": "192.168.1.20, 192.168.1.20"},
     {"X-Real-IP": "192.168.1.20"},
     {"Forwarded": "for=192.168.1.20"},
+    {"X-Forwarded-For": "192.168.1.20", "X-Upstream-Real-IP": "8.8.8.8"},
+    {"X-Forwarded-For": "192.168.1.20", "CF-Connecting-IP": "8.8.8.8"},
+    {"X-Forwarded-For": "192.168.1.20", "True-Client-IP": "8.8.8.8"},
+    {"X-Forwarded-For": "192.168.1.20", "Via": "1.1 caddy"},
+    {"X-Forwarded-For": "192.168.1.20", "X-Forwarded-Host": "pantry.example.com"},
 ])
 def test_smart_mode_refuses_a_forged_home_address(headers):
     with pytest.raises(HTTPException) as e:

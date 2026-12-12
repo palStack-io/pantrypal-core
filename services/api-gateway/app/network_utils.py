@@ -88,13 +88,21 @@ def get_client_ip(request) -> str:
     return peer or "unknown"
 
 
+# Headers a reverse proxy, tunnel or CDN adds and our nginx passes through untouched. Our nginx overwrites
+# X-Real-IP, so it copies any incoming value to X-Upstream-Real-IP first.
+_OTHER_PROXY_HEADERS = (
+    "Forwarded", "X-Upstream-Real-IP", "CF-Connecting-IP", "True-Client-IP", "X-Client-IP",
+    "X-Forwarded-Host", "X-Forwarded-Server", "Via",
+)
+
+
 def came_through_another_proxy(request) -> bool:
     """
     True when the request reached our nginx with proxy headers already on it: another reverse proxy or tunnel sits in
     front (Caddy, Traefik, cloudflared...), or the client wrote the headers itself. Either way the address nginx saw
     is not the visitor's own, so it must not count as being on the home network.
     """
-    if request.headers.get("Forwarded"):
+    if any(request.headers.get(h) for h in _OTHER_PROXY_HEADERS):
         return True
     if _peer_is_internal(request):
         return len(_forwarded_chain(request)) > 1

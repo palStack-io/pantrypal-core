@@ -28,7 +28,8 @@ believed.
   Cloudflare Tunnel) carries proxy headers, so it always has to sign in, even from home. If your proxy does not
   add `X-Forwarded-For`, every request looks like it comes from the proxy's own private address: set
   `TRUSTED_NETWORKS` to your LAN range only (so the proxy's address is not in it), or use `full`.
-- Do not publish the API gateway's port 8000; reach the app through nginx.
+- Do not publish the API gateway's port 8000 or let other containers call it directly; reach the app through
+  nginx. The gateway believes the forwarding header only from a private address, which should be nginx.
 - If you are unsure, use `full`.
 
 ### Authentication Features
