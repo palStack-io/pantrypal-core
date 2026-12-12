@@ -416,9 +416,8 @@ async def register(request: Request, body: RegisterRequest, response: Response):
                     }
                 }
         else:
-            # If email is not configured, auto-verify and auto-login
-            # This maintains backwards compatibility for systems without email
-            pg_auth.mark_email_verified(user["id"])
+            # Email is not configured: sign in straight away, but the address stays unverified (nobody has
+            # confirmed it), so a single sign-on login is never joined to this account by email.
 
             # Auto-login after registration
             ip_address = request.client.host if request.client else None
@@ -655,6 +654,17 @@ async def oidc_login(request: Request, body: OidcAuthRequest, response: Response
         if existing_user:
             user_id = existing_user["id"]
             pg_auth.create_oidc_connection(user_id, body.provider, provider_user_id, email)
+        elif email and pg_auth.find_user_by_email(email):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account already uses this email address. Sign in with your password, confirm your "
+                       "email address, then try again.",
+            )
+        elif os.getenv("ALLOW_REGISTRATION", "false").lower() != "true":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No account found. Please contact an administrator.",
+            )
         else:
             username = email.split("@")[0] if email else f"{body.provider}_{provider_user_id[:8]}"
             new_user = pg_auth.create_user_from_oidc(
@@ -751,6 +761,12 @@ async def oidc_redirect_callback(request: Request, response: Response):
         if existing_user:
             user_id = existing_user['id']
             pg_auth.create_oidc_connection(user_id, 'oidc', provider_user_id, oidc_user['email'])
+        elif oidc_user['email'] and pg_auth.find_user_by_email(oidc_user['email']):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="An account already uses this email address. Sign in with your password, confirm your "
+                       "email address, then try again.",
+            )
         elif OIDC_AUTO_CREATE:
             new_user = pg_auth.create_user_from_oidc(
                 username=oidc_user['username'],

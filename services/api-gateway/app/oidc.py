@@ -29,6 +29,7 @@ APPLE_BUNDLE_ID = "com.palstack.pantrypal"
 
 GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
 APPLE_DISCOVERY_URL = "https://appleid.apple.com/.well-known/openid-configuration"
+GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
 
 # Expected `iss` claim per provider (Google documents both forms).
 GOOGLE_ISSUER = ("https://accounts.google.com", "accounts.google.com")
@@ -113,7 +114,17 @@ async def fetch_userinfo(provider: str, access_token: str) -> Dict:
     (expo-apple-authentication only ever returns an identityToken).
     """
     config = _provider_config(provider)
+    if provider != "google":
+        raise ValueError("Access tokens are accepted only for Google sign-in")
     async with httpx.AsyncClient(timeout=10) as client:
+        # An access token says nothing about which app it was issued to; ask Google, and accept only tokens
+        # issued to this server's own client ID.
+        info = await client.get(GOOGLE_TOKENINFO_URL, params={"access_token": access_token})
+        if info.status_code != 200:
+            raise ValueError("Access token rejected by OIDC provider")
+        claims = info.json()
+        if config["client_id"] not in (claims.get("aud"), claims.get("azp")):
+            raise ValueError("Access token was not issued to this server")
         disc_resp = await client.get(config["discovery_url"])
         disc_resp.raise_for_status()
         userinfo_endpoint = disc_resp.json()["userinfo_endpoint"]

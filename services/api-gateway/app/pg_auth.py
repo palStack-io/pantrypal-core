@@ -504,6 +504,11 @@ def update_user_profile(user_id: str, username: Optional[str] = None, email: Opt
                 EmailVerificationToken.user_id == user_id,
                 EmailVerificationToken.used == False,  # noqa: E712
             ).update({EmailVerificationToken.used: True}, synchronize_session=False)
+            # Password reset links sent to the old address stop working too.
+            db.query(PasswordResetToken).filter(
+                PasswordResetToken.user_id == user_id,
+                PasswordResetToken.used == False,  # noqa: E712
+            ).update({PasswordResetToken.used: True}, synchronize_session=False)
         elif email is not None and email != user.email:
             # Same address, different letter case: keep it verified.
             user.email = email.strip()
