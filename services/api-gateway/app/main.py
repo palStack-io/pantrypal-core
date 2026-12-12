@@ -649,7 +649,9 @@ async def oidc_login(request: Request, body: OidcAuthRequest, response: Response
     else:
         # Only link to an existing account if the provider has verified the
         # email — prevents account takeover via an unverified email claim.
-        existing_user = pg_auth.find_user_by_email(email) if (email and email_verified) else None
+        existing_user = pg_auth.find_user_by_email(email) if email else None
+        if not pg_auth.can_auto_link(existing_user, email_verified):
+            existing_user = None
         if existing_user:
             user_id = existing_user["id"]
             pg_auth.create_oidc_connection(user_id, body.provider, provider_user_id, email)
@@ -659,6 +661,7 @@ async def oidc_login(request: Request, body: OidcAuthRequest, response: Response
                 username=username,
                 email=email,
                 full_name=body.full_name or claims.get("name"),
+                email_verified=pg_auth.claim_is_true(email_verified),
             )
             user_id = new_user["id"]
             pg_auth.create_oidc_connection(user_id, body.provider, provider_user_id, email)
@@ -740,8 +743,10 @@ async def oidc_redirect_callback(request: Request, response: Response):
         # Only auto-link to an existing account if the IdP has verified the
         # email — prevents account takeover via an unverified email claim.
         existing_user = None
-        if OIDC_AUTO_LINK and oidc_user['email'] and oidc_user['email_verified']:
+        if OIDC_AUTO_LINK and oidc_user['email']:
             existing_user = pg_auth.find_user_by_email(oidc_user['email'])
+            if not pg_auth.can_auto_link(existing_user, oidc_user['email_verified']):
+                existing_user = None
 
         if existing_user:
             user_id = existing_user['id']
@@ -751,6 +756,7 @@ async def oidc_redirect_callback(request: Request, response: Response):
                 username=oidc_user['username'],
                 email=oidc_user['email'],
                 full_name=oidc_user['name'],
+                email_verified=oidc_user['email_verified'],
             )
             user_id = new_user['id']
             pg_auth.create_oidc_connection(user_id, 'oidc', provider_user_id, oidc_user['email'])
@@ -1718,6 +1724,7 @@ async def get_my_profile(auth = Depends(get_current_auth)):
 
 @app.patch("/api/users/me")
 async def update_my_profile(
+    request: Request,
     profile: UpdateProfileRequest,
     auth = Depends(get_current_auth)
 ):
@@ -1733,7 +1740,9 @@ async def update_my_profile(
     if profile.username is None and profile.email is None and profile.full_name is None and profile.timezone is None:
         return {"message": "No changes made"}
 
-    # Use pg_auth helper to update profile (handles uniqueness checks)
+    # Use pg_auth helper to update profile (handles uniqueness checks). A changed email address loses its
+    # verified state; when email is set up, a confirmation link goes to the new address.
+    before = pg_auth.get_user_by_id(auth["id"])
     try:
         success = pg_auth.update_user_profile(
             user_id=auth["id"],
@@ -1742,12 +1751,24 @@ async def update_my_profile(
             full_name=profile.full_name,
             timezone=profile.timezone,
         )
-        if success:
-            return {"message": "Profile updated successfully"}
-        else:
-            raise HTTPException(status_code=404, detail="User not found")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    if not success:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    after = pg_auth.get_user_by_id(auth["id"]) or {}
+    email_changed = bool(before and after.get("email")
+                         and (before.get("email") or "").lower() != after["email"].lower())
+    if email_changed and is_email_configured():
+        try:
+            base_url = APP_URL or (request.url.scheme + "://" + request.url.netloc)
+            token = pg_auth.create_email_verification_token(auth["id"])
+            send_verification_email(after["email"], after.get("username") or "", token, base_url)
+        except Exception as e:
+            logger.warning("Failed to send verification email after an email change: %s", e)
+        return {"message": "Profile updated. Check your new email address for a link to confirm it.",
+                "email_verification_sent": True}
+    return {"message": "Profile updated successfully"}
 
 @app.post("/api/users/me/change-password")
 async def change_my_password(

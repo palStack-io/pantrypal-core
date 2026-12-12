@@ -2,6 +2,7 @@
 PostgreSQL-based authentication module
 Replaces SQLite user_db.py with PostgreSQL + SQLAlchemy
 """
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
@@ -489,12 +490,23 @@ def update_user_profile(user_id: str, username: Optional[str] = None, email: Opt
                 raise ValueError("Username already exists")
             user.username = username
 
-        if email is not None:
-            # Check if email already exists (for another user)
-            existing = db.query(User).filter(User.email == email, User.id != user_id).first()
+        if email is not None and email.strip().lower() != (user.email or "").strip().lower():
+            email = email.strip()
+            # Check if email already exists (for another user), ignoring case
+            existing = db.query(User).filter(func.lower(User.email) == email.lower(), User.id != user_id).first()
             if existing:
                 raise ValueError("Email already exists")
+            # A new address is not verified until its owner confirms it. Links sent to the old address stop
+            # working, so none of them can confirm the new one.
             user.email = email
+            user.email_verified = False
+            db.query(EmailVerificationToken).filter(
+                EmailVerificationToken.user_id == user_id,
+                EmailVerificationToken.used == False,  # noqa: E712
+            ).update({EmailVerificationToken.used: True}, synchronize_session=False)
+        elif email is not None and email != user.email:
+            # Same address, different letter case: keep it verified.
+            user.email = email.strip()
 
         if full_name is not None:
             user.full_name = full_name
@@ -692,7 +704,8 @@ def update_oidc_last_login(provider: str, provider_user_id: str):
         db.close()
 
 
-def create_user_from_oidc(username: str, email: Optional[str], full_name: Optional[str] = None) -> Dict:
+def create_user_from_oidc(username: str, email: Optional[str], full_name: Optional[str] = None,
+                          email_verified: bool = False) -> Dict:
     """
     Create a new user from OIDC authentication
     Password is set to a random value since OIDC users don't use password auth
@@ -708,7 +721,7 @@ def create_user_from_oidc(username: str, email: Optional[str], full_name: Option
             full_name=full_name,
             is_active=True,
             is_admin=False,
-            email_verified=True,  # OIDC users are email-verified
+            email_verified=bool(email and email_verified),  # only what the provider confirmed
             created_at=datetime.utcnow()
         )
         db.add(user)
@@ -722,10 +735,21 @@ def create_user_from_oidc(username: str, email: Optional[str], full_name: Option
             "full_name": user.full_name,
             "is_active": True,
             "is_admin": False,
-            "email_verified": True
+            "email_verified": user.email_verified
         }
     finally:
         db.close()
+
+
+def can_auto_link(existing_user: Optional[Dict], provider_email_verified) -> bool:
+    """A sign-in from an identity provider may join an existing account by email only when both sides have
+    confirmed that address: the provider says it verified it, and the account's owner verified it here."""
+    return bool(existing_user and claim_is_true(provider_email_verified) and existing_user.get("email_verified"))
+
+
+def claim_is_true(value) -> bool:
+    """email_verified arrives as a JSON boolean from most providers and as the string "true" from some (Apple)."""
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
 
 
 # Note: create_default_admin() is called from database.init_db() after tables are created

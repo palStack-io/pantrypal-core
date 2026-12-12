@@ -196,6 +196,11 @@ def get_oauth_client():
     return oauth.oidc
 
 
+def _claim_is_true(value) -> bool:
+    """A JSON boolean, or the string "true" some providers send. The string "false" is not true."""
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
+
+
 def extract_user_info(oidc_user: Dict) -> Dict:
     """
     Normalize claims across providers into a standard shape.
@@ -217,7 +222,7 @@ def extract_user_info(oidc_user: Dict) -> Dict:
     return {
         "oidc_id": oidc_id,
         "email": email,
-        "email_verified": bool(oidc_user.get("email_verified", False)),
+        "email_verified": _claim_is_true(oidc_user.get("email_verified", False)),
         "name": name,
         "username": username,
     }
