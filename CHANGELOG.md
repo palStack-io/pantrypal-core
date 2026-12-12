@@ -13,6 +13,7 @@ changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
 - Changing your email address needs the new address confirmed again. Google, Apple and OIDC sign-in join an
   existing account by email only when both the provider and the account have verified that address. Google and
   Apple ID tokens are checked for their issuer.
+- Picture uploads and deletions need write access.
 - API keys belong to the account that made them. Making, listing and revoking keys needs a signed-in session; an
   API key cannot manage keys. A valid session is used before an API key sent with it.
 - The API gateway refuses to start while a secret still holds a `CHANGEME` placeholder.
@@ -27,7 +28,11 @@ changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
 - **Email:** `.env.example` no longer pre-fills Gmail settings; email stays off until `SMTP_HOST`, `SMTP_USERNAME`
   and `SMTP_PASSWORD` are set. New settings in `.env.example`: `AUTH_MODE`, `ALLOW_REGISTRATION`, `COOKIE_SECURE`,
   `CORS_ORIGINS`.
-- **API keys:** after the upgrade, keys made earlier are listed and managed only by admins.
+- **API keys:** after the upgrade, keys made earlier are listed and managed only by admins. A read-only key can
+  only read, on every route. A disabled account's keys stop working.
+- **Google and Apple sign-in** create a new account only when `ALLOW_REGISTRATION=true`. Accounts made by
+  self-registration while email is off are no longer marked as having a verified address.
+- **Sign-out** ends the session on the server in every sign-in mode.
 - **Web app offline:** the service worker caches the inventory, shopping list, locations and categories for
   offline reading and clears that cache when you sign out. Signing out now also ends the session on the server.
 
