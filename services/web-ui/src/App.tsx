@@ -12,7 +12,7 @@ import SettingsPage from './SettingsPage';
 import LandingPage from './LandingPage';
 import VerifyEmailPage from './VerifyEmailPage';
 import ResetPasswordPage from './ResetPasswordPage';
-import { getItems, getCurrentUser, isServerConfigured } from './api';
+import { getItems, getCurrentUser, isServerConfigured, logout } from './api';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToastProvider } from './components/Toast';
 import { DialogProvider } from './components/DialogProvider';
@@ -166,7 +166,7 @@ function AppContent() {
         onFilterChange={handleFilterChange}
         currentFilters={filters}
       />
-      <TopBar currentUser={currentUser} onLogout={() => { setCurrentUser(null); setShowLanding(true); navigate('/'); }} onSettingsClick={() => navigate('/settings')} onToggleDark={toggleDark} />
+      <TopBar currentUser={currentUser} onLogout={async () => { await logout(); setCurrentUser(null); setShowLanding(true); navigate('/'); }} onSettingsClick={() => navigate('/settings')} onToggleDark={toggleDark} />
       <div className="main-content-wrapper">
         <main
           className="main-content"
