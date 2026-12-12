@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance } from 'axios';
+import { clearOfflineData } from './offlineData';
 import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry } from './types';
 
 const DEFAULT_API_URL = '';
@@ -68,6 +69,7 @@ const createApiInstance = (): AxiosInstance => {
       if (error.response?.status === 401) {
         removeApiKey();
         removeSessionToken();
+        void clearOfflineData();
       }
       return Promise.reject(error);
     }
@@ -190,6 +192,7 @@ export const logout = async (): Promise<void> => {
   } catch { /* swallow — clear credentials regardless */ }
   removeApiKey();
   removeSessionToken();
+  await clearOfflineData();
 };
 
 export const exportItemsCSV = async (): Promise<void> => {
