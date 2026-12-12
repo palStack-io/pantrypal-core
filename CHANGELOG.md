@@ -34,6 +34,9 @@ changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
   only read, on every route. A disabled account's keys stop working.
 - **Google and Apple sign-in** create a new account only when `ALLOW_REGISTRATION=true`. Accounts made by
   self-registration while email is off are no longer marked as having a verified address.
+- **SSO refusals** all give the same message, "Could not sign you in with this provider. Ask your admin." When
+  an existing account holds the address but cannot be joined, the server log says which account and how to resolve
+  it. Email lookups ignore case.
 - **Sign-out** ends the session on the server in every sign-in mode.
 - **Web app offline:** the service worker caches the inventory, shopping list, locations and categories for
   offline reading and clears that cache when you sign out. Signing out now also ends the session on the server.
