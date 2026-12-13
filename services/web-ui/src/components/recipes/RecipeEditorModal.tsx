@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { X, ChevronDown, ChevronUp, ClipboardPaste, AlertTriangle, Camera } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../../colors';
-import ChoicePopover from '../ChoicePopover';
 import { createRecipe, uploadRecipeImage } from '../../api';
 import {
   RecipeDraft, DraftIngredient, DIFFICULTIES,
@@ -60,7 +59,7 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
   // Photos only exist server-side once a recipe has an id, so the picked file
   // is held here — not on the draft — until save succeeds.
   useEffect(() => {
-    if (!imageFile) return;
+    if (!imageFile) { setImagePreview(null); return; }   // Remove: no preview of a revoked file
     const url = URL.createObjectURL(imageFile);
     setImagePreview(url);
     return () => URL.revokeObjectURL(url);
@@ -141,7 +140,7 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
         // Non-critical: the recipe is already saved, so a failed photo upload
         // must not block finishing the flow.
         try { await uploadRecipeImage(recipeId, imageFile); }
-        catch { toast.warning("The recipe is saved, but its photo didn't upload."); }
+        catch { toast?.warning?.("The recipe is saved, but its photo didn't upload."); }
       }
       onSaved(recipeId, draft);
     } catch (e: any) {
@@ -456,7 +455,7 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
                       padding: `${spacing.sm} ${spacing.lg}`, borderRadius: borderRadius.full,
                       border: `1px solid ${draft.difficulty === d ? colors.primary : colors.border}`,
                       background: draft.difficulty === d ? colors.primary : 'none',
-                      color: draft.difficulty === d ? '#fff' : colors.textSecondary,
+                      color: draft.difficulty === d ? colors.onPrimary : colors.textSecondary,
                       cursor: 'pointer', fontFamily: 'inherit', fontSize: '13px', fontWeight: 600,
                     }}>{d}</button>
                 ))}

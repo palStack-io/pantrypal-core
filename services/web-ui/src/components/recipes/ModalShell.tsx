@@ -60,7 +60,7 @@ export const inputUncertain = (colors: Colors): React.CSSProperties => ({
 
 export const btnPrimary = (colors: Colors, disabled = false): React.CSSProperties => ({
   padding: '10px 20px', borderRadius: borderRadius.lg, background: disabled ? colors.textTertiary : colors.primary,
-  color: '#fff', fontWeight: 600, fontSize: '14px', cursor: disabled ? 'not-allowed' : 'pointer', border: 'none', fontFamily: 'inherit',
+  color: colors.onPrimary, fontWeight: 600, fontSize: '14px', cursor: disabled ? 'not-allowed' : 'pointer', border: 'none', fontFamily: 'inherit',
 });
 
 export const btnGhost = (colors: Colors): React.CSSProperties => ({
