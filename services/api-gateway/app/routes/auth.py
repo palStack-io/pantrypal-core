@@ -67,17 +67,21 @@ async def auth_status():
         "requires_api_key": AUTH_MODE in ["api_key_only"],
         "allow_registration": allow_registration,
         "email_configured": is_email_configured(),
-        "demo_mode": demo_mode
+        "demo_mode": demo_mode,
+        # The phone app is one binary for hosted and Core servers; these tell it which one it reached.
+        # docs/api-edition.md says what api_version 1 promises.
+        "server_edition": "core",
+        "api_version": 1,
     }
 
     # Add demo accounts info if demo mode is enabled
     if demo_mode:
         demo_password = os.getenv("DEMO_ACCOUNT_PASSWORD", "demo12345")
         response["demo_accounts"] = [
-            {"username": "demo1", "password": demo_password},
-            {"username": "demo2", "password": demo_password},
-            {"username": "demo3", "password": demo_password},
-            {"username": "demo4", "password": demo_password},
+            {"username": "demo1", "password": demo_password, "label": "Demo account 1"},
+            {"username": "demo2", "password": demo_password, "label": "Demo account 2"},
+            {"username": "demo3", "password": demo_password, "label": "Demo account 3"},
+            {"username": "demo4", "password": demo_password, "label": "Demo account 4"},
         ]
         response["demo_session_minutes"] = 10
 

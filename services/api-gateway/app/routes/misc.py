@@ -255,3 +255,24 @@ async def save_category_overrides(overrides: dict, auth = Depends(get_current_au
     except Exception as e:
         logger.error("Failed to save category overrides: %s", e)
         raise HTTPException(status_code=500, detail="Failed to save category overrides")
+
+
+# What the clients may show on this server, with hosted's keys (pantrypal_premium build_features_payload) so one phone
+# app reads both editions. Core has no AI, no quota and no community library.
+CORE_FEATURES = {
+    "ai_recipes": False,
+    "quota_mode": "blocked",
+    "ai_generations_remaining": 0,
+    "quota_limit": 0,
+    "quota_contact": None,
+    "recipe_management": False,  # turns True when recipes by hand arrive (catch-up Task 7)
+    "url_import": False,  # turns True with import from a link (catch-up Task 9)
+    "url_import_ai": False,
+    "community_share": False,
+}
+
+
+@router.get("/api/features")
+async def get_features(auth = Depends(get_current_auth)):
+    """Feature flags for the clients (web and phone)."""
+    return dict(CORE_FEATURES)
