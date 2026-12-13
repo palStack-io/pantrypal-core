@@ -759,8 +759,10 @@ def create_user_from_oidc(username: str, email: Optional[str], full_name: Option
 
 def can_auto_link(existing_user: Optional[Dict], provider_email_verified) -> bool:
     """A sign-in from an identity provider may join an existing account by email only when both sides have
-    confirmed that address: the provider says it verified it, and the account's owner verified it here."""
-    return bool(existing_user and claim_is_true(provider_email_verified) and existing_user.get("email_verified"))
+    confirmed that address (the provider says it verified it, and the account's owner verified it here) and the
+    account is not disabled."""
+    return bool(existing_user and existing_user.get("is_active") and claim_is_true(provider_email_verified)
+                and existing_user.get("email_verified"))
 
 
 def claim_is_true(value) -> bool:
