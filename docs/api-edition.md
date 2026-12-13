@@ -75,6 +75,9 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `DELETE` | `/api/images/custom/{item_id}` |
 | `GET` | `/api/images/custom/{item_id}` |
 | `GET` | `/api/images/file/{bucket_name}/{object_path:path}` |
+| `DELETE` | `/api/images/item/{item_id}` |
+| `GET` | `/api/images/item/{item_id}` |
+| `POST` | `/api/images/item/{item_id}` |
 | `GET` | `/api/images/product/{barcode}` |
 | `DELETE` | `/api/images/recipe/{recipe_id}` |
 | `GET` | `/api/images/recipe/{recipe_id}` |
@@ -87,12 +90,15 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `GET` | `/api/items/date-estimate` |
 | `POST` | `/api/items/estimates` |
 | `POST` | `/api/items/manual` |
+| `GET` | `/api/items/picture-key` |
 | `GET` | `/api/items/stats` |
 | `DELETE` | `/api/items/{item_id}` |
 | `GET` | `/api/items/{item_id}` |
 | `PUT` | `/api/items/{item_id}` |
 | `POST` | `/api/items/{item_id}/frozen` |
 | `POST` | `/api/items/{item_id}/opened` |
+| `DELETE` | `/api/items/{item_id}/picture-report` |
+| `POST` | `/api/items/{item_id}/picture-report` |
 | `POST` | `/api/items/{item_id}/price` |
 | `POST` | `/api/items/{item_id}/undo-date` |
 | `GET` | `/api/locations` |
