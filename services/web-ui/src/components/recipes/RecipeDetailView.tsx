@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChefHat } from 'lucide-react';
 import { getColors } from '../../colors';
 import { useToast } from '../Toast';
+import { CookModal } from './CookModal';
 import { useTheme } from '../../context/ThemeContext';
-import { scaleSaveRecipe, markCooked } from '../../api';
+import { scaleSaveRecipe } from '../../api';
 import type { Recipe } from './types';
 import { addToShoppingList } from './helpers';
 import { buildRows, countRows, readiness } from './recipeDetailModel';
@@ -33,15 +34,7 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
   const [favorite, setFavorite] = useState(!!recipe.favorite);
   const [adding, setAdding] = useState(false);
   const [cooking, setCooking] = useState(false);
-  // Cooking mode (step by step, timers, taking what was used out of the pantry) comes with catch-up Task 10. Until then
-  // the button records that it was cooked, as Core's old recipe page did.
-  const recordCooked = async () => {
-    if (cooking) return;
-    setCooking(true);
-    try { await markCooked(recipe.id); showSuccess("Marked as cooked."); }
-    catch { toast?.error("That didn't save. Try again."); }
-    finally { setCooking(false); }
-  };
+  const startCooking = () => setCooking(true);
 
   // Opening a recipe starts at its top, not where the list was scrolled to (the app scrolls inside <main>).
   useEffect(() => { document.getElementById('main-content')?.scrollTo?.(0, 0); }, [recipe.id]);
@@ -80,7 +73,7 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
       <RecipeHero recipe={recipe} colors={colors} isDark={isDark} ready={ready} counts={counts} favorite={favorite}
         servings={servings} scaled={servings !== original} savingScale={savingScale}
         onBack={onBack} onToggleFavorite={toggleFavorite} onServings={setServings} onSaveScaled={saveScaled}
-        onStartCooking={recordCooked} />
+        onStartCooking={startCooking} />
 
       <div className="pp-rd-body">
         <div className="pp-rd-ings">
@@ -95,10 +88,12 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
       {/* Phone: the favourite and Start cooking stay in reach at the bottom of the screen; the band's own pair hides there. */}
       <div className="pp-rd-startbar" style={{ background: colors.background, borderTop: `1px solid ${colors.border}` }}>
         <FavoriteButton favorite={favorite} colors={colors} onToggle={toggleFavorite} />
-        <button type="button" onClick={recordCooked} disabled={cooking} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, background: colors.primary, color: colors.onPrimary, border: 0, fontWeight: 600, fontSize: 16, cursor: 'pointer' }}>
-          <ChefHat size={20} aria-hidden="true" /> I cooked this
+        <button type="button" onClick={startCooking} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, borderRadius: 999, background: colors.primary, color: colors.onPrimary, border: 0, fontWeight: 600, fontSize: 16, cursor: 'pointer' }}>
+          <ChefHat size={20} aria-hidden="true" /> Start cooking
         </button>
       </div>
+
+      {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} onClose={() => setCooking(false)} onDone={() => { setCooking(false); showSuccess("Marked as cooked."); }} />}
     </div>
   );
 }

@@ -1,0 +1,89 @@
+/* Cooking mode, option B (2026-12-08). Colours come in as custom properties from CookModal (theme tokens). */
+.ck { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--ck-bg); color: var(--ck-text); outline: none; }
+.ck-bar { display: flex; align-items: center; gap: 12px; padding: 16px 24px 12px; }
+.ck-close { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--ck-chip); color: var(--ck-text); transition: background-color 150ms var(--ease-out); }
+.ck-close:hover { background: var(--ck-border); }
+.ck-name { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.ck-timers { flex: 0 1 auto; min-width: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ck-timer { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--ck-ink); color: var(--ck-on-ink); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ck-timer.is-done { background: var(--ck-accent); color: var(--ck-on-accent); }
+.ck-timer button { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; background: rgba(255, 255, 255, 0.16); color: inherit; }
+.ck-ready { font-size: 14px; color: var(--ck-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ck-awake { display: inline-flex; align-items: center; gap: 6px; }
+.ck-ready b { color: var(--ck-text); font-weight: 600; }
+.ck-count { flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ck-text); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ck-progress { height: 4px; margin: 0 24px; border-radius: 4px; background: var(--ck-border); overflow: hidden; }
+.ck-progress span { display: block; height: 100%; background: var(--ck-accent); border-radius: 4px; transition: width 300ms var(--ease-out); }
+.ck-sub { display: none; padding: 10px 24px 0; }
+
+.ck-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+.ck-side { overflow-y: auto; padding: 24px; border-right: 1px solid var(--ck-border); display: flex; flex-direction: column; gap: 24px; }
+.ck-h { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ck-muted); }
+.ck-need { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.ck-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ck-border); background: var(--ck-card); font-size: 14px; }
+.ck-chip.is-used { color: var(--ck-faint); text-decoration: line-through; background: transparent; }
+.ck-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ck-good); flex: 0 0 auto; }
+.ck-method { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ck-mstep { width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border: 0; border-radius: 14px; background: transparent; color: var(--ck-text); text-align: left; font-size: 16px; line-height: 1.45; cursor: pointer; transition: background-color 150ms var(--ease-out); }
+.ck-mstep:hover { background: var(--ck-chip); }
+.ck-mstep.is-done { color: var(--ck-faint); }
+.ck-mstep.is-now { background: var(--ck-card); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); font-weight: 600; }
+.ck-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; border: 1px solid var(--ck-border); font-variant-numeric: tabular-nums; }
+.ck-mstep.is-done .ck-num { border: 0; background: var(--ck-good-bg); color: var(--ck-good); }
+.ck-mstep.is-now .ck-num { border: 0; background: var(--ck-accent); color: var(--ck-on-accent); }
+.ck-mtext { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.ck-main { min-width: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 24px 48px; }
+.ck-stage { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 24px; max-width: 880px; width: 100%; margin: 0 auto; }
+.ck-stepno { font-size: 16px; color: var(--ck-muted); margin: 0; }
+.ck-fade { font-size: 18px; line-height: 1.45; color: var(--ck-faint); margin: 0; display: none; }
+.ck-text { margin: 0; font-size: 36px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; text-wrap: pretty; }
+.ck-tbtn { display: inline-flex; align-items: center; gap: 6px; vertical-align: baseline; padding: 0 12px 0 10px; margin: 0 2px 0 0; border-radius: 999px; border: 1px solid var(--ck-accent-line); background: var(--ck-accent-bg); color: var(--ck-accent-text); font: inherit; font-size: 0.8em; line-height: 1.5; cursor: pointer; transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+.ck-tbtn:hover { background: var(--ck-accent-line); }
+.ck-tbtn:active { transform: scale(0.97); }
+.ck-tbtn[aria-pressed='true'] { background: var(--ck-ink); color: var(--ck-on-ink); border-color: transparent; }
+.ck-uses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ck-uses-label { font-size: 14px; color: var(--ck-muted); margin-right: 4px; }
+.ck-step-in { animation: pp-rise 260ms var(--ease-out); }
+
+.ck-finish { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--ck-border); background: var(--ck-card); cursor: pointer; font-size: 16px; }
+.ck-finish input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ck-accent); flex: 0 0 auto; }
+.ck-finish small { display: block; margin-top: 4px; font-size: 14px; color: var(--ck-muted); }
+.ck-error { margin: 0; font-size: 14px; color: var(--ck-danger); }
+
+.ck-nav { display: flex; justify-content: flex-end; gap: 12px; padding-top: 24px; max-width: 880px; width: 100%; margin: 0 auto; }
+.ck-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 28px; border-radius: 16px; font-size: 18px; font-weight: 600; cursor: pointer; transition: background-color 150ms var(--ease-out), transform 120ms var(--ease-out); }
+.ck-btn:active { transform: scale(0.98); }
+.ck-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.ck-back { border: 1px solid var(--ck-border); background: var(--ck-card); color: var(--ck-text); min-width: 140px; }
+.ck-next { border: 0; background: var(--ck-accent); color: var(--ck-on-accent); min-width: 240px; }
+
+/* Phone and narrow windows: option A, the one step big with the steps either side faded; the list opens from "3 / 5". */
+@media (max-width: 999px) {
+  .ck-bar { padding: 12px 16px 10px; gap: 8px; }
+  .ck-timers { flex: 0 0 auto; }
+  .ck-timer { font-size: 14px; height: 36px; padding-left: 10px; }
+  .ck-count { padding: 0 6px; }
+  .ck-bar .ck-ready { display: none; }
+  .ck-back-label { display: none; }
+  .ck-sub { display: flex; gap: 12px; align-items: center; padding: 10px 16px 0; }
+  .ck-progress { margin: 0 16px; }
+  .ck-body { grid-template-columns: minmax(0, 1fr); }
+  .ck-side { display: none; border-right: 0; padding: 16px; }
+  .ck-body.show-steps .ck-side { display: flex; }
+  .ck-body.show-steps .ck-main { display: none; }
+  .ck-main { padding: 16px; }
+  .ck-stepno { display: none; }
+  .ck-fade { display: block; font-size: 16px; }
+  .ck-fade.is-next { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ck-text { font-size: 28px; }
+  .ck-nav { padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); }
+  .ck-back { min-width: 0; flex: 0 0 96px; padding: 0; }
+  .ck-next { flex: 1 1 auto; min-width: 0; }
+}
+@media (min-width: 1000px) { .ck-count { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-step-in { animation: none; }
+  .ck-progress span, .ck-tbtn, .ck-btn { transition: none; }
+}
