@@ -101,7 +101,7 @@ OVERRIDE = {
 }
 
 
-# Things sold whole or ground (Harun 11-29: "cumin can be cumin seeds or cumin powder"): show both forms.
+# Things sold whole or ground (11-29: "cumin can be cumin seeds or cumin powder"): show both forms.
 TWO_FORMS = {
     "Cumin": "a small ceramic dish of whole cumin seeds (small, elongated, ridged, pale brown) beside a small dish of ground cumin",
     "Cinnamon": "cinnamon sticks beside a small dish of ground cinnamon",
@@ -332,7 +332,7 @@ EXTRAS = [("Salt", "pantry", "a salt shaker and a small bowl of sea salt"), ("Bo
           ("Brown sugar", "pantry", "a bowl of brown sugar"), ("Powdered sugar", "pantry", "a bowl of powdered sugar"),
           ("Maple syrup", "pantry", "a glass bottle of maple syrup"), ("Peanut butter", "pantry", "a jar of peanut butter"),
           ("Ground coffee", "drinks", "a bag of ground coffee"), ("Green tea", "drinks", "loose green tea and a few tea bags"),
-          # 2026-11-29: common spices that fell back to the mixed-spices picture (Harun: "smoked paprika has wrong image")
+          # 2026-11-29: common spices that fell back to the mixed-spices picture ("smoked paprika has wrong image")
           ("Paprika", "pantry", "a small ceramic dish of bright red ground paprika"),
           ("Smoked paprika", "pantry", "a small ceramic dish of deep brick-red smoked paprika powder"),
           ("Turmeric", "pantry", "a small ceramic dish of golden yellow ground turmeric beside a fresh turmeric root"),
