@@ -1,4 +1,4 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { AlertTriangle, Barcode, Bell, Home, LayoutGrid, Lock, Eye, EyeOff, Settings, X, Mail, KeyRound } from 'lucide-react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { getColors, spacing, borderRadius, getBrandWash } from './colors';
@@ -6,7 +6,7 @@ import { useTheme } from './context/ThemeContext';
 import { useToast } from './components/Toast';
 import { setSessionToken } from './api';
 import type { User } from './types';
-import { autofillSupported, cancelled, passkeysOnServer, passkeysSupported, passkeysUnavailableReason, signInWithPasskey, stopPasskeyPrompt } from './utils/passkeys';
+import { autofillSupported, cancelled, failedBeforePrompt, passkeysOnServer, passkeysSupported, passkeysUnavailableReason, signInWithPasskey, stopPasskeyPrompt } from './utils/passkeys';
 
 interface LandingPageProps {
   onLoginSuccess: (user: User) => void;
@@ -200,10 +200,16 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
 
   // Passkeys (catch-up Task 14): the same session and checks as a password sign-in.
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const busyRef = useRef(false);
   const [passkeyServer, setPasskeyServer] = useState<boolean | null>(null);
+  // Bumped to start the browser's passkey autofill again: its challenge lasts two minutes, and a finished
+  // attempt (from the button or the autofill list) leaves no prompt running.
+  const [autofillRound, setAutofillRound] = useState(0);
   useEffect(() => { void passkeysOnServer().then(setPasskeyServer); }, []);
-  const handlePasskey = async (autofill = false) => {
-    if (!autofill) setPasskeyBusy(true);
+  const PASSKEY_FAILED = "That passkey didn't work. Try again, or use your password.";
+  /** Resolves true when a passkey was picked and refused (worth offering the autofill again). */
+  const handlePasskey = async (autofill = false): Promise<boolean> => {
+    if (!autofill) { setPasskeyBusy(true); busyRef.current = true; }
     try {
       const response = await signInWithPasskey(autofill);
       const data = await response.json().catch(() => ({}));
@@ -211,23 +217,30 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
         if (data.session_token) setSessionToken(data.session_token);
         showSuccess('Login successful!');
         onLoginSuccess(data.user);
-      } else if (!autofill) {
-        // The autofill path starts by itself on page load: its failures stay quiet.
-        setLoginError(typeof data.detail === 'string' ? data.detail : "That passkey didn't work. Try again, or use your password.");
+        return false;
       }
+      // The autofill path starts by itself on page load: when it fails before anyone picks a passkey, stay quiet.
+      if (autofill && failedBeforePrompt(response)) return false;
+      setLoginError(typeof data.detail === 'string' ? data.detail : PASSKEY_FAILED);
+      return true;
     } catch (err) {
-      if (!autofill && !cancelled(err)) setLoginError("That passkey didn't work. Try again, or use your password.");
+      if (!autofill && !cancelled(err)) setLoginError(PASSKEY_FAILED);
+      return false;
     } finally {
-      if (!autofill) setPasskeyBusy(false);
+      if (!autofill) { setPasskeyBusy(false); busyRef.current = false; }
     }
   };
   useEffect(() => {
-    if (demoMode || !passkeyServer || !passkeysSupported()) return undefined;
+    if (demoMode || !passkeyServer || view !== 'login' || !passkeysSupported()) return undefined;
     let live = true;
-    void autofillSupported().then((ok) => { if (ok && live) void handlePasskey(true); });
-    return () => { live = false; stopPasskeyPrompt(); };
+    // A fresh challenge before the current one expires (two minutes), unless a button attempt is running.
+    const timer = setTimeout(() => { if (live && !busyRef.current) setAutofillRound((r) => r + 1); }, 100_000);
+    void autofillSupported().then((ok) => {
+      if (ok && live) void handlePasskey(true).then((again) => { if (again && live) setAutofillRound((r) => r + 1); });
+    });
+    return () => { live = false; clearTimeout(timer); stopPasskeyPrompt(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demoMode, passkeyServer]);
+  }, [demoMode, passkeyServer, view, autofillRound]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -380,7 +393,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             </div>
             <button type="button" onClick={() => setView('forgot')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '14px', marginBottom: spacing.lg }}>Forgot password?</button>
             {loginError && (
-              <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: borderRadius.md, padding: `${spacing.sm} ${spacing.md}`, marginBottom: spacing.md, color: '#b91c1c', fontSize: '14px', display: 'flex', alignItems: 'center', gap: spacing.sm }}>
+              <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: borderRadius.md, padding: `${spacing.sm} ${spacing.md}`, marginBottom: spacing.md, color: '#b91c1c', fontSize: '14px', display: 'flex', alignItems: 'center', gap: spacing.sm }}>
                 <AlertTriangle size={16} aria-hidden="true" />
                 {loginError}
               </div>
@@ -388,8 +401,10 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Signing in…' : 'Sign In'}</button>
           </form>
           {!demoMode && passkeyServer && (passkeysSupported() ? (
-            <button type="button" onClick={() => { stopPasskeyPrompt(); void handlePasskey(false); }} disabled={passkeyBusy}
-              style={{ ...primaryBtnStyle, marginTop: spacing.md, background: 'transparent', color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
+            <button type="button" disabled={passkeyBusy}
+              onClick={() => { stopPasskeyPrompt(); void handlePasskey(false).then(() => setAutofillRound((r) => r + 1)); }}
+              style={{ ...primaryBtnStyle, marginTop: spacing.md, background: 'transparent', color: colors.textPrimary, border: `1px solid ${colors.border}`,
+                cursor: passkeyBusy ? 'not-allowed' : 'pointer', opacity: passkeyBusy ? 0.6 : 1 }}>
               {passkeyBusy ? 'Signing in…' : 'Sign in with a passkey'}
             </button>
           ) : (

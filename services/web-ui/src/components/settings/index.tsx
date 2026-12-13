@@ -52,12 +52,12 @@ export function Toggle({ checked, onChange, disabled, label }: { checked: boolea
  * that had been given attention. Optional, so a section with no sensible glyph
  * simply omits it rather than reaching for a vague one.
  */
-export function SettingsSection({ icon: Icon, title, description, children, action }: { icon?: ComponentType<{ size?: number; color?: string }>; title: string; description?: string; children: ReactNode; action?: ReactNode }) {
+export function SettingsSection({ icon: Icon, title, description, children, action }: { icon?: ComponentType<{ size?: number; color?: string }>; title: string; description?: string; children?: ReactNode; action?: ReactNode }) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
   return (
     <section style={{ background: colors.card, border: `1px solid ${colors.border}`, borderRadius: borderRadius.lg, marginBottom: spacing.lg, overflow: 'hidden' }}>
-      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.lg, padding: `${spacing.lg} ${spacing.xl}`, borderBottom: `1px solid ${colors.border}` }}>
+      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.lg, padding: `${spacing.lg} ${spacing.xl}`, borderBottom: children != null ? `1px solid ${colors.border}` : 'none' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: spacing.md, minWidth: 0 }}>
           {Icon && (
             <div aria-hidden="true" style={{
@@ -76,7 +76,7 @@ export function SettingsSection({ icon: Icon, title, description, children, acti
         </div>
         {action && <div style={{ flexShrink: 0 }}>{action}</div>}
       </header>
-      <div style={{ padding: spacing.xl }}>{children}</div>
+      {children != null && <div style={{ padding: spacing.xl }}>{children}</div>}
     </section>
   );
 }

@@ -13,6 +13,7 @@ vi.mock('./utils/passkeys', () => ({
   passkeysUnavailableReason: () => null,
   signInWithPasskey: vi.fn(async () => { throw Object.assign(new Error('bad domain'), { name: 'SecurityError' }); }),
   stopPasskeyPrompt: () => {},
+  failedBeforePrompt: (r: Response) => r.url.endsWith('/api/auth/passkey/options'),
   cancelled: (e: { name?: string }) => e?.name === 'NotAllowedError' || e?.name === 'AbortError',
 }));
 import { signInWithPasskey } from './utils/passkeys';
@@ -44,5 +45,25 @@ describe('LandingPage passkeys', () => {
     const button = await screen.findByRole('button', { name: /Sign in with a passkey/ });
     fireEvent.click(button);
     expect(await screen.findByText(MSG)).toBeTruthy();
+  });
+
+  const refused = (url: string) => {
+    const r = new Response(JSON.stringify({ detail: 'Sign-in failed' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+    Object.defineProperty(r, 'url', { value: url });
+    return r;
+  };
+
+  it('a passkey picked from the autofill list and refused says so', async () => {
+    vi.mocked(signInWithPasskey).mockResolvedValueOnce(refused('http://x/api/auth/passkey/verify'));
+    page();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sign-in failed');
+  });
+
+  it('autofill failing before anyone picks a passkey stays quiet', async () => {
+    vi.mocked(signInWithPasskey).mockResolvedValueOnce(refused('http://x/api/auth/passkey/options'));
+    page();
+    await waitFor(() => expect(signInWithPasskey).toHaveBeenCalledWith(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

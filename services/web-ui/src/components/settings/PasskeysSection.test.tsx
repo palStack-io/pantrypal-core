@@ -63,7 +63,7 @@ describe('Settings > Security: Passkeys', () => {
     api.list.mockResolvedValue({ passkeys: [one], needs: 'password' });
     api.remove.mockResolvedValueOnce(undefined);
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Mac, Safari' }));
     expect(api.remove).not.toHaveBeenCalled();
     expect(screen.getByText(/Remove Mac, Safari\?/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));

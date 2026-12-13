@@ -44,9 +44,7 @@ export function PasskeysSection() {
   const reason = serverOn === null ? null : passkeysUnavailableReason(serverOn);
   if (reason) {
     return (
-      <SettingsSection icon={Fingerprint} title="Passkeys" description={reason}>
-        <span />
-      </SettingsSection>
+      <SettingsSection icon={Fingerprint} title="Passkeys" description={reason} />
     );
   }
   if (!supported || !data) return null;
@@ -70,13 +68,16 @@ export function PasskeysSection() {
 
   const saveName = async (e: FormEvent) => {
     e.preventDefault();
-    if (!renaming) return;
+    if (!renaming || busy) return;
+    setBusy(true); setError(''); setNotice('');
     try { await renamePasskey(renaming.id, renaming.name); setRenaming(null); await load(); }
     catch { setError("Could not save the name. Try again."); }
+    finally { setBusy(false); }
   };
 
   const remove = async (p: Passkey) => {
-    setError('');
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
     try {
       await removePasskey(p.id);
       setConfirmRemove(null);
@@ -84,10 +85,15 @@ export function PasskeysSection() {
       await load();
     } catch {
       setError("Could not remove the passkey. Try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
   const row = { display: 'flex', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' as const };
+  // 44px targets (design standard) without changing the shared Settings buttons.
+  const btn = { ...ss.secondaryBtn, minHeight: '44px' };
+  const primary = { ...ss.primaryBtn, minHeight: '44px' };
   return (
     <SettingsSection icon={Fingerprint} title="Passkeys" description="Sign in with your fingerprint, face or device PIN instead of a password. Add one on each device you use.">
       <div data-testid="passkeys-section">
@@ -100,21 +106,21 @@ export function PasskeysSection() {
             last={i === data.passkeys.length - 1}>
             {renaming?.id === p.id ? (
               <form onSubmit={saveName} style={row}>
-                <input aria-label="Name" value={renaming.name} maxLength={80} style={ss.input}
+                <input aria-label={`New name for ${p.name}`} autoFocus value={renaming.name} maxLength={80} style={ss.input}
                   onChange={(e) => setRenaming({ id: p.id, name: e.target.value })} />
-                <button type="submit" style={ss.secondaryBtn}>Save</button>
-                <button type="button" style={ss.secondaryBtn} onClick={() => setRenaming(null)}>Cancel</button>
+                <button type="submit" disabled={busy} style={btn}>Save</button>
+                <button type="button" style={btn} onClick={() => setRenaming(null)}>Cancel</button>
               </form>
             ) : confirmRemove === p.id ? (
               <div style={row}>
                 <span style={{ fontSize: '13px', color: colors.textPrimary }}>{`Remove ${p.name}? You won't be able to sign in with it any more.`}</span>
-                <button type="button" style={ss.secondaryBtn} onClick={() => void remove(p)}>Remove</button>
-                <button type="button" style={ss.secondaryBtn} onClick={() => setConfirmRemove(null)}>Cancel</button>
+                <button type="button" disabled={busy} style={btn} onClick={() => void remove(p)}>Remove</button>
+                <button type="button" autoFocus style={btn} onClick={() => setConfirmRemove(null)}>Cancel</button>
               </div>
             ) : (
               <div style={row}>
-                <button type="button" style={ss.secondaryBtn} onClick={() => setRenaming({ id: p.id, name: p.name })}>Rename</button>
-                <button type="button" style={ss.secondaryBtn} onClick={() => setConfirmRemove(p.id)}>Remove</button>
+                <button type="button" aria-label={`Rename ${p.name}`} style={btn} onClick={() => setRenaming({ id: p.id, name: p.name })}>Rename</button>
+                <button type="button" aria-label={`Remove ${p.name}`} style={btn} onClick={() => setConfirmRemove(p.id)}>Remove</button>
               </div>
             )}
           </SettingRow>
@@ -122,7 +128,7 @@ export function PasskeysSection() {
 
         <div style={{ marginTop: spacing.md }}>
           {!adding ? (
-            <button type="button" style={ss.secondaryBtn} onClick={() => { setAdding(true); setError(''); setNotice(''); }}>
+            <button type="button" style={btn} onClick={() => { setAdding(true); setError(''); setNotice(''); }}>
               Add a passkey
             </button>
           ) : data.needs === 'password' ? (
@@ -130,17 +136,23 @@ export function PasskeysSection() {
               <label htmlFor={`${fid}-pk-pw`} style={ss.label}>Your password</label>
               <input id={`${fid}-pk-pw`} type="password" autoComplete="current-password" value={password}
                 onChange={(e) => setPassword(e.target.value)} style={ss.input} />
-              <button type="submit" disabled={busy || !password} style={{ ...ss.primaryBtn, opacity: busy || !password ? 0.6 : 1 }}>
+              <button type="submit" disabled={busy || !password} style={{ ...primary, opacity: busy || !password ? 0.6 : 1 }}>
                 {busy ? "Adding…" : "Continue"}
               </button>
-              <button type="button" style={ss.secondaryBtn} onClick={() => { setAdding(false); setPassword(''); }}>Cancel</button>
+              <button type="button" style={btn} onClick={() => { setAdding(false); setPassword(''); }}>Cancel</button>
             </form>
           ) : (
-            <div style={row}>
-              <button type="button" disabled={busy} style={ss.primaryBtn} onClick={() => void add()}>
-                {busy ? "Adding…" : "Continue"}
-              </button>
-              <button type="button" style={ss.secondaryBtn} onClick={() => setAdding(false)}>Cancel</button>
+            <div>
+              <p style={{ fontSize: '13px', color: colors.textSecondary, margin: `0 0 ${spacing.sm}` }}>
+                You sign in with Google or SSO, so instead of a password this needs a sign-in in the last 10 minutes.
+                If it says so, sign out and in again first.
+              </p>
+              <div style={row}>
+                <button type="button" disabled={busy} style={primary} onClick={() => void add()}>
+                  {busy ? "Adding…" : "Continue"}
+                </button>
+                <button type="button" style={btn} onClick={() => setAdding(false)}>Cancel</button>
+              </div>
             </div>
           )}
         </div>

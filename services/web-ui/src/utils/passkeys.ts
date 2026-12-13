@@ -53,6 +53,9 @@ export const stopPasskeyPrompt = (): void => {
   try { WebAuthnAbortService.cancelCeremony(); } catch { /* none running */ }
 };
 
+/** True when a sign-in Response is the options call failing: nobody has picked a passkey yet. */
+export const failedBeforePrompt = (r: Response): boolean => r.url.endsWith('/api/auth/passkey/options');
+
 /** Sign in with a passkey. Resolves to the raw Response of the verify call (the caller reads it like /login). */
 export async function signInWithPasskey(autofill = false): Promise<Response> {
   const start = await fetch('/api/auth/passkey/options', { method: 'POST', credentials: 'include' });
