@@ -235,6 +235,28 @@ export const exportItemsCSV = async (): Promise<void> => {
   window.URL.revokeObjectURL(url);
 };
 
+/** A recipe list answer: the list routes all wrap their recipes (`total` on the main list, `count` on the others). */
+export interface RecipeListResponse {
+  recipes: Recipe[];
+  total?: number;
+  count?: number;
+}
+
+/** GET /api/features: what this server offers (see docs/api-edition.md). */
+export interface Features {
+  ai_recipes: boolean;
+  quota_mode: string;
+  recipe_management: boolean;
+  url_import: boolean;
+  url_import_ai?: boolean;
+  community_share?: boolean;
+}
+
+export const getFeatures = async (): Promise<Features> => {
+  const api = createApiInstance();
+  return (await api.get<Features>('/api/features')).data;
+};
+
 export const getRecipeIntegration = async (): Promise<RecipeIntegration> => {
   const api = createApiInstance();
   const response = await api.get<RecipeIntegration>('/api/recipes/integration');
@@ -265,35 +287,35 @@ export const getRecipes = async (
   sortBy = 'match_percentage',
   order = 'desc',
   favoriteOnly = false
-): Promise<Recipe[]> => {
+): Promise<RecipeListResponse> => {
   const api = createApiInstance();
-  const response = await api.get<Recipe[]>('/api/recipes/', {
+  const response = await api.get<RecipeListResponse>('/api/recipes/', {
     params: { limit, offset, sort_by: sortBy, order, favorite_only: favoriteOnly },
   });
   return response.data;
 };
 
-export const getRecipeSuggestions = async (minMatch = 50, limit = 20): Promise<Recipe[]> => {
+export const getRecipeSuggestions = async (minMatch = 50, limit = 20): Promise<RecipeListResponse> => {
   const api = createApiInstance();
-  const response = await api.get<Recipe[]>('/api/recipes/suggestions', { params: { min_match: minMatch, limit } });
+  const response = await api.get<RecipeListResponse>('/api/recipes/suggestions', { params: { min_match: minMatch, limit } });
   return response.data;
 };
 
-export const getExpiringRecipes = async (limit = 10): Promise<Recipe[]> => {
+export const getExpiringRecipes = async (limit = 10): Promise<RecipeListResponse> => {
   const api = createApiInstance();
-  const response = await api.get<Recipe[]>('/api/recipes/expiring', { params: { limit } });
+  const response = await api.get<RecipeListResponse>('/api/recipes/expiring', { params: { limit } });
   return response.data;
 };
 
-export const searchRecipes = async (query: string, limit = 20): Promise<Recipe[]> => {
+export const searchRecipes = async (query: string, limit = 20): Promise<RecipeListResponse> => {
   const api = createApiInstance();
-  const response = await api.get<Recipe[]>('/api/recipes/search', { params: { q: query, limit } });
+  const response = await api.get<RecipeListResponse>('/api/recipes/search', { params: { q: query, limit } });
   return response.data;
 };
 
-export const getFavoriteRecipes = async (): Promise<Recipe[]> => {
+export const getFavoriteRecipes = async (): Promise<RecipeListResponse> => {
   const api = createApiInstance();
-  const response = await api.get<Recipe[]>('/api/recipes/favorites');
+  const response = await api.get<RecipeListResponse>('/api/recipes/favorites');
   return response.data;
 };
 

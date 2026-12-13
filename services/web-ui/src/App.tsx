@@ -40,7 +40,8 @@ import { clearAllQueues } from './hooks/shopSync';
 const KNOWN_ROUTES = ['/', '/inventory', '/add', '/check-in', '/make-food-last', '/shopping', '/insights', '/recipes', '/meal-plan', '/settings', '/verify-email', '/reset-password'];
 
 function isKnownRoute(pathname: string): boolean {
-  return KNOWN_ROUTES.includes(pathname);   // /recipes/:id joins with the recipe page (catch-up Task 8)
+  // A recipe has its own address: /recipes/<id> (one segment; RecipeNotFound answers an unknown id).
+  return KNOWN_ROUTES.includes(pathname) || /^\/recipes\/[^/]+$/.test(pathname);
 }
 
 function AppContent() {
@@ -208,6 +209,7 @@ function AppContent() {
             <Route path="/shopping" element={<ShoppingListPage />} />
             <Route path="/insights" element={<InsightsPage onShowExpiring={() => { navigate('/inventory'); handleFilterChange({ filter: 'expiring', location: null, category: null }); }} />} />
             <Route path="/recipes" element={<RecipesPage currentUser={currentUser} />} />
+            <Route path="/recipes/:recipeId" element={<RecipesPage currentUser={currentUser} />} />
             <Route path="/meal-plan" element={<MealPlanPage />} />
             {/* Settings opens inside the shell (it used to replace the whole app). */}
             <Route path="/settings" element={<SettingsPage currentUser={currentUser} onReplayTour={() => { tourReplay(); navigate('/'); }} initialTab={urlParams.get('tab') || undefined} onLogout={handleLogout} />} />
