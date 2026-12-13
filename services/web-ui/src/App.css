@@ -74,7 +74,7 @@ html, body, #root { width: 100%; height: 100%; }
 
 /* ── spin ────────────────────────────────────────────────────────────────────
    Global because four components animate with it and only two of them defined
-   it. LoadingSpinner and AcceptInvitePage each injected their own <style> tag,
+   it. LoadingSpinner and another page each injected their own <style> tag,
    so the keyframe existed only while one of THOSE was mounted -- measured
    2026-09-20, `spin` was absent from every stylesheet on /recipes and
    /inventory. TopBar's pantry-switch indicator and the Recipes "Matching…"
@@ -113,9 +113,9 @@ html, body, #root { width: 100%; height: 100%; }
 
 /* ── The demo notice is fixed to the bottom and covers things ────────────────
    Measured 2026-09-20: it occluded the add-item modal's Cancel/Add buttons, the
-   inventory Scan Receipt / Add Item pair, the sidebar's user row, and the
+   inventory Add Item button, the sidebar's user row, and the
    bottom of several settings pages. A fixed bar is out of flow, so nothing
-   reserves room for it unless something says so. DemoNotice sets
+   reserves room for it unless something says so. A notice bar sets
    `data-demo-notice` on <html> while it is mounted; these rules are the room. */
 /* *** PADDING DOES NOT MOVE A FIXED ELEMENT. ***
    Reserving space on body/main fixed the SCROLLING content, and I thought

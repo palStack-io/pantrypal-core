@@ -21,8 +21,7 @@ interface ChoicePopoverProps {
  * Radix AlertDialog (2026-11-11): focus moves to the first answer, Tab stays
  * inside, and Escape answers THIS prompt only. Before, it had no role and no
  * key handling of its own, so Escape fell through to the dialog underneath
- * (ScanReceiptModal closed and dropped the scanned items instead of adding
- * them). Escape and a click on the dim both mean "dismiss", the same answer.
+ * (the dialog underneath closed and dropped what was typed in it). Escape and a click on the dim both mean "dismiss", the same answer.
  */
 export default function ChoicePopover({ colors, title, subtitle, options, onDismiss }: ChoicePopoverProps) {
   const opener = useRef<HTMLElement | null>(null);

@@ -9,8 +9,8 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
  *   - a real focus trap (Tab no longer walks out to the page behind),
  *   - layered dismissal: Escape closes only the TOP dialog. The old hook added
  *     one document keydown listener per dialog, so Escape on a ChoicePopover
- *     opened inside ScanReceiptModal also closed the receipt dialog and threw
- *     away the scanned items,
+ *     opened inside another dialog also closed that dialog and threw
+ *     away what was in it,
  *   - focus moved in on open and returned to the opener on close,
  *   - scroll lock, portal to <body>, and aria-modal / aria-labelledby wiring.
  *
