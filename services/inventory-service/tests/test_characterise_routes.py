@@ -33,6 +33,7 @@ def _shop(client, **fields):
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200
+    assert set(r.json()) == {"status", "service", "timestamp"}
     assert r.json()["status"] == "healthy" and r.json()["service"] == "inventory-service"
 
 
@@ -71,8 +72,10 @@ def test_list_items_empty_and_plain(client):
 def test_list_items_paged(client):
     for n in range(3):
         _item(client, name=f"Item {n}")
-    body = client.get("/items", params={"limit": 2, "offset": 1}).json()
-    assert set(body) == {"items", "total", "limit", "offset"}
+    r = client.get("/items", params={"limit": 2, "offset": 1})
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body) == {"items", "total", "limit", "offset"} and set(body["items"][0]) == ITEM_KEYS
     assert body["total"] == 3 and body["limit"] == 2 and body["offset"] == 1 and len(body["items"]) == 2
 
 
@@ -86,10 +89,11 @@ def test_list_items_filters_by_location_and_search(client):
 def test_expiring_items(client):
     soon = (date.today() + timedelta(days=3)).isoformat()
     later = (date.today() + timedelta(days=30)).isoformat()
+    _item(client, name="Later", expiry_date=later)      # added first: the order must come from the dates
     _item(client, name="Soon", expiry_date=soon)
-    _item(client, name="Later", expiry_date=later)
     _item(client, name="Undated")
-    assert [i["name"] for i in client.get("/items/expiring").json()] == ["Soon"]
+    r = client.get("/items/expiring")
+    assert r.status_code == 200 and [i["name"] for i in r.json()] == ["Soon"] and set(r.json()[0]) == ITEM_KEYS
     assert [i["name"] for i in client.get("/items/expiring", params={"days": 60}).json()] == ["Soon", "Later"]
 
 
@@ -115,12 +119,15 @@ def test_missing_item_is_404(client, method):
 
 def test_locations_merge_seeded_and_in_use(client):
     _item(client, location="Camper")
+    _item(client, location="Garage")                    # seeded and in use: listed once
     body = client.get("/locations").json()
     assert set(body) == {"locations", "count"} and body["count"] == len(body["locations"])
     by_name = {loc["name"]: loc for loc in body["locations"]}
     assert set(by_name["Camper"]) == {"id", "name", "emoji", "user_defined", "in_use"}
     assert by_name["Camper"]["id"] is None and by_name["Camper"]["user_defined"] is False and by_name["Camper"]["in_use"]
-    assert by_name["Garage"]["user_defined"] is True and by_name["Garage"]["in_use"] is False
+    assert by_name["Garage"]["user_defined"] is True and by_name["Garage"]["in_use"] is True
+    assert by_name["Freezer"]["user_defined"] is True and by_name["Freezer"]["in_use"] is False
+    assert [loc["name"] for loc in body["locations"]].count("Garage") == 1
     assert [loc["name"] for loc in body["locations"]] == sorted(by_name)
 
 
@@ -146,6 +153,7 @@ def test_categories_seeded_in_order(client):
 def test_create_and_delete_category(client):
     r = client.post("/categories", json={"name": "Camping"})
     assert r.status_code == 200
+    assert set(r.json()) == {"id", "name", "emoji", "sort_order", "user_defined"} and r.json()["name"] == "Camping"
     assert r.json()["user_defined"] is True and r.json()["sort_order"] == 26 and r.json()["emoji"] == "📦"
     assert client.post("/categories", json={"name": "Camping"}).status_code == 409
     assert client.post("/categories", json={}).status_code == 400
@@ -190,7 +198,9 @@ def test_shopping_create_list_get(client):
 
 def test_shopping_check_sets_and_clears_checked_date(client):
     s = _shop(client)
-    on = client.put(f"/shopping-list/{s['id']}", json={"checked": True}).json()
+    resp = client.put(f"/shopping-list/{s['id']}", json={"checked": True})
+    assert resp.status_code == 200 and set(resp.json()) == SHOP_KEYS
+    on = resp.json()
     assert on["checked"] is True and on["checked_date"] is not None
     assert client.get("/shopping-list").json() == []
     assert len(client.get("/shopping-list", params={"include_checked": True}).json()) == 1
@@ -216,7 +226,9 @@ def test_shopping_delete(client):
 
 def test_shopping_from_inventory_adds_then_counts_up(client):
     item = _item(client)
-    first = client.post(f"/shopping-list/from-inventory/{item['id']}").json()
+    r = client.post(f"/shopping-list/from-inventory/{item['id']}")
+    assert r.status_code == 200 and set(r.json()) == SHOP_KEYS
+    first = r.json()
     assert first["inventory_item_id"] == item["id"] and first["quantity"] == 1
     assert first["notes"] == "From inventory: Fridge"
     again = client.post(f"/shopping-list/from-inventory/{item['id']}").json()
@@ -228,20 +240,25 @@ def test_add_checked_to_inventory(client):
     assert client.post("/shopping-list/add-checked-to-inventory").json() == {
         "message": "No checked items to add", "added_count": 0}
     s = _shop(client, name="Flour", quantity=2)
+    keep = _shop(client, name="Salt")                   # not checked: stays on the list
     client.put(f"/shopping-list/{s['id']}", json={"checked": True})
-    r = client.post("/shopping-list/add-checked-to-inventory").json()
+    resp = client.post("/shopping-list/add-checked-to-inventory")
+    assert resp.status_code == 200
+    r = resp.json()
     assert r == {"message": "Added 1 items to inventory", "added_count": 1}
     items = client.get("/items").json()
     assert [(i["name"], i["quantity"], i["location"], i["manually_added"]) for i in items] == [
         ("Flour", 2, "Basement Pantry", True)]
-    assert client.get("/shopping-list", params={"include_checked": True}).json() == []
+    assert [x["id"] for x in client.get("/shopping-list", params={"include_checked": True}).json()] == [keep["id"]]
 
 
 def test_suggest_low_stock(client):
     _item(client, name="Low", quantity=1)
     _item(client, name="Plenty", quantity=9)
     _item(client, name="Expiring", quantity=9, expiry_date=date.today().isoformat())
-    r = client.post("/shopping-list/suggest-low-stock").json()
+    resp = client.post("/shopping-list/suggest-low-stock")
+    assert resp.status_code == 200
+    r = resp.json()
     assert r == {"message": "Added 2 items to shopping list", "added_count": 2}
     names = sorted(x["name"] for x in client.get("/shopping-list").json())
     assert names == ["Expiring", "Low"]

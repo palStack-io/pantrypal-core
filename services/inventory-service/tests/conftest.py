@@ -8,7 +8,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))  # app importable under plain `pytest`
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"   # never a real database, even if the shell sets one
 os.environ.pop("INTERNAL_SERVICE_TOKEN", None)
 
 import pytest  # noqa: E402
