@@ -46,8 +46,9 @@ async def get_items(location: Optional[str] = None, category: Optional[str] = No
     if limit is not None:
         total = query.count()
         items = query.offset(offset).limit(limit).all()
-        return {"items": items, "total": total, "limit": limit, "offset": offset}
-    return query.all()
+        # Through ItemResponse, so computed fields (picture_key) are sent like they are on a single item.
+        return {"items": [ItemResponse.model_validate(i) for i in items], "total": total, "limit": limit, "offset": offset}
+    return [ItemResponse.model_validate(i) for i in query.all()]
 
 @router.get("/items/expiring")
 async def get_expiring_items(days: int = 7, db: Session = Depends(get_db)):
@@ -58,7 +59,7 @@ async def get_expiring_items(days: int = 7, db: Session = Depends(get_db)):
         ItemDB.expiry_date.isnot(None),
         ItemDB.expiry_date <= cutoff_date
     ).order_by(ItemDB.expiry_date).all()
-    return items
+    return [ItemResponse.model_validate(i) for i in items]
 
 @router.get("/items/{item_id}", response_model=ItemResponse)
 async def get_item(item_id: int, db: Session = Depends(get_db)):

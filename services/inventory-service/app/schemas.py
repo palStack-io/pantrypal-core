@@ -40,6 +40,9 @@ class ItemResponse(BaseModel):
     qr_label_generated: bool
     added_date: datetime
     updated_date: datetime
+    # The item picture's key (hosted's catalogue pictures). Always null until item pictures arrive; the web card
+    # draws the category icon for null.
+    picture_key: Optional[str] = None
 
     class Config:
         from_attributes = True

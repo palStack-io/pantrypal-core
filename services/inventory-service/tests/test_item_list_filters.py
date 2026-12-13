@@ -38,3 +38,9 @@ def test_unknown_bucket_or_sort_keeps_the_list(client):
     _item(client, name="Milk")
     assert client.get("/items", params={"expiry": "stale", "sort": "price"}).status_code == 200
     assert _names(client.get("/items", params={"expiry": "stale"})) == ["Milk"]
+
+
+def test_items_carry_picture_key_null_until_pictures_arrive(client):
+    _item(client, name="Milk")
+    row = client.get("/items").json()[0]
+    assert "picture_key" in row and row["picture_key"] is None
