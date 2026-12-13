@@ -31,15 +31,19 @@ class ItemResponse(BaseModel):
     name: str
     brand: Optional[str]
     image_url: Optional[str]
-    category: str
-    location: str
-    quantity: int
+    # Optional: rows written before these columns had defaults can hold null, and one such row must not 500 the list.
+    category: Optional[str] = None
+    location: Optional[str] = None
+    quantity: Optional[int] = None
     expiry_date: Optional[date]
     notes: Optional[str]
-    manually_added: bool
-    qr_label_generated: bool
-    added_date: datetime
-    updated_date: datetime
+    manually_added: Optional[bool] = False
+    qr_label_generated: Optional[bool] = False
+    added_date: Optional[datetime] = None
+    updated_date: Optional[datetime] = None
+    # The item picture's key (hosted's catalogue pictures). Always null until item pictures arrive; the web card
+    # draws the category icon for null.
+    picture_key: Optional[str] = None
 
     class Config:
         from_attributes = True

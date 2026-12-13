@@ -63,3 +63,14 @@ def test_item_stats_has_hosted_shape(client):
 
 def test_item_stats_needs_sign_in(client):
     assert client.get("/api/items/stats").status_code == 401
+
+
+def test_stats_for_an_empty_pantry_are_all_zero(client):
+    saved = list(ITEMS)
+    ITEMS.clear()
+    try:
+        body = client.get("/api/items/stats", headers={"Authorization": "Bearer t"}).json()
+    finally:
+        ITEMS.extend(saved)
+    assert body == {"total": 0, "expiring_soon": 0, "expired": 0, "fresh": 0, "no_date": 0, "total_quantity": 0,
+                    "manually_added": 0, "locations": [], "categories": []}

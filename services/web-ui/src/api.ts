@@ -1,6 +1,8 @@
 import axios, { type AxiosInstance } from 'axios';
 import { clearOfflineData } from './offlineData';
 import { notifySessionExpired } from './authEvents';
+// Every item write tells the side nav and the top bar (they listen for ITEMS_CHANGED_EVENT), as hosted's API does.
+import { emitInventoryChanged } from './utils/inventoryEvents';
 import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats } from './types';
 
 const DEFAULT_API_URL = '';
@@ -133,6 +135,7 @@ export const getItems = async (
 export const addItemManual = async (itemData: Partial<Item>): Promise<Item> => {
   const api = createApiInstance();
   const response = await api.post<Item>('/api/items/manual', itemData);
+  emitInventoryChanged();
   return response.data;
 };
 
@@ -141,12 +144,14 @@ export const createItem = async (itemData: Partial<Item>): Promise<Item> => addI
 export const updateItem = async (itemId: string | number, updates: Partial<Item>): Promise<Item> => {
   const api = createApiInstance();
   const response = await api.put<Item>(`/api/items/${itemId}`, updates);
+  emitInventoryChanged();
   return response.data;
 };
 
 export const deleteItem = async (itemId: string | number): Promise<unknown> => {
   const api = createApiInstance();
   const response = await api.delete(`/api/items/${itemId}`);
+  emitInventoryChanged();
   return response.data;
 };
 
@@ -360,6 +365,7 @@ export const clearCheckedShoppingItems = async (): Promise<unknown> => {
 export const importCheckedToInventory = async (): Promise<unknown> => {
   const api = createApiInstance();
   const response = await api.post('/api/shopping-list/add-checked-to-inventory');
+  emitInventoryChanged();
   return response.data;
 };
 
