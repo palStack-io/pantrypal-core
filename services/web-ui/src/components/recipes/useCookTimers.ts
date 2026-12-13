@@ -56,7 +56,9 @@ export function useCookTimers() {
 
   const start = useCallback((step: number, index: number, label: string, seconds: number) => {
     const id = `${step}-${index}`;
-    setTimers(ts => [...ts.filter(t => t.id !== id), { id, step, label, total: seconds, endsAt: Date.now() + seconds * 1000, done: false }]);
+    const at = Date.now();
+    setNow(at);   // the clock reads from the start, not from the last tick (which showed a second too many)
+    setTimers(ts => [...ts.filter(t => t.id !== id), { id, step, label, total: seconds, endsAt: at + seconds * 1000, done: false }]);
     rung.current.delete(id);
   }, []);
 

@@ -21,12 +21,15 @@ const CLOCK_TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-dig
  * and "Ready around" follows them. Narrow screens get option A: one step, big, the ones either side faded. The last
  * step has one "Done cooking" button, with "Take what I used out of the pantry" ticked when the pantry has any of it.
  */
-export function CookModal({ recipe, rows, colors, onClose, onDone }: {
+export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
   recipe: Recipe;
   rows: IngredientRow[];
   colors: ReturnType<typeof getColors>;
   onClose: () => void;
-  onDone: () => void;
+  /** `note` says what could not be taken out of the pantry, when something could not. */
+  onDone: (note?: string) => void;
+  /** The servings the page was scaled to: what was actually cooked. */
+  servings?: number;
 }) {
   const { isDark } = useTheme();
   const fresh = getFreshness(isDark);
@@ -49,8 +52,9 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
 
   // What "Take what I used out" will touch: the rows matched to a pantry item. A recipe never matched against the
   // pantry still offers it (the server matches when cooked), without a list we cannot vouch for.
-  const neverMatched = rows.every(r => r.status === 'unknown');
-  const inPantry = rows.filter(r => r.pantryItem && (r.status === 'have' || r.status === 'check'));
+  const neverMatched = rows.length > 0 && rows.every(r => r.status === 'unknown');
+  // Only what matched outright is taken out (the server leaves a partial or substitute match alone).
+  const inPantry = rows.filter(r => r.pantryItem && r.status === 'have');
   const canReduce = neverMatched || inPantry.length > 0;
   const [reduce, setReduce] = useState(canReduce);
 
@@ -64,8 +68,9 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
     setMarking(true);
     setError(false);
     try {
-      await cookRecipeWithInventory(recipe.id, canReduce && reduce);
-      onDone();
+      const result = await cookRecipeWithInventory(recipe.id, canReduce && reduce, servings);
+      onDone(result?.pantry_unreachable ? "The pantry couldn't be reached, so nothing was taken out."
+        : result?.failed ? "Some items couldn't be taken out of the pantry." : undefined);
     } catch (err) {
       console.error('Cook failed:', err);
       setMarking(false);
@@ -105,7 +110,7 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
       const label = timerLabel(text) || `Step ${i + 1}`;
       out.push(
         <button key={`b${k}`} type="button" className="ck-tbtn" aria-pressed={!!on}
-          aria-label={on ? `Timer running, ${clock(left(on))} left. Stop it` : `Start a timer for ${tm.text}`}
+          aria-label={on ? (on.done ? `Timer done. Dismiss it` : `Timer running, ${clock(left(on))} left. Stop it`) : `Start a timer for ${tm.text}`}
           onClick={() => (on ? stop(on.id) : start(i, k, label, tm.seconds))}>
           {on ? <Timer size={18} aria-hidden="true" /> : <Play size={16} aria-hidden="true" fill="currentColor" />}
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>{on ? clock(left(on)) : tm.text}</span>
@@ -134,7 +139,7 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
 
   const finishNames = inPantry.map(r => r.pantryItem as string);
   const shownNames = finishNames.length > FINISH_NAMES
-    ? ((finishNames.length - FINISH_NAMES) === 1 ? `${finishNames.slice(0, FINISH_NAMES).join(', ')} and ${finishNames.length - FINISH_NAMES} more` : `${finishNames.slice(0, FINISH_NAMES).join(', ')} and ${finishNames.length - FINISH_NAMES} more`)
+    ? `${finishNames.slice(0, FINISH_NAMES).join(', ')} and ${finishNames.length - FINISH_NAMES} more`
     : format.list(finishNames);
 
   const vars = {
@@ -161,7 +166,7 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
           <button type="button" className="ck-close" onClick={onClose} aria-label="Stop cooking"><X size={20} /></button>
           <DialogTitle as="h2" className="ck-name" translate="no">{recipe.name}</DialogTitle>
           {timers.length > 0 && (
-            <div className="ck-timers" role="status" aria-live="polite">
+            <div className="ck-timers" role="timer" aria-live="off">
               {timers.map(tm => (
                 <span key={tm.id} className={`ck-timer${tm.done ? ' is-done' : ''}`}>
                   {tm.done ? <Check size={16} aria-hidden="true" /> : <Timer size={16} aria-hidden="true" />}
@@ -176,12 +181,12 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
           {awakeLine}
           {readyLine}
           <button type="button" className="ck-count" aria-expanded={showSteps} onClick={() => setShowSteps(s => !s)}
-            aria-label={`Step ${stepNow + 1} of ${total}. Show all steps`}>
-            {format.number(stepNow + 1)} / {format.number(total)}
+            aria-label={total ? `Step ${stepNow + 1} of ${total}. ${showSteps ? 'Hide' : 'Show'} all steps` : 'No steps'}>
+            {format.number(total ? stepNow + 1 : 0)} / {format.number(total)}
           </button>
         </div>
-        <div className="ck-progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={stepNow + 1}
-          aria-label={`Step ${stepNow + 1} of ${total}`}>
+        <div className="ck-progress" role="progressbar" aria-valuemin={0} aria-valuemax={Math.max(1, total)} aria-valuenow={total ? stepNow + 1 : 0}
+          aria-label={total ? `Step ${stepNow + 1} of ${total}` : 'No steps'}>
           <span style={{ width: `${total ? ((stepNow + 1) / total) * 100 : 0}%` }} />
         </div>
         {(ready || awake) && (
@@ -218,8 +223,9 @@ export function CookModal({ recipe, rows, colors, onClose, onDone }: {
           <div className="ck-main">
             <div key={stepNow} className="ck-stage ck-step-in">
               {stepNow > 0 && <p className="ck-fade" translate="no" aria-hidden="true">{steps[stepNow - 1]}</p>}
-              <p className="ck-stepno">{`Step ${stepNow + 1} of ${total}`}</p>
-              <p className="ck-text" translate="no" aria-live="polite">{total ? renderStep(stepNow) : "This recipe has no steps yet."}</p>
+              {total > 0 && <p className="ck-stepno">{`Step ${stepNow + 1} of ${total}`}</p>}
+              <p className="sr-only" aria-live="polite">{total ? `Step ${stepNow + 1} of ${total}` : ''}</p>
+              <p className="ck-text" translate="no">{total ? renderStep(stepNow) : "This recipe has no steps yet."}</p>
               {uses[stepNow]?.length > 0 && (
                 <ul className="ck-uses ck-need" aria-label="Uses">
                   <li className="ck-uses-label" aria-hidden="true">Uses</li>

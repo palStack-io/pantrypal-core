@@ -344,9 +344,13 @@ export const toggleFavorite = async (recipeId: string | number): Promise<Recipe>
 };
 
 /** "I cooked it" from cooking mode: counts the cook, and with reduceInventory takes what it used out of the pantry. */
-export const cookRecipeWithInventory = async (recipeId: string | number, reduceInventory: boolean): Promise<unknown> => {
+export interface CookResult { times_cooked: number; deducted: unknown[]; failed?: number; pantry_unreachable?: boolean }
+
+export const cookRecipeWithInventory = async (recipeId: string | number, reduceInventory: boolean, servings?: number): Promise<CookResult> => {
   const api = createApiInstance();
-  return (await api.post(`/api/recipes/${recipeId}/cook`, { reduce_inventory: reduceInventory })).data;
+  const result = (await api.post<CookResult>(`/api/recipes/${recipeId}/cook`, { reduce_inventory: reduceInventory, ...(servings ? { servings } : {}) })).data;
+  if (reduceInventory) emitInventoryChanged();
+  return result;
 };
 
 export const markCooked = async (recipeId: string | number): Promise<unknown> => {

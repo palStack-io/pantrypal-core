@@ -93,7 +93,8 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
         </button>
       </div>
 
-      {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} onClose={() => setCooking(false)} onDone={() => { setCooking(false); showSuccess("Marked as cooked."); }} />}
+      {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} servings={servings} onClose={() => setCooking(false)}
+        onDone={(note) => { setCooking(false); if (note) toast?.warning(`Marked as cooked. ${note}`); else showSuccess("Marked as cooked."); }} />}
     </div>
   );
 }

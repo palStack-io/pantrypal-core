@@ -89,14 +89,14 @@ describe('CookModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /next step/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Start a timer for about 4 minutes' }));
     act(() => { vi.advanceTimersByTime(48_000); });
-    const bar = screen.getByRole('status');
+    const bar = screen.getByRole('timer');
     expect(bar).toHaveTextContent('Sear 3:12');
     fireEvent.click(screen.getByRole('button', { name: /next step/i }));
-    expect(screen.getByRole('status')).toHaveTextContent('Sear');
+    expect(screen.getByRole('timer')).toHaveTextContent('Sear');
     act(() => { vi.advanceTimersByTime(200_000); });
-    expect(screen.getByRole('status')).toHaveTextContent('Sear done');
-    fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: 'Dismiss the Sear timer' }));
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('timer')).toHaveTextContent('Sear done');
+    fireEvent.click(within(screen.getByRole('timer')).getByRole('button', { name: 'Dismiss the Sear timer' }));
+    expect(screen.queryByRole('timer')).toBeNull();
   });
 
   it('timers keep counting under reduced motion (no animation, numbers still change)', () => {
@@ -106,9 +106,9 @@ describe('CookModal', () => {
       fireEvent.click(screen.getByRole('button', { name: /next step/i }));
       fireEvent.click(screen.getByRole('button', { name: 'Start a timer for about 4 minutes' }));
       act(() => { vi.advanceTimersByTime(48_000); });
-      expect(screen.getByRole('status')).toHaveTextContent('Sear 3:12');
+      expect(screen.getByRole('timer')).toHaveTextContent('Sear 3:12');
       act(() => { vi.advanceTimersByTime(60_000); });
-      expect(screen.getByRole('status')).toHaveTextContent('Sear 2:12');
+      expect(screen.getByRole('timer')).toHaveTextContent('Sear 2:12');
     } finally {
       localStorage.removeItem('pp_a11y');
     }
@@ -138,7 +138,7 @@ describe('CookModal', () => {
     expect(box).toBeChecked();
     expect(screen.getByText('Chicken Breast, Vegetable Oil, and Carrots')).toBeInTheDocument();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
-    expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', true);
+    expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', true, undefined);
     expect(onDone).toHaveBeenCalled();
   });
 
@@ -147,13 +147,39 @@ describe('CookModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
     fireEvent.click(screen.getByRole('checkbox'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
-    expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', false);
+    expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', false, undefined);
   });
 
   it('offers no pantry box when nothing in the recipe is in the pantry', () => {
     open({ ...stirFry, ingredient_matches: stirFry.ingredient_matches!.map(m => ({ ...m, status: 'missing' as const, pantry_item_name: null })) });
     fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
     expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('sends the servings cooked, and says what the pantry could not take', async () => {
+    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 1, deducted: [], failed: 1 });
+    const onDone = vi.fn();
+    render(
+      <PreferencesProvider><ThemeProvider>
+        <CookModal recipe={stirFry} rows={buildRows(stirFry, 2)} colors={colors} servings={8} onClose={() => {}} onDone={onDone} />
+      </ThemeProvider></PreferencesProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
+    expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', true, 8);
+    expect(onDone).toHaveBeenCalledWith("Some items couldn't be taken out of the pantry.");
+  });
+
+  it('offers no pantry box for a recipe with no ingredients, and says it has no steps', () => {
+    const bare: Recipe = { id: 'r2', name: 'Toast', ingredients: [], instructions: [] };
+    render(
+      <PreferencesProvider><ThemeProvider>
+        <CookModal recipe={bare} rows={buildRows(bare, 1)} colors={colors} onClose={() => {}} onDone={vi.fn()} />
+      </ThemeProvider></PreferencesProvider>,
+    );
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText('This recipe has no steps yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/of 0/)).toBeNull();
   });
 
   it('says so in the screen, not an alert, when saving fails', async () => {
