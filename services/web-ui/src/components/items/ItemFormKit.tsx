@@ -91,7 +91,7 @@ export function ItemPreview({ name, brand, location, quantity, expiry, isDark, p
     : days < 14 ? (days === 1 ? `${days} day left` : `${days} days left`)
     // Same spans as the card's shelf tag (cardTime.span): "2 years", not "730 days" (2026-11-29).
     : `${(() => { const s = span(days)!; return `${s.num} ${(({"days": (Number(s.num) === 1 ? `day` : `days`), "months": (Number(s.num) === 1 ? `month` : `months`), "today": `Today`, "weeks": (Number(s.num) === 1 ? `week` : `weeks`), "years": (Number(s.num) === 1 ? `year` : `years`)}) as Record<string, string>)[String(s.unit)] ?? ''}`; })()} left`;
-  // Design pass 2026-12-03 (option B, Harun): the preview is the real card. The item's own picture from the pantry
+  // Design pass 2026-12-03 (option B): the preview is the real card. The item's own picture from the pantry
   // picture set as the name is typed, the days pill on it, then where it lives and how many, then the date in words.
   const pic = pictureFor({ image_url: null, picture_key: pictureKey ?? null }, isDark);
   const meta = [location, `×${quantity}`, brand?.trim()].filter(Boolean).join(' · ');

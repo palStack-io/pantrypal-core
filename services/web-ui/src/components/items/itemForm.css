@@ -133,7 +133,7 @@ textarea.ik-input { height: auto; min-height: 80px; padding: 10px 14px; resize: 
   transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
 /* A long place name ("Basement Pantry", "Kitchen Cabinet") wraps to a second line instead of being cut to "Basement Pa..."
-   (Harun 2026-12-08); a third line is still clipped. */
+   (2026-12-08); a third line is still clipped. */
 .ik-tile span { font-size: 13px; font-weight: 600; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
   overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ik-tile:hover { border-color: var(--ik-primary); }

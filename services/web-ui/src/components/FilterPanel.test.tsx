@@ -66,7 +66,7 @@ describe('FilterPanel on a wide screen', () => {
     expect(screen.queryByRole('button', { name: /more filters/i })).not.toBeInTheDocument();
   });
 
-  it('keeps search, the three filters and the page controls on ONE row (Harun 2026-12-08)', () => {
+  it('keeps search, the three filters and the page controls on ONE row (2026-12-08)', () => {
     setPhone(false);
     const { container } = renderPanel({ trailing: <button type="button">Grid</button> });
     const panel = container.querySelector('[role="search"]')!;

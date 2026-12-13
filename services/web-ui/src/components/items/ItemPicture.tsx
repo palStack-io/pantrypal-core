@@ -10,7 +10,7 @@ import { useToast } from '../Toast';
 import type { Item } from '../../types';
 
 /**
- * The item's picture in the edit sheet (2026-11-29, Harun: "an option in edit to add new images or state it's a wrong
+ * The item's picture in the edit sheet (2026-11-29: "an option in edit to add new images or state it's a wrong
  * image so we can learn").
  *
  * - Add a photo: the household's own photo, seen by everyone in the pantry (replaces the shipped picture).

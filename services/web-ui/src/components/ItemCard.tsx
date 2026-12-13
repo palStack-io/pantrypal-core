@@ -43,7 +43,7 @@ interface ItemCardProps {
  * - The time is a shelf tag on the seam: solid in its freshness colour within a week or past the date, quiet otherwise.
  * - One house-voice line for near and past dates only ("At its best until Wednesday." / "Use by Wednesday." for a
  *   use-by date / "The date passed 2 days ago. Worth a check.").
- * - Option A (Harun, 2026-12-03): only the days tag sits on the picture. Place, count and the note are one line under the
+ * - Option A (2026-12-03): only the days tag sits on the picture. Place, count and the note are one line under the
  *   name ("Refrigerator · ×2 · Salted"); the place drops out when the page is grouped by place. The stepper and the
  *   select box still appear on the picture on hover or focus (always on touch).
  * - Clicking the card opens the item. Selecting is the checkbox only (it used to select on any click).

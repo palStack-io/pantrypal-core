@@ -145,7 +145,7 @@ export function EditItemModal({ item, onClose, onSave, locations, categories, ca
 
             <div className="ik-body">
               {/* The item's picture: add your own, or say ours is wrong */}
-              <ItemPicture item={shown} onChanged={setShown} />
+              <ItemPicture item={shown} onChanged={(it) => { setShown(it); onDateChanged?.(); }} />
               {isEstimated(item) && formData.expiry_date === formatDateForInput(item.expiry_date) && <AsideNote>About: estimated from USDA FoodKeeper. Change it if the package says otherwise.</AsideNote>}
               <KitField label="What is it?" htmlFor={`${fid}-name`} error={fieldErrors.name}>
                 <input id={`${fid}-name`} type="text" className="ik-input ik-hero" value={formData.name} aria-invalid={!!fieldErrors.name || undefined} onChange={(e) => set('name', e.target.value)} />

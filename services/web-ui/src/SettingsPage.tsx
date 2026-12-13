@@ -892,7 +892,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
     { id: 'about', label: "About", icon: Info },
   ];
 
-  // Design pass 2026-12-03, option B (Harun): Settings lives inside the app shell, so the side nav, its Sign out and
+  // Design pass 2026-12-03, option B: Settings lives inside the app shell, so the side nav, its Sign out and
   // the logo are where they always are. It used to replace the whole app with its own header: a back arrow, a second
   // Sign out and a second logo. The sections are one row of tabs (palstack-ui-kit TabRow); the group headings
   // (Account, Household...) do not fit a row and the tabs keep their order instead.
