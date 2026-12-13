@@ -62,6 +62,19 @@ describe('helpers', () => {
   });
 });
 
+describe('a change on its way', () => {
+  it('is never folded into or dropped by a later change', () => {
+    const sent: Op[] = [{ kind: 'update', id: 1, changes: { checked: true }, sending: true }];
+    expect(enqueue(sent, { kind: 'update', id: 1, changes: { checked: false } })).toEqual([
+      sent[0], { kind: 'update', id: 1, changes: { checked: false } }]);
+    expect(enqueue(sent, { kind: 'delete', id: 1 })).toEqual([sent[0], { kind: 'delete', id: 1 }]);
+  });
+  it('is sent again after a reload', () => {
+    saveQueue('k', [{ kind: 'update', id: 1, changes: { checked: true }, sending: true }]);
+    expect(loadQueue('k')).toEqual([{ kind: 'update', id: 1, changes: { checked: true }, sending: false }]);
+  });
+});
+
 describe('saved queue', () => {
   beforeEach(() => localStorage.clear());
   it('is kept per key, and an add that was on its way is sent again', () => {

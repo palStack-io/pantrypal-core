@@ -334,9 +334,13 @@ export const deleteRecipe = async (recipeId: string | number): Promise<unknown> 
 };
 
 // Ticked items come too: the page shows them in the basket and acts on them (put in the pantry, clear).
-export const getShoppingList = async (signal: AbortSignal | null = null): Promise<ShoppingItem[]> => {
+// `fresh` skips the offline copy in the service worker (pwa-runtime-caching.js): the live list's rereads must fail when
+// there is no signal, or the page would think the server answered.
+export const getShoppingList = async (signal: AbortSignal | null = null, fresh = false): Promise<ShoppingItem[]> => {
   const api = createApiInstance();
-  const response = await api.get<ShoppingItem[]>('/api/shopping-list', { params: { include_checked: true }, signal: signal ?? undefined });
+  const response = await api.get<ShoppingItem[]>('/api/shopping-list', {
+    params: { include_checked: true }, signal: signal ?? undefined, ...(fresh ? { headers: { 'X-PP-Fresh': '1' } } : {}),
+  });
   return response.data;
 };
 

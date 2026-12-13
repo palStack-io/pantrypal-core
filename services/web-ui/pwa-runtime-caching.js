@@ -43,10 +43,15 @@ export const dropCredentialHeadersPlugin = {
 
 // Reads the app needs to show the pantry offline: items, shopping list,
 // locations and categories. Nothing else (profile, keys, exports, settings,
-// integrations, admin) is ever cached.
+// integrations, admin) is ever cached. A read marked `X-PP-Fresh: 1` (the
+// shopping list's live rereads and its "is the signal back?" check) skips
+// this route: a copy from the cache would say the server answered when it
+// did not.
+export const FRESH_HEADER = 'X-PP-Fresh';
 export const apiGetRoute = {
-  urlPattern: ({ url }) =>
+  urlPattern: ({ url, request }) =>
     url.origin === self.location.origin &&
+    request?.headers?.get(FRESH_HEADER) !== '1' &&
     /^\/api\/(items|shopping-list|locations|categories)(\/[^/]+)?$/.test(url.pathname),
   method: 'GET',
   handler: 'NetworkFirst',

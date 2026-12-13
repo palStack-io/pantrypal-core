@@ -33,7 +33,7 @@ export function ShoppingRow({ item, colors, onToggle, onRemove, onMove }: Props)
       </div>
       {(item.quantity ?? 1) > 1 && (
         <span style={{ fontSize: 13, fontWeight: 600, color: colors.textSecondary, background: colors.background, borderRadius: 999, padding: '2px 8px', fontVariantNumeric: 'tabular-nums' }}>
-          {((item.quantity) === 1 ? `×${format.number(item.quantity ?? 1)}` : `×${format.number(item.quantity ?? 1)}`)}
+          {`×${format.number(item.quantity ?? 1)}`}
         </span>
       )}
       {onMove && (

@@ -59,6 +59,13 @@ test('mutation routes leave other API calls and other origins alone', () => {
   }
 });
 
+test('a fresh read skips the cache: the live list must know when the server did not answer', () => {
+  const fresh = new Request(`${ORIGIN}/api/shopping-list`, { headers: { 'X-PP-Fresh': '1' } });
+  assert.ok(!apiGetRoute.urlPattern({ url: new URL(fresh.url), request: fresh }));
+  const plain = new Request(`${ORIGIN}/api/shopping-list`);
+  assert.ok(apiGetRoute.urlPattern({ url: new URL(plain.url), request: plain }));
+});
+
 test('GET cache is an allow-list of pantry reads', () => {
   for (const p of [
     '/api/items',

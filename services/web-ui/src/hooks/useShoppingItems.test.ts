@@ -134,6 +134,38 @@ describe('offline', () => {
     expect(localStorage.getItem('pp-shop-queue:household')).toBeNull();
   });
 
+  it('a change made while an earlier one is on its way is kept, and sent after it', async () => {
+    const h = await mount();
+    api.updateShoppingItem.mockRejectedValueOnce(noAnswer());
+    await act(async () => { await h.result.current.toggleChecked(1); }); // queued: ticked
+    let answer!: () => void;
+    api.updateShoppingItem.mockImplementationOnce((id: number, u: Partial<ShoppingItem>) =>
+      new Promise(r => { answer = () => r({ ...milk(), ...u }); }));
+    await focus(); // the tick goes out and waits for its answer
+    await waitFor(() => expect(api.updateShoppingItem).toHaveBeenCalledTimes(2));
+    await act(async () => { await h.result.current.toggleChecked(1); }); // untick while the tick is on its way
+    api.updateShoppingItem.mockImplementation(async (id: number, u: Partial<ShoppingItem>) => ({ ...milk(), ...u }));
+    await act(async () => { answer(); });
+    await waitFor(() => expect(h.result.current.pending).toBe(0));
+    expect(api.updateShoppingItem).toHaveBeenLastCalledWith(1, { checked: false });
+  });
+
+  it('a queued add removed during its undo, which reaches the server meanwhile, is deleted by its real id', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const h = await mount();
+    api.addShoppingItem.mockRejectedValueOnce(noAnswer());
+    let cid = '';
+    await act(async () => { cid = String((await h.result.current.addItem({ name: 'Eggs' })).id); });
+    act(() => { h.result.current.deleteItem(cid); });
+    api.addShoppingItem.mockImplementation(async (d: Partial<ShoppingItem>) => ({ id: 7, name: 'Eggs', quantity: 1, checked: false, client_id: d.client_id }));
+    api.deleteShoppingItem.mockResolvedValue(undefined);
+    await focus(); // the add lands as row 7 while the undo is still open
+    await waitFor(() => expect(api.addShoppingItem).toHaveBeenCalledTimes(2));
+    expect(h.result.current.items.some(i => i.name === 'Eggs')).toBe(false); // still hidden
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    await waitFor(() => expect(api.deleteShoppingItem).toHaveBeenCalledWith(7));
+  });
+
   it('a 401 keeps the queue for later', async () => {
     const h = await mount();
     api.updateShoppingItem.mockRejectedValueOnce(noAnswer());

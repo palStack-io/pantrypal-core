@@ -14,8 +14,8 @@ export type ItemId = string | number;
 export type Changes = Partial<Pick<ShoppingItem, 'checked' | 'quantity' | 'name' | 'store_id' | 'aisle' | 'notes' | 'brand' | 'category'>>;
 export type Op =
   | { kind: 'add'; cid: string; data: Partial<ShoppingItem>; sending?: boolean }
-  | { kind: 'update'; id: ItemId; changes: Changes }
-  | { kind: 'delete'; id: ItemId };
+  | { kind: 'update'; id: ItemId; changes: Changes; sending?: boolean }
+  | { kind: 'delete'; id: ItemId; sending?: boolean };
 
 /** Put a change in the queue, folding it into what is already there. */
 export function enqueue(ops: Op[], op: Op): Op[] {
@@ -26,10 +26,11 @@ export function enqueue(ops: Op[], op: Op): Op[] {
     if (op.kind === 'delete') return ops.filter((_, i) => i !== add);
     return ops.map((o, i) => (i === add ? { ...a, data: { ...a.data, ...op.changes } } : o));
   }
-  if (op.kind === 'delete') return [...ops.filter(o => !(o.kind === 'update' && o.id === op.id)), op];
+  // A change already on its way is never folded into or dropped: it leaves the queue when its answer comes.
+  if (op.kind === 'delete') return [...ops.filter(o => !(o.kind === 'update' && o.id === op.id && !o.sending)), op];
   const last = ops.length - 1;
   const prev = ops[last];
-  if (prev && prev.kind === 'update' && prev.id === op.id) {
+  if (prev && prev.kind === 'update' && prev.id === op.id && !prev.sending) {
     return [...ops.slice(0, last), { ...prev, changes: { ...prev.changes, ...op.changes } }];
   }
   return [...ops, op];
@@ -82,8 +83,9 @@ export function loadQueue(pantryId: string): Op[] {
   try {
     const raw = localStorage.getItem(PREFIX + pantryId);
     const ops = raw ? (JSON.parse(raw) as Op[]) : [];
-    // An add that was on its way when the page closed may or may not have landed: send it again (the server dedupes).
-    return Array.isArray(ops) ? ops.map(o => (o.kind === 'add' ? { ...o, sending: false } : o)) : [];
+    // A change that was on its way when the page closed may or may not have landed: send it again (adds are deduped
+    // by the server, and updates say their end state).
+    return Array.isArray(ops) ? ops.map(o => ({ ...o, sending: false })) : [];
   } catch { return []; }
 }
 

@@ -3,8 +3,7 @@
 .pp-sl-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-right: 240px; }
 .pp-sl-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 24px; align-items: start; }
 .pp-sl-basket { position: sticky; top: 20px; }
-.pp-sl-row-remove { opacity: 0.7; transition: opacity 150ms var(--ease-out), color 150ms var(--ease-out); }
-.pp-sl-row:hover .pp-sl-row-remove, .pp-sl-row-remove:focus-visible { opacity: 1; }
+.pp-sl-row-remove { transition: color 150ms var(--ease-out); }   /* full strength: 0.7 fell under 3:1 on the light card */
 .pp-sl-bar { display: none; }
 .pp-sl-short { display: none; }
 @media (max-width: 1023px) {

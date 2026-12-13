@@ -111,7 +111,7 @@ export function ShoppingListPage() {
     try { return await run(); }
     catch (err) {
       const code = (err as { response?: { data?: { detail?: { code?: string } } } })?.response?.data?.detail?.code;
-      toast.error(code && STORE_ERRORS.has(code) ? (({"name_required": "Give the store a name.", "store_exists": "You already have a store with that name.", "too_many_stores": "That's as many stores as a pantry can keep. Remove one to add another."}) as Record<string, string>)[String(code)] ?? '' : "We couldn't save the store. Mind trying again?");
+      toast.error(code && STORE_ERRORS.has(code) ? (({"name_required": "Give the store a name.", "store_exists": "You already have a store with that name.", "too_many_stores": "That's the most stores you can keep. Remove one to add another."}) as Record<string, string>)[String(code)] ?? '' : "We couldn't save the store. Mind trying again?");
       throw err;
     }
   };
@@ -129,7 +129,7 @@ export function ShoppingListPage() {
   const chip = (on: boolean): React.CSSProperties => ({ display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, padding: '0 16px', borderRadius: 999, cursor: 'pointer', fontSize: 15, fontWeight: 500, whiteSpace: 'nowrap',
     border: `1px solid ${on ? colors.textPrimary : colors.border}`, background: on ? colors.textPrimary : colors.card, color: on ? colors.background : colors.textPrimary,
     transition: 'background-color 150ms var(--ease-out), color 150ms var(--ease-out)' });
-  const chipCount = (on: boolean): React.CSSProperties => ({ fontSize: 13, fontVariantNumeric: 'tabular-nums', color: on ? colors.border : colors.textTertiary });
+  const chipCount = (on: boolean): React.CSSProperties => ({ fontSize: 13, fontVariantNumeric: 'tabular-nums', color: on ? colors.card : colors.textTertiary });
   const row = (item: ShoppingItem, canMove = true) => (
     <ShoppingRow key={item.client_id ?? item.id} item={item} colors={colors} onToggle={() => toggle(item.id)} onRemove={() => remove(item.id)} onMove={canMove ? () => setMoving(item) : undefined} />
   );
@@ -137,7 +137,7 @@ export function ShoppingListPage() {
 
   // The basket buttons act on what the server holds: wait until every waiting tick has reached it.
   const basketWaits = offline || pending > 0;
-  const putLabel = ((basket.length) === 1 ? `Put ${basket.length} in the pantry` : `Put ${basket.length} in the pantry`);
+  const putLabel = `Put ${basket.length} in the pantry`;
   const putButton = (extra: React.CSSProperties = {}, className?: string) => (
     <button type="button" className={className} onClick={putInPantry} disabled={putting || basketWaits}
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, padding: '0 18px', borderRadius: 12, border: 0, cursor: putting ? 'wait' : basketWaits ? 'not-allowed' : 'pointer', opacity: basketWaits ? 0.5 : 1,
@@ -238,7 +238,7 @@ export function ShoppingListPage() {
                     <section key={e.store.id} style={{ borderTop: `1px solid ${colors.border}`, marginTop: 8 }}>
                       <button type="button" aria-expanded={open} onClick={() => setOpenElsewhere(prev => { const n = new Set(prev); if (n.has(e.store.id)) n.delete(e.store.id); else n.add(e.store.id); return n; })}
                         style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: 0, border: 0, background: 'none', cursor: 'pointer', fontSize: 14, fontWeight: 600, color: colors.textSecondary, textAlign: 'left' }}>
-                        <span style={{ flex: 1 }}>{((e.items.length) === 1 ? `${format.number(e.items.length)} for ${e.store.name}` : `${format.number(e.items.length)} for ${e.store.name}`)}</span>
+                        <span style={{ flex: 1 }}>{`${format.number(e.items.length)} for ${e.store.name}`}</span>
                         <ChevronDown size={18} aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 200ms var(--ease-out)' }} />
                       </button>
                       {open && <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{e.items.map(i => row(i))}</ul>}

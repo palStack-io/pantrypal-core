@@ -23,7 +23,7 @@ function Shell({ colors, title, onClose, children, footer }: { colors: Colors; t
         <DialogTitle style={{ margin: 0, flex: 1, fontSize: 22, fontWeight: 700, color: colors.textPrimary }}>{title}</DialogTitle>
         <button type="button" onClick={onClose} aria-label="Close"
           style={{ width: 40, height: 40, borderRadius: 20, border: 0, background: colors.cardHover, color: colors.textSecondary, display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
       <div style={{ padding: '8px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 18 }}>{children}</div>
@@ -66,18 +66,18 @@ export function MoveItemDialog({ item, stores, order, colors, onClose, onSave }:
         <button type="button" style={b.primary} onClick={save} disabled={saving}>Save</button></>}>
       <section>
         <h3 style={{ ...label, color: colors.textSecondary }}>Store</h3>
-        <div role="radiogroup" aria-label="Store" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div role="group" aria-label="Store" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {stores.map(s => (
-            <button key={s.id} type="button" role="radio" aria-checked={store === s.id} onClick={() => setStore(s.id)} style={chipStyle(colors, store === s.id)}><span translate="no">{s.name}</span></button>
+            <button key={s.id} type="button" aria-pressed={store === s.id} onClick={() => setStore(s.id)} style={chipStyle(colors, store === s.id)}><span translate="no">{s.name}</span></button>
           ))}
-          <button type="button" role="radio" aria-checked={store === null} onClick={() => setStore(null)} style={chipStyle(colors, store === null)}>Any store</button>
+          <button type="button" aria-pressed={store === null} onClick={() => setStore(null)} style={chipStyle(colors, store === null)}>Any store</button>
         </div>
       </section>
       <section>
         <h3 style={{ ...label, color: colors.textSecondary }}>Aisle</h3>
-        <div role="radiogroup" aria-label="Aisle" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div role="group" aria-label="Aisle" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {storeOrder.map(k => (
-            <button key={k} type="button" role="radio" aria-checked={aisle === k} onClick={() => setAisle(k)} style={chipStyle(colors, aisle === k)}>{name(k)}</button>
+            <button key={k} type="button" aria-pressed={aisle === k} onClick={() => setAisle(k)} style={chipStyle(colors, aisle === k)}>{name(k)}</button>
           ))}
         </div>
       </section>
@@ -145,8 +145,8 @@ export function StoreSettingsDialog({ store, colors, onClose, onSave, onDelete }
             <li key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px 6px 14px', borderTop: i ? `1px solid ${colors.border}` : 0 }}>
               <span style={{ width: 24, fontSize: 13, color: colors.textTertiary, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
               <span style={{ flex: 1, fontSize: 16, color: colors.textPrimary }}>{name(k)}</span>
-              <button type="button" style={{ ...arrow, opacity: i === 0 ? 0.35 : 1 }} disabled={i === 0} aria-label={`Move ${name(k)} up`} onClick={() => setOrder(o => moveAisle(o, k, -1))}><ChevronUp size={18} /></button>
-              <button type="button" style={{ ...arrow, opacity: i === order.length - 1 ? 0.35 : 1 }} disabled={i === order.length - 1} aria-label={`Move ${name(k)} down`} onClick={() => setOrder(o => moveAisle(o, k, 1))}><ChevronDown size={18} /></button>
+              <button type="button" style={{ ...arrow, opacity: i === 0 ? 0.35 : 1 }} disabled={i === 0} aria-label={`Move ${name(k)} up`} onClick={() => setOrder(o => moveAisle(o, k, -1))}><ChevronUp size={18} aria-hidden="true" /></button>
+              <button type="button" style={{ ...arrow, opacity: i === order.length - 1 ? 0.35 : 1 }} disabled={i === order.length - 1} aria-label={`Move ${name(k)} down`} onClick={() => setOrder(o => moveAisle(o, k, 1))}><ChevronDown size={18} aria-hidden="true" /></button>
             </li>
           ))}
         </ol>

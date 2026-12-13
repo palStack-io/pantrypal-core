@@ -90,8 +90,8 @@ describe('ShoppingListPage', () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Where to get Milk' }));
     const dlg = await screen.findByRole('dialog', { name: 'Where to get Milk' });
-    fireEvent.click(within(dlg).getByRole('radio', { name: 'Costco' }));
-    fireEvent.click(within(dlg).getByRole('radio', { name: 'Frozen' }));
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Costco', pressed: false }));
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Frozen' }));
     fireEvent.click(within(dlg).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(api.updateShoppingItem).toHaveBeenCalledWith(1, { store_id: 2, aisle: 'frozen' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
