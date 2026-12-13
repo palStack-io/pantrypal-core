@@ -36,7 +36,8 @@ rest_command:
     payload: '{"name": "{{ name }}", "quantity": {{ quantity | default(1) }}}'
 ```
 
-Call it as `rest_command.pantry_add_to_shopping` with `name: Milk`. pantryPal puts the item in an aisle by itself.
+Call it as `rest_command.pantry_add_to_shopping` with `name: Milk`. pantryPal picks an aisle for the item
+automatically. (A name with a double quote in it would break this JSON payload.)
 
 To choose the store or aisle yourself, add `store_id` and `aisle` to the payload:
 
@@ -44,8 +45,8 @@ To choose the store or aisle yourself, add `store_id` and `aisle` to the payload
 - **`aisle`:** one of the keys in that same answer's `aisles` list: `produce`, `bakery`, `deli`, `meat`, `dairy`,
   `breakfast`, `pantry`, `baking`, `snacks`, `drinks`, `alcohol`, `household`, `personal`, `pet`, `frozen`, `other`.
 
-An unknown aisle or store is refused with a 422 that says which. A choice you make for an item name is remembered for
-next time.
+An unknown aisle or store is refused with a 422 whose `code` is `unknown_aisle` or `unknown_store`. An aisle you choose
+for an item name is remembered for next time.
 
 **Other endpoints:**
 - `GET /api/shopping-list` reads the list. Each item carries `store_id`, `aisle` and `checked`.

@@ -108,10 +108,10 @@ Redirect-flow OIDC for self-hosted IdPs — Authentik, Keycloak, Authelia, Okta,
 #### Passkeys
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `WEBAUTHN_RP_ID` | empty (passkeys off) | The domain people use to reach pantryPal, e.g. `pantry.example.com`. A passkey is bound to it for good. |
+| `WEBAUTHN_RP_ID` | empty (passkeys off) | The domain people use to reach pantryPal, e.g. `pantry.example.com`. A passkey works only on that domain, so changing it later means adding passkeys again. |
 | `WEBAUTHN_ORIGINS` | `https://<WEBAUTHN_RP_ID>` | Where the sign-in page is served, comma separated |
 | `WEBAUTHN_RP_NAME` | `pantryPal` | The name shown in the passkey prompt |
-| `WEBAUTHN_SECRET` | `SECRET_KEY` | Signs passkey challenges |
+| `WEBAUTHN_SECRET` | `SECRET_KEY` | Makes each person's passkey ID, so it is not their account ID. Set it once and leave it. |
 
 #### Local Image Storage
 | Variable | Default | Description |

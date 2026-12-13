@@ -87,7 +87,7 @@ No install at all? The **[live demo](https://pantrydemo.palstack.io)** shows the
 |---|---|---|
 | Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
 | Item pages, your own item photos, dates from USDA FoodKeeper, storage tips, the weekly check-in | Yes | Yes |
-| Shopping list by store and aisle, prices by store, works offline | Yes | Yes |
+| Shopping list by store and aisle, works offline | Yes | Yes |
 | Recipes by hand, from a link or from Mealie or Tandoor; cooking mode | Yes | Yes |
 | Meal plan with suggestions from your own recipes, leftovers and meal times | Yes | Yes |
 | Insights | Yes | Yes |
@@ -107,17 +107,19 @@ Everything in Core stays open source and complete. The hosted edition funds this
 ## What you get
 
 - **Inventory by location.** Fridge, freezer, pantry or your own locations, with categories, quantities and notes.
-- **Barcode lookup.** Scan with a phone camera or type a code; product details come from Open Food Facts (with a
-  UPCitemDB fallback) and are cached for 30 days. Items without a barcode can be added by hand.
+- **Barcode lookup.** Type a barcode and the product details come from Open Food Facts (with a UPCitemDB fallback),
+  cached for 30 days. Items without a barcode can be added by hand, or several at once as a typed list.
 - **Item pages.** Each item's dates, where it is kept, what you paid and where, and a photo you take yourself.
 - **Dates you can trust.** The printed date comes first. With none, a name that clearly matches a
   [USDA FoodKeeper](https://catalog.data.gov/dataset/fsis-foodkeeper-data) product gets an "about" date, marked as an
   estimate; "Opened it" and "Moved to the freezer" adjust it. FoodKeeper's data ships with pantryPal.
-- **Expiry tracking.** Four levels (upcoming, warning, critical, expired), an Expiring Soon view and a waste watch.
+- **Expiry tracking.** Every item shows the days it has left, marked as it gets close (a week, then three days) and
+  once it has passed, with Expiring soon and Expired views.
 - **Keep it longer.** Storage tips for what is about to go off, a Make food last page, and a weekly check-in
   ("used it, or tossed it?") with the week's totals: used in time, used in cooking, lost to waste.
-- **One shopping list for the household,** grouped by store and aisle, with prices by store. It keeps working
-  when the connection drops and catches up when it is back; checked items move into the inventory.
+- **One shopping list for the household,** grouped by store and aisle; pantryPal picks an aisle for each item
+  and remembers the one you choose. It keeps working when the connection drops and catches up when it is back;
+  checked items move into the pantry.
 - **Recipes.** Add your own by hand, from a recipe page's link (read from the page itself, no AI), or from your own
   [Mealie](https://mealie.io) or [Tandoor](https://tandoor.dev) server. Each recipe shows what you have and adds
   what is missing to the shopping list; scale it to the servings you need.

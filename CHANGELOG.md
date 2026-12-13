@@ -56,10 +56,9 @@ columns on the first start after the upgrade; nothing to run by hand. Back up fi
   week's totals. Settings, Notifications shows the weekly card again.
 - **Shopping list:**
   - grouped by store and aisle;
-  - each item lands in an aisle by itself, and the aisle you choose for a name is remembered;
-  - prices by store;
+  - pantryPal picks an aisle for each item, and remembers the aisle you choose for that name;
   - adds made offline are sent once you're back online, and never twice;
-  - checked items move into the location you pick.
+  - checked items move into the pantry (the API takes a `location` for somewhere else).
 - **Insights:** what is in your pantry and what to use first.
 - **Recipes:**
   - add one by hand, or from a recipe page's link. The link is read from the page itself, with no AI; addresses on
@@ -71,8 +70,8 @@ columns on the first start after the upgrade; nothing to run by hand. Back up fi
   - suggestions from your own recipes that use what is about to expire, leaving out recipes with an allergy anyone in
     the household has set;
   - leftovers, which take nothing out of the pantry a second time, and meal times;
-  - your diet in the welcome tour and in Settings, Meal planning;
-  - the plan's shopping list skips what is already on it.
+  - allergies and diet in the welcome tour and in Settings, Meal planning;
+  - adding the plan's ingredients to the shopping list skips anything already on the list.
 - **Passkeys:** sign in with Touch ID, Face ID, a phone or a security key. Off until you set `WEBAUTHN_RP_ID` (see
   `.env.example` and [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)); passkeys need https.
 - **For the phone app:** `GET /api/auth/status` says `"server_edition": "core"` and `"api_version": 1`, and
