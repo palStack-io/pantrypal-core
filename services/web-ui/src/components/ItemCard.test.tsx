@@ -47,10 +47,10 @@ describe('ItemCard, option E (2026-11-29)', () => {
     expect(text).not.toMatch(/0\s*Today/);
   });
 
-  it('a passed date: the voice line, and no Check it link until Core has the check-in page', () => {
+  it('a passed date: the voice line and the Check it link to the check-in', () => {
     const { text, container } = card({ expiry_date: dayOffset(-2) });
     expect(text).toContain('The date passed 2 days ago. Worth a check.');
-    expect(container.querySelector('a[href="/check-in"]')).toBeNull();
+    expect(container.querySelector('a[href="/check-in"]')?.textContent).toBe('Check it');
   });
 
   it('a fresh item: a quiet tag, no line; far dates in months and years', () => {

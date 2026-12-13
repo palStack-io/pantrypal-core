@@ -89,10 +89,10 @@ describe('Sidebar', () => {
     expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
   });
 
-  it('links only to pages Core serves (no Make food last until its page exists)', async () => {
+  it('links Make food last', async () => {
     nav();
     await screen.findByText('Use these first');
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).not.toContain('/make-food-last');
+    expect(hrefs).toContain('/make-food-last');
   });
 });

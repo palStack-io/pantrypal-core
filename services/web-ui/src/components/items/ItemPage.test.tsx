@@ -6,9 +6,10 @@ import { PreferencesProvider } from '../../preferences/PreferencesContext';
 const toast = { show: vi.fn(), success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() };
 vi.mock('../Toast', () => ({ useToast: () => toast }));
 vi.mock('../../api', () => ({ getDateEstimate: vi.fn(() => Promise.resolve(null)), changeItemDate: vi.fn(), getLastPrice: vi.fn(() => Promise.resolve(null)), addTypedPrice: vi.fn(), addShoppingItem: vi.fn(() => Promise.resolve({})),
-  deleteItem: vi.fn(() => Promise.resolve({})) }));
+  uploadItemPhoto: vi.fn(), reportItemPicture: vi.fn(), removeItemPhoto: vi.fn(), showItemPictureAgain: vi.fn(),
+  answerCheckin: vi.fn(() => Promise.resolve({})), getItemTips: vi.fn(() => Promise.resolve({ item_id: 7, product: null, storage: null, tips: [], freeze: null, source: null })) }));
 
-import { changeItemDate, addShoppingItem, deleteItem } from '../../api';
+import { changeItemDate, addShoppingItem, answerCheckin } from '../../api';
 import ItemPage from './ItemPage';
 import { EditItemModal } from '../EditItemModal';
 import type { Item } from '../../types';
@@ -39,14 +40,14 @@ describe('the item page (option B, 2026-12-08)', () => {
     const p = page();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Used one' })); });
     expect(p.onSave).toHaveBeenCalledWith(7, { quantity: 3 });
-    expect(deleteItem).not.toHaveBeenCalled();
+    expect(answerCheckin).not.toHaveBeenCalled();
     expect(p.onClose).not.toHaveBeenCalled();
   });
 
-  it('"Used it" on the last one: the item leaves and the page closes (the check-in answer comes with that page)', async () => {
+  it('"Used it" on the last one is the check-in answer: the item leaves and the page closes', async () => {
     const p = page({ ...YOGURT, quantity: 1 });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Used it' })); });
-    expect(deleteItem).toHaveBeenCalledWith(7);
+    expect(answerCheckin).toHaveBeenCalledWith(7, 'used');
     expect(p.onChanged).toHaveBeenCalled();
     expect(p.onClose).toHaveBeenCalled();
   });

@@ -548,3 +548,111 @@ export const getPictureKey = async (name: string, foodkeeperId: number | null, s
   const response = await api.get<{ picture_key: string | null }>('/api/items/picture-key', { params, signal });
   return response.data.picture_key ?? null;
 };
+
+
+// ── Keep it longer tips and the check-in (catch-up Task 6). Ported from pantrypal_premium 6d1214c: src/api/{tips,checkin}.ts. ──
+
+/** Keep it longer (2026-12-08): storage tips. Each rests on a page we read; the client gets the source's name and link. */
+export type TipPlace = 'fridge' | 'freezer' | 'counter' | 'pantry';
+export type TipKind = 'general' | 'produce' | 'dairy' | 'eggs' | 'bakery' | 'leftovers' | 'pantry' | 'dates';
+
+export interface Tip {
+  id: string;
+  place: TipPlace;
+  kind: TipKind;
+  title: { en: string; es: string };
+  body: { en: string; es: string };
+  source: { name: string; url: string };
+}
+
+/** FoodKeeper's time where it is kept: [low, high] days, 'no' (not recommended), 'package', or null (no figure). */
+export type Span = [number, number] | 'no' | 'package' | null;
+
+export interface ItemTips {
+  item_id: number;
+  product: { id: number; name: string; sub?: string | null; name_es?: string | null; sub_es?: string | null } | null;
+  storage: { pantry: Span; fridge: Span; freezer: Span } | null;
+  tips: Tip[];
+  /** What Moved to the freezer would do: {days} = the date a tap sets; {no} = not recommended; null = no line. */
+  freeze: { days: number } | { no: true } | null;
+  source: string | null;
+}
+
+/** The one line for an Expiring soon card. */
+export type QuickTip = { kind: 'freeze'; days: number } | { kind: 'no_freeze' } | { kind: 'tip'; tip: Tip };
+
+export interface MyTip {
+  item_id: number;
+  name: string;
+  expiry_date: string;
+  quick: QuickTip;
+}
+
+export const getAllTips = async (): Promise<Tip[]> =>
+  (await createApiInstance().get<{ tips: Tip[] }>('/api/tips')).data.tips;
+
+export const getItemTips = async (itemId: number | string): Promise<ItemTips> =>
+  (await createApiInstance().get<ItemTips>(`/api/tips/items/${itemId}`)).data;
+
+export const getQuickTips = async (ids: Array<number | string>): Promise<Record<string, QuickTip>> =>
+  ids.length ? (await createApiInstance().get<{ items: Record<string, QuickTip> }>('/api/tips/quick', { params: { ids: ids.join(',') } })).data.items : {};
+
+export const getMyTips = async (limit = 3): Promise<MyTip[]> =>
+  (await createApiInstance().get<{ items: MyTip[] }>('/api/tips/mine', { params: { limit } })).data.items;
+
+
+/** One item waiting for a check-in (research wave 1, roadmap 5b): past its date, not kept or skipped this week. */
+export interface CheckinItem {
+  id: number;
+  name: string;
+  brand?: string | null;
+  quantity?: number | null;
+  unit?: string | null;
+  location?: string | null;
+  category?: string | null;
+  image_url?: string | null;
+  /** The shipped pantry picture for this item, when there is one (same as the inventory card). */
+  picture_key?: string | null;
+  expiry_date: string | null;
+  days_past: number | null;
+  /** Research wave 4 (5f): a use-by item is never "still good" (the server refuses it too). */
+  date_kind?: 'best_before' | 'use_by' | null;
+}
+
+/**
+ * The pantry's "used in time" week (research wave 2, roadmap 5e). Counts only, no prices yet. `used` is the headline
+ * (check-in "used"/"some of each" plus what cooking from the plan took out); `lost` is shown second and smaller;
+ * `base` is everything the week is made of. `enabled` is the person's own switch.
+ */
+export interface CheckinWeek {
+  week_start: string;
+  used: number;
+  used_checkin: number;
+  cooked: number;
+  lost: number;
+  base: number;
+  enabled: boolean;
+  /** Always empty on Core: the week is household totals only. */
+  people?: Array<{ name: string; used: number }>;
+}
+
+export const getCheckinWeek = async (): Promise<CheckinWeek> => {
+  const api = createApiInstance();
+  return (await api.get<CheckinWeek>('/api/checkin/week')).data;
+};
+
+export type CheckinOutcome = 'used' | 'tossed' | 'some' | 'kept' | 'skipped';
+
+export const getCheckin = async (): Promise<{ count: number; items: CheckinItem[] }> => {
+  const api = createApiInstance();
+  const response = await api.get<{ count: number; items: CheckinItem[] }>('/api/checkin');
+  return response.data;
+};
+
+/** Record one answer. Used, tossed and "some of each" take the item out of the pantry; "kept" may move its date. */
+export const answerCheckin = async (itemId: number, outcome: CheckinOutcome, newExpiry?: string): Promise<unknown> => {
+  const api = createApiInstance();
+  const response = await api.post(`/api/checkin/${itemId}`, { outcome, ...(newExpiry ? { new_expiry: newExpiry } : {}) });
+  if (outcome !== 'skipped') emitInventoryChanged();
+  return response.data;
+};

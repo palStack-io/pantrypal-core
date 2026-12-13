@@ -11,6 +11,9 @@ import EditItemModal from '../components/EditItemModal';
 import ItemPage, { type EditFocus } from '../components/items/ItemPage';
 import AddItemModal from '../components/AddItemModal';
 import TypedListModal from '../components/TypedListModal';
+import CheckinPrompt from '../components/CheckinPrompt';
+import WeeklySummary from '../components/WeeklySummary';
+import { useQuickTips } from '../components/tips/useQuickTips';
 import { claimNudge } from '../motion/nudge';
 import QRLabelModal from '../components/QRLabelModal';
 import { useToast } from '../components/Toast';
@@ -166,6 +169,8 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   };
 
   const mergedFilters = effective;
+  // Keep it longer: on Expiring soon each card gets the quickest way to save it.
+  const quickTips = useQuickTips(items, mergedFilters.filter === 'expiring');
   // Keep it longer (2026-12-08): on Expiring soon each card gets the quickest way to save it.
   const pageTitle = mergedFilters.filter === 'expiring' ? "Expiring soon"
     : mergedFilters.filter === 'expired' ? "Expired"
@@ -271,6 +276,9 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
 
       {error && <Alert type="error" message={error} />}
 
+      <WeeklySummary />
+      <CheckinPrompt />
+
       <FilterPanel
         filters={filters}
         onFilterChange={handleFilterChange}
@@ -322,7 +330,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
                   {groupItems.map((item, i) => (
                     <ItemCard key={item._key ?? item.id} item={item} hidePlace={groupBy === 'location'} nudge={item.id === nudgeId} isSelected={selectedItems.has(item.id)} onSelect={handleSelect}
                       style={stagger(i)}
-                      onOpen={() => crossfade(() => setOpenItem(item))} onEdit={() => crossfade(() => setEditing({ item }))} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} onChanged={refresh} />
+                      onOpen={() => crossfade(() => setOpenItem(item))} onEdit={() => crossfade(() => setEditing({ item }))} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} tip={quickTips[String(item.id)]} onChanged={refresh} />
                   ))}
                 </div>
               ) : (
