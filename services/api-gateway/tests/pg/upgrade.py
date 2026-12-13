@@ -14,9 +14,9 @@ def old_install(server_url: str, release: str = "5b2c26f"):
     """Yield an engine on a new database holding the schema and rows of a `release` install; drop it after."""
     name = f"pp_upgrade_{uuid.uuid4().hex[:12]}"
     admin = create_engine(server_url, isolation_level="AUTOCOMMIT")
+    engine = create_engine(make_url(server_url).set(database=name), pool_pre_ping=True)
     with admin.connect() as conn:
         conn.execute(text(f'CREATE DATABASE "{name}"'))
-    engine = create_engine(make_url(server_url).set(database=name), pool_pre_ping=True)
     try:
         for part in (f"schema_{release}.sql", f"rows_{release}.sql"):
             raw = engine.raw_connection()          # pg_dump output sets search_path for its own session only

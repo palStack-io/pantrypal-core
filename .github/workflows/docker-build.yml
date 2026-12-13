@@ -27,7 +27,7 @@ jobs:
           POSTGRES_DB: pantrypal_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -46,7 +46,7 @@ jobs:
           PG_TEST_URL: "postgresql://postgres:postgres@localhost:5432/pantrypal_test"
           PG_TEST_REQUIRED: "1"
         run: |
-          pip install -r requirements.txt pytest
+          pip install -r requirements.txt pytest==8.4.2
           pytest tests/ -q -p no:asyncio
 
   inventory-tests:
@@ -60,7 +60,7 @@ jobs:
           POSTGRES_DB: pantrypal_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
