@@ -24,7 +24,6 @@ import { DialogProvider } from './components/DialogProvider';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import TourOverlay from './components/onboarding/TourOverlay';
 import { useTour } from './components/onboarding/useTour';
-import { tourSteps } from './components/onboarding/tourSteps';
 import type { User } from './types';
 import { PreferencesProvider } from './preferences/PreferencesContext';
 import { MotionKitProvider } from './vendor/palstack-motion-kit';
@@ -53,7 +52,7 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthenticated = !checkingAuth && !showLanding;
-  const { active: tourActive, step: tourStep, next: tourNext, prev: tourPrev, goTo: tourGoTo, end: tourEnd, replay: tourReplay } = useTour(isAuthenticated);
+  const { active: tourActive, step: tourStep, total: tourTotal, next: tourNext, prev: tourPrev, goTo: tourGoTo, end: tourEnd, replay: tourReplay } = useTour(isAuthenticated);
 
   const isSpecialRoute = location.pathname === '/verify-email' || location.pathname === '/reset-password';
   const urlParams = new URLSearchParams(location.search);
@@ -159,7 +158,7 @@ function AppContent() {
       {tourActive && (
         <TourOverlay
           step={tourStep}
-          total={tourSteps.length}
+          total={tourTotal}
           onNext={tourNext}
           onPrev={tourPrev}
           onGoTo={tourGoTo}
