@@ -27,23 +27,6 @@ async def list_users(auth = Depends(require_admin)):
         logger.error("Failed to list users: %s", e)
         raise HTTPException(status_code=500, detail="Failed to list users")
 
-@router.delete("/api/users/{user_id}")
-async def delete_user(user_id: int, auth = Depends(require_admin)):
-    """Delete a user (admin only)"""
-    try:
-        # Prevent deleting yourself
-        if auth.get("user_id") == user_id:
-            raise HTTPException(status_code=400, detail="Cannot delete your own account")
-        
-        success = pg_auth.delete_user(user_id)
-        if not success:
-            raise HTTPException(status_code=404, detail="User not found")
-        return {"message": "User deleted successfully", "user_id": user_id}
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("Failed to delete user %s: %s", user_id, e)
-        raise HTTPException(status_code=500, detail="Failed to delete user")
 
 class UpdateProfileRequest(BaseModel):
     username: Optional[str] = None
