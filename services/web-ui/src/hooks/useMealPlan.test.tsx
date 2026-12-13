@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import type { MealPlanEntry, SuggestedPlan } from '../mealplanApi';
 
@@ -129,6 +129,20 @@ describe('useMealPlan', () => {
     api.getMealPlan.mockResolvedValue([entry('a', '2026-10-14'), entry('b', '2026-10-15')]);
     await act(() => h.result.current.add({ plan_date: '2026-10-15', slot: 'dinner', title: 'b' }));
     expect([...h.result.current.fresh.ids]).toEqual(['b']);
+  });
+});
+
+describe('useMealPlan: planning starts today', () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 13, 12)); }); // a Sunday
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('asks only for the days left in the week, from today', async () => {
+    api.getMealPlan.mockResolvedValue([]);
+    api.suggestMealPlans.mockResolvedValue([]);
+    const { result } = renderHook(() => useMealPlan());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => { await result.current.planWeek(); });
+    expect(api.suggestMealPlans).toHaveBeenCalledWith('2026-12-13', 1, ['dinner']);
   });
 });
 

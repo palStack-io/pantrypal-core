@@ -6,7 +6,7 @@ import {
   type MealPlanEntry, type MealSlot, type NewMealEntry, type PlanGap, type PlanKey, type SuggestedPlan,
 } from '../mealplanApi';
 import { apiErrorMessage } from '../utils/apiError';
-import { toLocalISODate } from '../utils/dateUtils';
+import { parseLocalDate, toLocalISODate } from '../utils/dateUtils';
 import {
   ghostCurrent, ghostsFromPlan, ghostToEntry, openGaps, rangeFor, removeGhost, startOfWeek, swapGhost,
   type Ghost, type PlannerView,
@@ -172,9 +172,14 @@ export function useMealPlan() {
   }, []);
 
   const planWeek = useCallback(async () => {
+    // Plan from today or the week's first day, whichever is later: a dinner that already happened is not a plan.
+    const today = toLocalISODate(new Date());
+    const from = weekStart > today ? weekStart : today;
+    const days = 7 - Math.round((parseLocalDate(from).getTime() - parseLocalDate(weekStart).getTime()) / 86_400_000);
+    if (days < 1) { toast.info("That week is over. Go to this week or a later one to plan."); return; }
     setBusy(true);
     try {
-      const list = await suggestMealPlans(weekStart, 7, ['dinner']);
+      const list = await suggestMealPlans(from, days, ['dinner']);
       ghostWeek.current = weekStart;
       setPlans(list);
       const shown = applyPlan(list, strategy);
