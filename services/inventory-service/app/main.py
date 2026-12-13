@@ -15,6 +15,7 @@ import logging
 
 from app.models import Base, ItemDB, ShoppingListDB, CategoryDB, LocationDB
 from app.db import DATABASE_URL, engine, SessionLocal, get_db, run_migrations
+from app.schemas import ItemCreate, ItemUpdate, ItemResponse, ShoppingListCreate, ShoppingListUpdate, ShoppingListResponse
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -642,79 +643,6 @@ def auto_categorize(name: str) -> str:
         if keyword in name_lower:
             return category
     return "Uncategorized"
-
-class ItemCreate(BaseModel):
-    barcode: Optional[str] = None
-    name: str
-    brand: Optional[str] = None
-    image_url: Optional[str] = None
-    category: str = "Uncategorized"
-    location: str = "Basement Pantry"
-    quantity: int = 1
-    expiry_date: Optional[date] = None
-    notes: Optional[str] = None
-    manually_added: bool = False
-
-class ItemUpdate(BaseModel):
-    name: Optional[str] = None
-    brand: Optional[str] = None
-    category: Optional[str] = None
-    location: Optional[str] = None
-    quantity: Optional[int] = None
-    expiry_date: Optional[date] = None
-    notes: Optional[str] = None
-    qr_label_generated: Optional[bool] = None
-
-class ItemResponse(BaseModel):
-    id: int
-    barcode: Optional[str]
-    name: str
-    brand: Optional[str]
-    image_url: Optional[str]
-    category: str
-    location: str
-    quantity: int
-    expiry_date: Optional[date]
-    notes: Optional[str]
-    manually_added: bool
-    qr_label_generated: bool
-    added_date: datetime
-    updated_date: datetime
-
-    class Config:
-        from_attributes = True
-
-class ShoppingListCreate(BaseModel):
-    name: str
-    brand: Optional[str] = None
-    category: str = "Uncategorized"
-    quantity: int = 1
-    notes: Optional[str] = None
-    inventory_item_id: Optional[int] = None
-
-class ShoppingListUpdate(BaseModel):
-    name: Optional[str] = None
-    brand: Optional[str] = None
-    category: Optional[str] = None
-    quantity: Optional[int] = None
-    notes: Optional[str] = None
-    checked: Optional[bool] = None
-
-class ShoppingListResponse(BaseModel):
-    id: int
-    name: str
-    brand: Optional[str]
-    category: str
-    quantity: int
-    notes: Optional[str]
-    checked: bool
-    inventory_item_id: Optional[int]
-    added_date: datetime
-    updated_date: datetime
-    checked_date: Optional[datetime]
-
-    class Config:
-        from_attributes = True
 
 
 @app.get("/health")
