@@ -13,7 +13,7 @@ from app import item_dates as D
 from app.categorize import auto_categorize
 from app.db import get_db
 from app.expiry import apply_expiry_filter, apply_item_order
-from app.models import ItemDB
+from app.models import ItemDB, PictureReportDB
 from app.schemas import BulkItemCreate, ItemCreate, ItemResponse, ItemUpdate
 
 router = APIRouter()
@@ -142,6 +142,61 @@ async def date_estimate(name: str, category: Optional[str] = None, location: Opt
         return {"estimate": None}
     d = FK.estimated_date(est, date.today())
     return {"estimate": {**est, "expiry_date": d.isoformat() if d else None, "source": "USDA FoodKeeper"}}
+
+
+@router.get("/items/picture-key")
+async def picture_key_for(name: str, foodkeeper_id: Optional[int] = None):
+    """The shipped pantry picture a new item with this name would get (the add form's preview), or null."""
+    from app.pictures import picture_key
+    return {"picture_key": picture_key(name.strip()[:200], foodkeeper_id) if name.strip() else None}
+
+
+def _item_or_404(item_id: int, db: Session) -> ItemDB:
+    item = db.query(ItemDB).filter(ItemDB.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return item
+
+
+class PictureReport(BaseModel):
+    reason: Literal["not_this_item", "looks_off"]
+
+
+@router.post("/items/{item_id}/picture-report")
+async def report_picture(item_id: int, body: PictureReport, db: Session = Depends(get_db)):
+    """'Wrong picture': this item shows its category icon from now on, and the report is kept so the catalogue can be
+    fixed. The shipped picture is never withheld for every item automatically."""
+    item = _item_or_404(item_id, db)
+    db.add(PictureReportDB(item_id=item.id, name=item.name, picture_key=item.picture_key, reason=body.reason))
+    item.picture_hidden = True
+    db.commit()
+    db.refresh(item)
+    return ItemResponse.model_validate(item).model_dump(mode="json")
+
+
+@router.delete("/items/{item_id}/picture-report")
+async def unhide_picture(item_id: int, db: Session = Depends(get_db)):
+    """Show the shipped picture again on this item. The report stays: it still tells us something."""
+    item = _item_or_404(item_id, db)
+    item.picture_hidden = False
+    db.commit()
+    db.refresh(item)
+    return ItemResponse.model_validate(item).model_dump(mode="json")
+
+
+class ItemPhoto(BaseModel):
+    # Only the gateway's own item-photo path, never an arbitrary URL (no tracking pixels, no other hosts).
+    image_url: Optional[str] = Field(default=None, pattern=r"^/api/images/item/\d+(\?v=\d+)?$")
+
+
+@router.put("/items/{item_id}/photo")
+async def set_item_photo(item_id: int, body: ItemPhoto, db: Session = Depends(get_db)):
+    """The household's own photo of this item (the gateway stores the file, then calls this). None removes it."""
+    item = _item_or_404(item_id, db)
+    item.image_url = body.image_url
+    db.commit()
+    db.refresh(item)
+    return ItemResponse.model_validate(item).model_dump(mode="json")
 
 
 def _state_change(item_id: int, db: Session, change) -> dict:

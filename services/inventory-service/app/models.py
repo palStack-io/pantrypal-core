@@ -33,6 +33,16 @@ class ItemDB(Base):
     opened_on = Column(Date, nullable=True)
     frozen_on = Column(Date, nullable=True)
     prev_state = Column(String, nullable=True)
+    picture_hidden = Column(Boolean, default=False, nullable=True)   # "Wrong picture" on this item
+
+    @property
+    def picture_key(self):
+        """The shipped pantry picture this item shows (app/pictures.py), or None: the client then draws the category
+        icon. None too when someone said it was the wrong picture."""
+        if self.picture_hidden:
+            return None
+        from app.pictures import picture_key
+        return picture_key(self.name, self.foodkeeper_id)
 
     @property
     def undo_action(self):
@@ -105,3 +115,15 @@ class CatalogDB(Base):
     category = Column(String, nullable=True)
     foodkeeper_id = Column(Integer, nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PictureReportDB(Base):
+    """'Wrong picture' on an item: what the item was called and which shipped picture it showed, so the catalogue can be
+    fixed (an alias, a re-render, withholding). No person. Never acted on automatically."""
+    __tablename__ = "picture_reports"
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, nullable=True)
+    name = Column(String, nullable=False)
+    picture_key = Column(String, nullable=True, index=True)
+    reason = Column(String, nullable=False)          # not_this_item | looks_off
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)

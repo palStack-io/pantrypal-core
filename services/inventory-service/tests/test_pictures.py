@@ -1,0 +1,125 @@
+"""Pantry pictures: an item gets the right picture, or none. A wrong picture is worse than none."""
+import pytest
+
+from app import pictures as P
+
+
+@pytest.mark.parametrize("name,key", [
+    # the traps a naive "contains" falls into
+    ("Chicken salad", "chicken_salad"),
+    ("Peanut Butter", "peanut_butter"),
+    ("Butternut squash", "squash"),
+    ("Cream cheese", "cream_cheese"),
+    ("Coconut milk", "coconut_milk"),
+    ("Eggplant", "eggplant"),
+    ("Eggs", "eggs"),
+    ("Ice cream", "ice_cream"),
+    # caught on the demo's 96 items (2026-11-29): FoodKeeper keywords and state words led these astray
+    ("Lemons", "citrus_fruit"),
+    ("Spinach", "greens"),
+    ("Apple Cider Vinegar", "vinegar"),
+    ("Jasmine Rice", "rice"),
+    ("Rice (Bulk)", "rice"),
+    ("Chicken Tenders", "chicken_nuggets_patties"),
+    ("Corn", "corn_on_the_cob"),
+    ("Salsa", "salsa"),
+    ("Smoked Salmon", "fatty_fish"),
+    # 2026-11-29: "smoked paprika has wrong image" (it fell back to the mixed-spices picture)
+    ("Smoked Paprika", "smoked_paprika"),
+    ("Paprika", "paprika"),
+    ("Red Pepper Flakes", "red_pepper_flakes"),
+    ("Chili Flakes", "red_pepper_flakes"),
+    ("Turmeric", "turmeric"),
+    ("Italian Seasoning", "italian_seasoning"),
+    # plurals and case
+    ("Avocado", "avocados"),
+    ("BANANAS", "bananas"),
+    ("Chicken Thighs", "chicken_parts"),
+    # the head noun wins a tie
+    ("Chocolate milk", "milk"),
+    # Spanish names and accents
+    ("Leche", "milk"),
+    ("Huevos", "eggs"),
+])
+def test_names_find_their_picture(name, key):
+    assert P.picture_key(name) == key, (name, P.picture_key(name))
+
+
+@pytest.mark.parametrize("name", ["", "Thing", "Misc", "Fresh", "Box 3"])
+def test_no_match_is_none(name):
+    assert P.picture_key(name) is None
+
+
+def test_a_foodkeeper_id_wins_over_the_name():
+    eggs = next(i for i in P.catalog()["items"] if i["key"] == "eggs")
+    assert P.picture_key("Something else entirely", eggs["foodkeeper_ids"][0]) == "eggs"
+
+
+def test_every_key_is_unique_and_slug_shaped():
+    keys = [i["key"] for i in P.catalog()["items"]]
+    assert len(keys) == len(set(keys))
+    assert all(k and k == k.lower() and " " not in k for k in keys)
+
+
+def test_a_withheld_picture_gives_none():
+    # quail did not pass review (2026-11-29): its card draws the category icon rather than a wrong picture
+    assert P.picture_key("Quail") is None
+
+
+def test_every_shipped_key_has_both_pictures():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v1"
+    if not root.exists():
+        return
+    withheld = set(P.catalog().get("withheld", []))
+    for item in P.catalog()["items"]:
+        if item["key"] in withheld:
+            continue
+        for style in ("cream", "tint"):
+            assert (root / style / f"{item['key']}.webp").exists(), (style, item["key"])
+
+
+# ── "Wrong picture" and the household's own photo, through Core's test client ────────────────────────────────────
+# Ported from pantrypal_premium 6d1214c tests/test_pictures.py, without the pantry cases (Core has one household).
+from pydantic import ValidationError  # noqa: E402
+
+from app.models import PictureReportDB  # noqa: E402
+from app.routes import items as R  # noqa: E402
+
+
+def _add(client, name="Eggs"):
+    return client.post("/items", json={"name": name, "category": "Dairy", "location": "Fridge", "quantity": 1}).json()["id"]
+
+
+def test_items_carry_their_picture_key(client):
+    _add(client, "Peanut Butter")
+    assert client.get("/items").json()[0]["picture_key"] == "peanut_butter"
+
+
+def test_wrong_picture_hides_it_for_this_item_and_keeps_a_report(client, session_factory):
+    iid = _add(client)
+    out = client.post(f"/items/{iid}/picture-report", json={"reason": "not_this_item"}).json()
+    assert out["picture_key"] is None and out["picture_hidden"] is True
+    rep = session_factory().query(PictureReportDB).one()
+    assert (rep.name, rep.picture_key, rep.reason) == ("Eggs", "eggs", "not_this_item")
+    assert client.delete(f"/items/{iid}/picture-report").json()["picture_key"] == "eggs"
+    assert client.post("/items/999999/picture-report", json={"reason": "looks_off"}).status_code == 404
+
+
+def test_the_photo_route_only_takes_our_own_photo_path(client):
+    iid = _add(client)
+    out = client.put(f"/items/{iid}/photo", json={"image_url": f"/api/images/item/{iid}?v=123"}).json()
+    assert out["image_url"] == f"/api/images/item/{iid}?v=123"
+    for bad in ("https://evil.example/x.png", "/api/images/view/x/u/r.webp", "javascript:alert(1)",
+                f"/api/images/item/{iid}\n<script>"):
+        with pytest.raises(ValidationError):
+            R.ItemPhoto(image_url=bad)
+    assert client.put(f"/items/{iid}/photo", json={"image_url": None}).json()["image_url"] is None
+
+
+def test_the_add_form_preview_gets_the_picture_a_saved_item_would(client):
+    assert client.get("/items/picture-key", params={"name": "Peanut Butter"}).json() == {"picture_key": "peanut_butter"}
+    assert client.get("/items/picture-key", params={"name": "  "}).json() == {"picture_key": None}
+    for name, fk in (("Greek yogurt", 33), ("Store bread", None)):
+        params = {"name": name, **({"foodkeeper_id": fk} if fk else {})}
+        assert client.get("/items/picture-key", params=params).json()["picture_key"] == P.picture_key(name, fk)

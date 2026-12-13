@@ -113,7 +113,7 @@ export function Sidebar({ isOpen, currentPath, onNavigate, onFilterChange, curre
       style={{ background: colors.card }}
       aria-label="Main"
     >
-      {/* Side nav redesign 2026-12-03 (Harun's pick, option B "attention card"): the logo with the household under it,
+      {/* Side nav redesign 2026-12-03 (the pick, option B "attention card"): the logo with the household under it,
           a card for what to use first, plain links, Locations and Categories folded under Browse, and a calmer footer. */}
       <div style={{ padding: '20px 16px 12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
         <img src="/pantryPal.png" alt="" style={{ width: '28px', height: '28px', flexShrink: 0 }} />

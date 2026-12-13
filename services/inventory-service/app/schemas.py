@@ -64,9 +64,10 @@ class ItemResponse(BaseModel):
     opened_on: Optional[date] = None
     frozen_on: Optional[date] = None
     undo_action: Optional[str] = None
-    # The item picture's key (hosted's catalogue pictures). Always null until item pictures arrive; the web card
-    # draws the category icon for null.
+    # The shipped pantry picture's key (ItemDB.picture_key, app/pictures.py), or null: the web card then draws the
+    # category icon.
     picture_key: Optional[str] = None
+    picture_hidden: Optional[bool] = None
 
     class Config:
         from_attributes = True

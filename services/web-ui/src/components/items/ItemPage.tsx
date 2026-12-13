@@ -11,7 +11,7 @@ import { addShoppingItem } from '../../api';
 import type { Item } from '../../types';
 import { useToast } from '../Toast';
 import Select from '../Select';
-import ItemStage from './ItemStage';
+import ItemPicture from './ItemPicture';
 import LastPrice from './LastPrice';
 import { KitHead, QtyStepper, kitVars } from './ItemFormKit';
 import { useDateAction } from './useDateAction';
@@ -34,7 +34,7 @@ interface ItemPageProps {
 }
 
 /**
- * The item's page (option B, Harun 2026-12-08: "ok go with B"; mock-ups in pantrypal_premium
+ * The item's page (option B, 2026-12-08: "ok go with B"; mock-ups in pantrypal_premium
  * docs/superpowers/specs/assets/2026-12-08-item-page/). Clicking a card used to open a long form; most clicks are to
  * say what happened to the food, so the page leads with that.
  *
@@ -112,7 +112,7 @@ export default function ItemPage({ item, onClose, onEditAll, onSave, onChanged, 
     >
       <div className="ik-dialog ip-dialog" data-testid="item-page" style={kitVars(colors, isDark)}>
         <div className="ip-pic">
-          <ItemStage item={shown} height={narrow ? '200px' : 'auto'} overlay={daysTag} />
+          <ItemPicture item={shown} onChanged={(it) => { setShown(it); onChanged(); }} height={narrow ? '200px' : 'auto'} overlay={daysTag} />
         </div>
 
         <div className="ip-words">

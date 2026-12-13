@@ -356,7 +356,7 @@ input[type="checkbox"] { accent-color: #c2690a; }
    phone), then the ingredient card beside the method from 1000px, above it below that. On a phone Start cooking moves
    to a bar that stays at the bottom of the screen. */
 .pp-rd { box-sizing: border-box; max-width: 1160px; margin: 0 auto; padding: 20px 24px 64px; display: flex; flex-direction: column; gap: 28px; }
-/* Recipe header, open page (2026-12-08, Harun's pick B wide / B2 phone): no card; words left, picture right with its
+/* Recipe header, open page (2026-12-08, the pick B wide / B2 phone): no card; words left, picture right with its
    left edge fading into the page. The fades are masks, so they meet the page ground in light and dark alike. */
 .pp-rd-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 48px; }
 .pp-rd-hero.has-pic { grid-template-columns: minmax(0, 1fr) minmax(0, min(45%, 520px)); }

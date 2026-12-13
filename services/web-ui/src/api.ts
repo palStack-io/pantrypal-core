@@ -502,3 +502,49 @@ export async function confirmReceiptScan(
   emitInventoryChanged();
   return resp.data;
 }
+
+
+// ── Item pictures and the household's own photo (catch-up Task 5). Ported from pantrypal_premium 6d1214c:
+//    src/api/items.ts. ──────────────────────────────────────────────────────────────────────────────────────────
+
+export type PictureReason = 'not_this_item' | 'looks_off';
+
+/** Add or replace the household's photo of an item. */
+export const uploadItemPhoto = async (itemId: string | number, file: Blob): Promise<Item> => {
+  const api = createApiInstance();
+  const form = new FormData();
+  form.append('file', file);
+  const response = await api.post<Item>(`/api/images/item/${itemId}`, form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  emitInventoryChanged();
+  return response.data;
+};
+
+export const removeItemPhoto = async (itemId: string | number): Promise<Item> => {
+  const api = createApiInstance();
+  const response = await api.delete<Item>(`/api/images/item/${itemId}`);
+  emitInventoryChanged();
+  return response.data;
+};
+
+/** 'Wrong picture': this item shows its category icon from now on. */
+export const reportItemPicture = async (itemId: string | number, reason: PictureReason): Promise<Item> => {
+  const api = createApiInstance();
+  const response = await api.post<Item>(`/api/items/${itemId}/picture-report`, { reason });
+  emitInventoryChanged();
+  return response.data;
+};
+
+export const showItemPictureAgain = async (itemId: string | number): Promise<Item> => {
+  const api = createApiInstance();
+  const response = await api.delete<Item>(`/api/items/${itemId}/picture-report`);
+  emitInventoryChanged();
+  return response.data;
+};
+
+/** The shipped pantry picture an item with this name would get (the add form's preview), or null. */
+export const getPictureKey = async (name: string, foodkeeperId: number | null, signal?: AbortSignal): Promise<string | null> => {
+  const api = createApiInstance();
+  const params = foodkeeperId != null ? { name, foodkeeper_id: foodkeeperId } : { name };
+  const response = await api.get<{ picture_key: string | null }>('/api/items/picture-key', { params, signal });
+  return response.data.picture_key ?? null;
+};

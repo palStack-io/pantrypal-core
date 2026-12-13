@@ -81,7 +81,7 @@ export function FilterPanel({ filters, onFilterChange, locations, categories, ex
   const hasActiveFilters = !!(filters.search || filters.location || filters.category || (filters.expiryStatus && filters.expiryStatus !== 'all'));
   const inputStyle = { width: '100%', padding: `0 ${spacing.md} 0 36px`, border: `1px solid ${colors.border}`, borderRadius: borderRadius.md, fontSize: '14px', backgroundColor: colors.card, color: colors.textPrimary, boxSizing: 'border-box' as const, height: '44px', lineHeight: '1.4', fontFamily: 'inherit' };
 
-  // ONE row on a wide screen (Harun 2026-12-08, "a single line so we dont use more space"): search, the three filters,
+  // ONE row on a wide screen (2026-12-08, "a single line so we dont use more space"): search, the three filters,
   // Clear all, then the page's view controls (Group by, card/list). The filters shrink before anything wraps, so a
   // narrow window wraps the row instead of clipping it. No card and no heading (polish 2026-11-30): the controls name
   // themselves and keep their accessible labels. On a phone the three filters fold behind one button and the view

@@ -5,7 +5,7 @@ import { validateItem } from '../utils/validators';
 import { getEmojiForCategory } from '../defaults';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from './Toast';
-import { getItems, getItemStats } from '../api';
+import { getItems, getItemStats, getPictureKey } from '../api';
 import { apiErrorMessage } from '../utils/apiError';
 import type { Item, CategoryOption, DateKind } from '../types';
 import Select from './Select';
@@ -69,14 +69,23 @@ export function AddItemModal({ onClose, onAdd, locations, categories, categoryOb
   const [estimateId, setEstimateId] = useState<number | null>(null);
   const [dateKind, setDateKind] = useState<DateKind | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Places come most used first. (The preview's picture follows the name once item pictures arrive, catch-up Task 5.)
-  const pictureKey: string | null = null;
+  // The preview's picture follows the name, and places come most used first.
+  const [pictureKey, setPictureKey] = useState<string | null>(null);
   const [rankedPlaces, setRankedPlaces] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     getItemStats().then(s => { if (live) setRankedPlaces([...(s.locations ?? [])].sort((a, b) => b.count - a.count).map(l => l.name)); }).catch(() => {});
     return () => { live = false; };
   }, []);
+  const pictureName = formData.name.trim();
+  // The save sends foodkeeper_id only with a date (see handleSubmit); match that so the picture does not change on save.
+  const pictureFk = formData.expiry_date ? estimateId : null;
+  useEffect(() => {
+    if (pictureName.length < 2) { setPictureKey(null); return; }
+    const ctl = new AbortController();
+    const timer = setTimeout(() => { getPictureKey(pictureName, pictureFk, ctl.signal).then(setPictureKey).catch(() => {}); }, 300);
+    return () => { clearTimeout(timer); ctl.abort(); };
+  }, [pictureName, pictureFk]);
   const nameRef = useRef<HTMLInputElement>(null);
 
   const catOptions = categoryObjects ?? categories.map(c => ({ name: c, emoji: '📦' }));
