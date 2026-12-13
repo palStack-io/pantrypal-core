@@ -1,3 +1,4 @@
+import * as format from '../../utils/format';
 import { useEffect, useMemo, useState } from 'react';
 import { ChefHat } from 'lucide-react';
 import { getColors } from '../../colors';
@@ -98,8 +99,12 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
       {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} servings={servings} onClose={() => setCooking(false)}
         onDone={(note, taken) => {
           setCooking(false);
-          if (note) toast?.warning(`Marked as cooked. ${note}`);
-          else showSuccess(taken?.length ? `Marked as cooked. Taken out of the pantry: ${taken.join(', ')}.` : "Marked as cooked.");
+          const names = taken ?? [];
+          const tookOut = names.length
+            ? `Taken out of the pantry: ${names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : format.list(names)}.`
+            : '';
+          if (note) toast?.warning(['Marked as cooked.', tookOut, note].filter(Boolean).join(' '));
+          else showSuccess(['Marked as cooked.', tookOut].filter(Boolean).join(' '));
           onChanged?.();
         }} />}
     </div>

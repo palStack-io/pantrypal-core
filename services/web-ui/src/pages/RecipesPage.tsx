@@ -219,10 +219,14 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
   }, [recipeId, detailTry]);
 
   // After cooking: the same recipe, fetched again, so "Have" and the ring follow what is left in the pantry.
+  const routeRef = useRef(recipeId);
+  routeRef.current = recipeId;
   const refreshDetail = () => {
-    if (!recipeId) return;
-    getRecipe(recipeId).then(full => { if (String(full.id) === recipeId) setSelectedRecipe(full); }).catch(() => { /* the page keeps what it shows */ });
-    loadRecipes();
+    const asked = recipeId;
+    if (!asked) return;
+    // Only if the person is still on this recipe when the answer lands.
+    getRecipe(asked).then(full => { if (routeRef.current === asked) setSelectedRecipe(full); }).catch(() => { /* the page keeps what it shows */ });
+    loadRecipes(); loadFilterCounts();
   };
 
   const handleAddMissingToShoppingList = async (recipe: Recipe, e: React.MouseEvent) => {
