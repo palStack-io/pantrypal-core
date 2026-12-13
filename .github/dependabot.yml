@@ -65,6 +65,10 @@ updates:
         versions: [">=20"]
       - dependency-name: react-dom
         versions: [">=20"]
+      - dependency-name: "@types/react"
+        versions: [">=20"]
+      - dependency-name: "@types/react-dom"
+        versions: [">=20"]
       - dependency-name: lucide-react
         versions: [">=2"]
       - dependency-name: "@vitejs/plugin-react"
