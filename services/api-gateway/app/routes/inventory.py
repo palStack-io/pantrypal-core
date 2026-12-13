@@ -13,7 +13,7 @@ from typing import List, Literal, Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ..auth import require_write_scope
 from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS
@@ -42,6 +42,11 @@ class ConfirmItem(BaseModel):
     date_kind: Optional[Literal["best_before", "use_by"]] = None
     foodkeeper_id: Optional[int] = None
     barcode: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("expiry_date", mode="before")
+    @classmethod
+    def _blank_date_is_none(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
 
 
 class ConfirmRequest(BaseModel):

@@ -169,3 +169,17 @@ def test_topping_up_keeps_the_sooner_date(fake):
         {"name": "Milk", "action": "merge", "merge_target_id": 5, "quantity": 1, "expiry_date": "2026-12-20", "date_kind": "use_by"}]}, headers=H)
     put = [c for c in calls if c[0] == "PUT"][-1][2]
     assert put["expiry_date"] == "2026-12-20" and put["date_kind"] == "use_by" and put["date_source"] == "typed"
+
+
+def test_an_empty_date_means_no_date_on_add_and_edit(fake):
+    """The forms send expiry_date "" for an undated item; that used to reach the inventory service and answer 500."""
+    calls, answers, client = fake
+    answers[("POST", "/items")] = Resp(200, {"id": 3})
+    assert client.post("/api/items/manual", json={"name": "No date", "expiry_date": "", "date_source": "estimate",
+                                                  "foodkeeper_id": 4}, headers=H).status_code == 200
+    sent = [c for c in calls if c[0] == "POST" and c[1].endswith("/items")][-1][2]
+    assert sent["expiry_date"] is None and sent["date_source"] is None and sent["foodkeeper_id"] is None
+    answers[("PUT", "/items/3")] = Resp(200, {"id": 3})
+    client.put("/api/items/3", json={"expiry_date": "", "date_source": "typed"}, headers=H)
+    put = [c for c in calls if c[0] == "PUT"][-1][2]
+    assert put["expiry_date"] is None

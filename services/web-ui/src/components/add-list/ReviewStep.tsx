@@ -2,7 +2,6 @@ import { spacing, borderRadius } from '../../colors';
 import type { ColorScheme } from '../../colors';
 import type { ReviewItem } from './types';
 import Select from '../Select';
-import Checkbox from '../Checkbox';
 
 const CATEGORIES = [
   // i18n-ignore-start: the category VALUES stored on items -- data, not copy (localised category names are a later feature)
@@ -138,8 +137,9 @@ export default function ReviewStep({
                 {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </Select>
               <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs }}>
-                <label style={{ fontSize: '12px', color: colors.textSecondary, whiteSpace: 'nowrap' }}>Qty:</label>
+                <label htmlFor={`qty-${idx}`} style={{ fontSize: '12px', color: colors.textSecondary, whiteSpace: 'nowrap' }}>Qty:</label>
                 <input
+                  id={`qty-${idx}`}
                   type="number"
                   style={{ ...inputStyle, width: '80px' }}
                   min={1}
@@ -148,8 +148,9 @@ export default function ReviewStep({
                 />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' }}>
-                <label style={{ fontSize: '12px', color: colors.textSecondary, whiteSpace: 'nowrap' }}>Package:</label>
+                <label htmlFor={`pkg-${idx}`} style={{ fontSize: '12px', color: colors.textSecondary, whiteSpace: 'nowrap' }}>Package:</label>
                 <input
+                  id={`pkg-${idx}`}
                   type="number"
                   step="0.01"
                   min="0"

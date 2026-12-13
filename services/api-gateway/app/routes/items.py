@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from fastapi import HTTPException, Depends, Response, Request
 from typing import List, Literal, Optional
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from ..auth import get_current_auth, require_write_scope
 from ..gateway_common import INVENTORY_SERVICE_URL, LOOKUP_SERVICE_URL, _INTERNAL_HEADERS
 
@@ -31,6 +31,13 @@ class AddItemRequest(BaseModel):
     date_source: Optional[Literal["printed", "estimate", "typed"]] = None
     foodkeeper_id: Optional[int] = None
 
+
+    @field_validator("expiry_date", mode="before")
+    @classmethod
+    def _blank_date_is_none(cls, v):
+        # The forms send "" for "no date"; the inventory service wants null.
+        return None if isinstance(v, str) and not v.strip() else v
+
 class ManualAddRequest(BaseModel):
     name: str
     barcode: Optional[str] = None
@@ -48,6 +55,13 @@ class ManualAddRequest(BaseModel):
     date_source: Optional[Literal["printed", "estimate", "typed"]] = None
     foodkeeper_id: Optional[int] = None
 
+
+    @field_validator("expiry_date", mode="before")
+    @classmethod
+    def _blank_date_is_none(cls, v):
+        # The forms send "" for "no date"; the inventory service wants null.
+        return None if isinstance(v, str) and not v.strip() else v
+
 class UpdateItemRequest(BaseModel):
     name: Optional[str] = None
     brand: Optional[str] = None
@@ -62,6 +76,13 @@ class UpdateItemRequest(BaseModel):
     date_kind: Optional[Literal["best_before", "use_by"]] = None
     # a hand edit is typed or printed; an "about" date can only come from the server's own estimate
     date_source: Optional[Literal["printed", "typed"]] = None
+
+
+    @field_validator("expiry_date", mode="before")
+    @classmethod
+    def _blank_date_is_none(cls, v):
+        # The forms send "" for "no date"; the inventory service wants null.
+        return None if isinstance(v, str) and not v.strip() else v
 
 class CreateLocationRequest(BaseModel):
     name: str
@@ -165,8 +186,8 @@ async def add_item_manual(request: ManualAddRequest, auth = Depends(require_writ
                 "expiry_date": request.expiry_date,
                 "notes": request.notes,
                 "date_kind": request.date_kind,
-                "date_source": request.date_source or ("typed" if request.expiry_date else None),
-                "foodkeeper_id": request.foodkeeper_id if request.date_source == "estimate" else None,
+                "date_source": (request.date_source or "typed") if request.expiry_date else None,
+                "foodkeeper_id": request.foodkeeper_id if request.date_source == "estimate" and request.expiry_date else None,
                 "manually_added": True
             }
             response = await client.post(f"{INVENTORY_SERVICE_URL}/items", json=inventory_data, timeout=5.0)
