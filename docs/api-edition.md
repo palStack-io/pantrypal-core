@@ -85,6 +85,7 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `POST` | `/api/items` |
 | `POST` | `/api/items/manual` |
 | `DELETE` | `/api/items/{item_id}` |
+| `GET` | `/api/items/stats` |
 | `GET` | `/api/items/{item_id}` |
 | `PUT` | `/api/items/{item_id}` |
 | `GET` | `/api/locations` |

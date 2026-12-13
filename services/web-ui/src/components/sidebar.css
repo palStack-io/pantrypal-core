@@ -1,0 +1,10 @@
+/* Side nav (redesign 2026-12-03, option B). The 768-1024px icon rail lives in App.css; these rules finish it for
+   the new pieces. Labels with an inline display beat App.css's plain rule, hence !important here. */
+.sidebar-rail-only { display: none; }
+@media (min-width: 768px) and (max-width: 1024px) {
+  .sidebar .sidebar-label { display: none !important; }
+  .sidebar .sidebar-rail-only { display: flex !important; }
+  .sidebar .sidebar-attn-icon { display: none !important; }
+  .sidebar .sidebar-attention { padding: 2px !important; }
+  .sidebar .sidebar-attn-count { min-width: 0 !important; }
+}

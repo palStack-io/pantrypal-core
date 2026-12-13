@@ -46,6 +46,31 @@ async def health_check():
 @router.get("/api/stats")
 async def get_stats(auth = Depends(get_current_auth)):
     """Aggregate inventory statistics for the mobile server stats screen"""
+    return await _inventory_stats()
+
+
+@router.get("/api/items/stats")
+async def get_item_stats(auth = Depends(get_current_auth)):
+    """Pantry-wide counts and facets in hosted pantryPal's ItemStats shape (the side nav and top bar read it).
+
+    Same figures as /api/stats. Declared in this router, which is included before the items router, so the
+    /api/items/{item_id} route (an int) never swallows it.
+    """
+    s = await _inventory_stats()
+    return {
+        "total": s["total_items"],
+        "expiring_soon": s["expiring_soon"],
+        "expired": s["expired"],
+        "fresh": s["fresh"],
+        "no_date": s["no_date"],
+        "total_quantity": s["total_quantity"],
+        "manually_added": s["manually_added_count"],
+        "locations": s["locations"],
+        "categories": s["categories"],
+    }
+
+
+async def _inventory_stats() -> dict:
     try:
         async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
             items_resp, locations_resp, categories_resp = await asyncio.gather(
@@ -70,7 +95,7 @@ async def get_stats(auth = Depends(get_current_auth)):
             location_counts: dict[str, int] = {}
             category_counts: dict[str, int] = {}
             for item in items:
-                total_quantity += item.get("quantity", 0)
+                total_quantity += item.get("quantity") or 0   # an old row can have no quantity
                 if item.get("manually_added"):
                     manually_added += 1
 

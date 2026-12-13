@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
+import { AlertTriangle, Barcode, Bell, Home, LayoutGrid, Lock, Eye, EyeOff, Settings, X, Mail, KeyRound } from 'lucide-react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { getColors, spacing, borderRadius, getBrandWash } from './colors';
 import { useTheme } from './context/ThemeContext';
-import Toast from './components/Toast';
-import { useToast } from './hooks/useToast';
+import { useToast } from './components/Toast';
 import { setSessionToken } from './api';
 import type { User } from './types';
 
@@ -17,14 +17,14 @@ interface DemoAccount {
 }
 
 interface FeatureProps {
-  icon: string;
+  icon: ReactNode;
   text: string;
 }
 
 function Feature({ icon, text }: FeatureProps) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md, fontSize: '18px' }}>
-      <span style={{ fontSize: '24px' }}>{icon}</span>
+      <span aria-hidden="true" style={{ display: 'flex' }}>{icon}</span>
       <span>{text}</span>
     </div>
   );
@@ -74,7 +74,7 @@ function GenericOidcButton({ config }: { config: GenericOidcConfig | null }) {
     <>
       <button
         onClick={() => { window.location.href = config.login_url; }}
-        style={{ width: '100%', padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.border}`, background: 'white', color: colors.textPrimary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', marginBottom: spacing.md }}
+        style={{ width: '100%', padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', marginBottom: spacing.md }}
       >
         Sign in with {config.provider_name}
       </button>
@@ -111,7 +111,11 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
   const [demoSessionMinutes, setDemoSessionMinutes] = useState(10);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const { toast, showSuccess, showError, hideToast } = useToast();
+  // The shared toast context (App's ToastProvider). The page used to render its own <Toast message=...>, which is the
+  // provider, not a toast: no sign-in message ever showed.
+  const toast = useToast();
+  const showSuccess = (message: string) => { toast.success(message); };
+  const showError = (message: string) => { toast.error(message); };
 
   useEffect(() => {
     const stored = localStorage.getItem('API_BASE_URL');
@@ -227,7 +231,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
   const outerStyle = { minHeight: '100vh', background: getBrandWash(isDark), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: spacing.lg };
   const cardStyle = { background: colors.card, borderRadius: borderRadius.xl, padding: spacing.xl, boxShadow: '0 10px 34px rgba(60, 38, 12, 0.10)', border: `1px solid ${colors.border}`, maxWidth: '440px', width: '100%' };
   const primaryBtnStyle = { width: '100%', padding: spacing.lg, borderRadius: borderRadius.lg, border: 'none', background: colors.primary, color: colors.onPrimary, fontSize: '18px', fontWeight: 'bold' as const, cursor: loading ? 'not-allowed' : 'pointer' as const, opacity: loading ? 0.6 : 1 };
-  const inputStyle = { width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '16px', backgroundColor: '#ffffff', color: '#000000' };
+  const inputStyle = { width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '16px', backgroundColor: colors.background, color: colors.textPrimary };
 
   if (view === 'landing') {
     return (
@@ -239,11 +243,11 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <p style={{ fontSize: '20px', opacity: 0.9, marginBottom: spacing.xl }}>Part of palStack - Self-hosted solutions for modern homes</p>
             <h2 style={{ fontSize: '32px', marginBottom: spacing.md }}>Never let food go to waste again</h2>
             <div style={{ marginBottom: spacing.xl }}>
-              <Feature icon="📷" text="Scan barcodes with your phone" />
-              <Feature icon="🔔" text="Get notified about expiring items" />
-              <Feature icon="🏠" text="Integrate with Home Assistant" />
-              <Feature icon="📊" text="Track everything in one place" />
-              <Feature icon="🔒" text="Your data stays on your server" />
+              <Feature icon={<Barcode size={22} />} text="Scan barcodes with your phone" />
+              <Feature icon={<Bell size={22} />} text="Get notified about expiring items" />
+              <Feature icon={<Home size={22} />} text="Integrate with Home Assistant" />
+              <Feature icon={<LayoutGrid size={22} />} text="Track everything in one place" />
+              <Feature icon={<Lock size={22} />} text="Your data stays on your server" />
             </div>
             <div style={{ background: 'rgba(255,255,255,0.1)', padding: spacing.lg, borderRadius: borderRadius.lg, borderLeft: '4px solid white' }}>
               <p style={{ margin: 0, marginBottom: spacing.sm, fontSize: '18px', fontWeight: 'bold' }}>palStack Mission</p>
@@ -256,7 +260,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               <a href="https://pantrypal.palstack.io" target="_blank" rel="noopener noreferrer" style={{ color: colors.primaryDark, textDecoration: 'none', fontSize: '16px', fontWeight: 600 }}>Learn more</a>
             </div>
           </div>
-          <div style={{ background: 'white', borderRadius: borderRadius.xl, padding: spacing.xl, boxShadow: '0 20px 60px rgba(0,0,0,0.3)', flex: '0 1 450px', minWidth: '320px', maxWidth: '500px' }}>
+          <div style={{ background: colors.card, borderRadius: borderRadius.xl, padding: spacing.xl, boxShadow: '0 20px 60px rgba(0,0,0,0.3)', flex: '0 1 450px', minWidth: '320px', maxWidth: '500px' }}>
             {!serverConfigured ? (
               <>
                 <div style={{ textAlign: 'center', marginBottom: spacing.xl }}><h2 style={{ margin: 0, color: colors.textPrimary, fontSize: '28px' }}>Connect to pantryPal</h2><p style={{ color: colors.textSecondary, marginTop: spacing.sm }}>Enter your pantryPal server URL</p></div>
@@ -281,13 +285,12 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                 <GenericOidcButton config={genericOidc} />
                 <div style={{ display: 'flex', gap: spacing.md }}>
                   <button onClick={() => setView('login')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: 'none', background: colors.primary, color: colors.onPrimary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign In</button>
-                  <button onClick={() => setView('signup')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.primary}`, background: 'white', color: colors.primary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign Up</button>
+                  <button onClick={() => setView('signup')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.primary}`, background: colors.card, color: colors.primary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign Up</button>
                 </div>
               </>
             )}
           </div>
         </div>
-        {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} duration={toast.duration} />}
       </div>
     );
   }
@@ -298,11 +301,11 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
         <div style={cardStyle}>
           <div style={{ marginBottom: spacing.md }}>
             <button onClick={() => setShowChangeServer(!showChangeServer)} style={{ background: 'none', border: 'none', color: colors.textSecondary, cursor: 'pointer', fontSize: '13px', padding: 0 }}>
-              {showChangeServer ? '✕ Cancel' : '⚙ Change Server'}
+              {showChangeServer ? <><X size={14} aria-hidden="true" /> Cancel</> : <><Settings size={14} aria-hidden="true" /> Change server</>}
             </button>
             {showChangeServer && (
               <div style={{ marginTop: spacing.sm, display: 'flex', gap: spacing.sm }}>
-                <input aria-label="Server URL" type="text" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="http://192.168.1.100 or https://yourserver.com" style={{ flex: 1, padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '13px', color: '#000000' }} />
+                <input aria-label="Server URL" type="text" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="http://192.168.1.100 or https://yourserver.com" style={{ flex: 1, padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '13px', color: colors.textPrimary, background: colors.background }} />
                 <button onClick={() => { handleConfigureServer(); setShowChangeServer(false); }} style={{ padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>Save</button>
               </div>
             )}
@@ -340,24 +343,23 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Password</label>
               <div style={{ position: 'relative' }}>
                 <input aria-label="Password" type={showLoginPassword ? 'text' : 'password'} value={loginPassword} onChange={(e) => { setLoginPassword(e.target.value); setLoginError(null); }} autoComplete="current-password" required style={{ ...inputStyle, paddingRight: '48px', boxSizing: 'border-box' }} />
-                <button type="button" onClick={() => setShowLoginPassword(!showLoginPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: colors.textSecondary, padding: 0 }}>{showLoginPassword ? '🙈' : '👁'}</button>
+                <button type="button" aria-label={showLoginPassword ? 'Hide password' : 'Show password'} onClick={() => setShowLoginPassword(!showLoginPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: colors.textSecondary, padding: 0 }}>{showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
               </div>
             </div>
             <button type="button" onClick={() => setView('forgot')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '14px', marginBottom: spacing.lg }}>Forgot password?</button>
             {loginError && (
               <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: borderRadius.md, padding: `${spacing.sm} ${spacing.md}`, marginBottom: spacing.md, color: '#b91c1c', fontSize: '14px', display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                <span style={{ fontSize: '16px' }}>&#x26A0;</span>
+                <AlertTriangle size={16} aria-hidden="true" />
                 {loginError}
               </div>
             )}
-            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? '⏳ Signing in...' : 'Sign In'}</button>
+            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Signing in…' : 'Sign In'}</button>
           </form>
           <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
             Don't have an account?{' '}
             <button onClick={() => setView('signup')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '16px', fontWeight: '600' }}>Sign up</button>
           </div>
         </div>
-        {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} duration={toast.duration} />}
       </div>
     );
   }
@@ -385,14 +387,13 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                 <input aria-label={label.replace(' *', '')} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} autoFocus={autoFocus} style={inputStyle} />
               </div>
             ))}
-            <button type="submit" disabled={loading} style={{ ...primaryBtnStyle, marginTop: spacing.sm }}>{loading ? '⏳ Creating account...' : 'Create Account'}</button>
+            <button type="submit" disabled={loading} style={{ ...primaryBtnStyle, marginTop: spacing.sm }}>{loading ? 'Creating account…' : 'Create Account'}</button>
           </form>
           <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
             Already have an account?{' '}
             <button onClick={() => setView('login')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '16px', fontWeight: '600' }}>Sign in</button>
           </div>
         </div>
-        {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} duration={toast.duration} />}
       </div>
     );
   }
@@ -402,12 +403,11 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
       return (
         <div style={outerStyle}>
           <div style={{ ...cardStyle, textAlign: 'center' }}>
-            <div style={{ fontSize: '64px', marginBottom: spacing.md }}>✉️</div>
+            <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'center', marginBottom: spacing.md, color: colors.primary }}><Mail size={48} /></div>
             <h2 style={{ color: colors.textPrimary, marginBottom: spacing.md }}>Check Your Email</h2>
             <p style={{ color: colors.textSecondary, lineHeight: 1.6, marginBottom: spacing.xl }}>If an account exists with that email, we've sent password reset instructions.</p>
             <button onClick={() => { setView('login'); setResetSent(false); setForgotEmail(''); }} style={{ ...primaryBtnStyle, opacity: 1 }}>Back to Sign In</button>
           </div>
-          {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} duration={toast.duration} />}
         </div>
       );
     }
@@ -416,7 +416,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
         <div style={cardStyle}>
           <button onClick={() => setView('login')} style={{ background: 'none', border: 'none', color: colors.textSecondary, cursor: 'pointer', marginBottom: spacing.md, fontSize: '16px' }}>← Back</button>
           <div style={{ textAlign: 'center', marginBottom: spacing.xl }}>
-            <div style={{ fontSize: '48px', marginBottom: spacing.sm }}>🔑</div>
+            <div aria-hidden="true" style={{ display: 'flex', justifyContent: 'center', marginBottom: spacing.sm, color: colors.primary }}><KeyRound size={40} /></div>
             <h2 style={{ margin: 0, color: colors.textPrimary, fontSize: '28px' }}>Reset Password</h2>
             <p style={{ color: colors.textSecondary, marginTop: spacing.sm }}>Enter your email to receive reset instructions</p>
           </div>
@@ -425,10 +425,9 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Email Address</label>
               <input aria-label="Email Address" type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} required autoFocus placeholder="your.email@example.com" style={inputStyle} />
             </div>
-            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? '⏳ Sending...' : 'Send Reset Link'}</button>
+            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Sending…' : 'Send Reset Link'}</button>
           </form>
         </div>
-        {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} duration={toast.duration} />}
       </div>
     );
   }

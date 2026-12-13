@@ -1,6 +1,7 @@
 import axios, { type AxiosInstance } from 'axios';
 import { clearOfflineData } from './offlineData';
-import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry } from './types';
+import { notifySessionExpired } from './authEvents';
+import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats } from './types';
 
 const DEFAULT_API_URL = '';
 
@@ -67,9 +68,12 @@ const createApiInstance = (): AxiosInstance => {
     (response) => response,
     (error) => {
       if (error.response?.status === 401) {
+        const hadSession = !!getSessionToken() || !!getApiKey();
         removeApiKey();
         removeSessionToken();
         void clearOfflineData();
+        // A session that died mid-use puts the app back on sign-in instead of leaving it on screens that all fail.
+        if (hadSession) notifySessionExpired();
       }
       return Promise.reject(error);
     }
@@ -93,17 +97,34 @@ export interface GetItemsResponse {
   total: number;
 }
 
+/** Server-side filters for the item list (they cover the whole pantry, not one page). */
+export interface ItemQuery {
+  location?: string | null;
+  category?: string | null;
+  /** expired | expiring | fresh | none */
+  expiry?: string | null;
+  search?: string | null;
+  /** 'expiry': soonest date first. */
+  sort?: string | null;
+}
+
 export const getItems = async (
-  location: string | null = null,
+  query: ItemQuery | string | null = null,
   search: string | null = null,
   limit: number | null = null,
   offset = 0,
   signal: AbortSignal | null = null
 ): Promise<Item[] | GetItemsResponse> => {
   const api = createApiInstance();
+  // A bare string is the older form: a location. Ported from pantrypal_premium 6d1214c: src/api/items.ts.
+  const q: ItemQuery = typeof query === 'string' ? { location: query } : (query ?? {});
   const params: Record<string, string | number> = {};
-  if (location) params.location = location;
-  if (search) params.search = search;
+  if (q.location) params.location = q.location;
+  if (q.category) params.category = q.category;
+  if (q.expiry) params.expiry = q.expiry;
+  if (q.sort) params.sort = q.sort;
+  const effectiveSearch = q.search ?? search;
+  if (effectiveSearch) params.search = effectiveSearch;
   if (limit !== null) { params.limit = limit; params.offset = offset; }
   const response = await api.get<Item[] | GetItemsResponse>('/api/items', { params, signal: signal ?? undefined });
   return response.data;
@@ -408,3 +429,15 @@ export const downloadMealPlanIcs = async (start: string, end: string): Promise<B
 };
 
 export default { createApiInstance };
+
+
+/** Fired on window after anything that writes an item, so the side nav and the top bar refresh their counts.
+ *  Ported from pantrypal_premium 6d1214c: services/web-ui/src/api/client.ts. */
+export const ITEMS_CHANGED_EVENT = 'pantrypal:items-changed';
+
+/** Pantry-wide counts and the location and category facets (GET /api/items/stats). */
+export const getItemStats = async (): Promise<ItemStats> => {
+  const api = createApiInstance();
+  const response = await api.get<ItemStats>('/api/items/stats');
+  return response.data;
+};

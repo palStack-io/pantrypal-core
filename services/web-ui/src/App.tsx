@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import InventoryPage from './pages/InventoryPage';
@@ -13,40 +13,47 @@ import LandingPage from './LandingPage';
 import VerifyEmailPage from './VerifyEmailPage';
 import ResetPasswordPage from './ResetPasswordPage';
 import { getItems, getCurrentUser, isServerConfigured, logout } from './api';
+import { setSessionExpiredHandler } from './authEvents';
+import { rememberIntendedPath, takeIntendedPath } from './utils/intendedPath';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { RouteFade } from './motion/RouteFade';
+import PalstackFooter from './components/PalstackFooter';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToastProvider } from './components/Toast';
 import { DialogProvider } from './components/DialogProvider';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import TourOverlay from './components/onboarding/TourOverlay';
 import { useTour } from './components/onboarding/useTour';
-import { tourSteps } from './components/onboarding/tourSteps';
-import { useIsMobile, MOBILE_BREAKPOINT } from './hooks/useIsMobile';
-import { Menu, X } from 'lucide-react';
 import type { User } from './types';
 import { PreferencesProvider } from './preferences/PreferencesContext';
 import { MotionKitProvider } from './vendor/palstack-motion-kit';
 import { useReducedMotion } from './motion/useReducedMotion';
+import { X } from 'lucide-react';
 import './App.css';
+
+/**
+ * Paths the app serves, kept beside the <Routes> block below. A signed-out visitor on any other path sees Not Found;
+ * one on these sees sign-in and lands back here after.
+ */
+const KNOWN_ROUTES = ['/', '/inventory', '/add', '/shopping', '/insights', '/recipes', '/meal-plan', '/settings', '/verify-email', '/reset-password'];
+
+function isKnownRoute(pathname: string): boolean {
+  return KNOWN_ROUTES.includes(pathname);   // /recipes/:id joins with the recipe page (catch-up Task 8)
+}
 
 function AppContent() {
   const [showLanding, setShowLanding] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [splashVisible, setSplashVisible] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  // *** ON A PHONE THE NAVIGATION WAS UNREACHABLE. ***
-  // `.sidebar` is parked at `left: -280px` under 768px and only `.sidebar.open`
-  // brings it back -- but nothing ever added that class, `setSidebarOpen` was
-  // never called from anywhere, and `Navbar.tsx` (which owns the hamburger)
-  // is not rendered by this app at all. So on any phone-width viewport there
-  // was no way to reach All Items, Shopping List, Insights, Recipes, any
-  // filter, or Add New Item.
-  const isMobile = useIsMobile();
-  const [sidebarOpen, setSidebarOpen] = useState(() => !(typeof window !== 'undefined' && window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT}px)`).matches));
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [filters, setFilters] = useState<Record<string, string | null>>({});
+  const [userInfoError, setUserInfoError] = useState(false);
   const { isDark, toggle: toggleDark } = useTheme();
-  const isAuthenticated = !checkingAuth && !showLanding;
-  const { active: tourActive, step: tourStep, next: tourNext, prev: tourPrev, goTo: tourGoTo, end: tourEnd, replay: tourReplay } = useTour(isAuthenticated);
   const navigate = useNavigate();
   const location = useLocation();
+  const isAuthenticated = !checkingAuth && !showLanding;
+  const { active: tourActive, step: tourStep, total: tourTotal, next: tourNext, prev: tourPrev, goTo: tourGoTo, end: tourEnd, replay: tourReplay } = useTour(isAuthenticated);
 
   const isSpecialRoute = location.pathname === '/verify-email' || location.pathname === '/reset-password';
   const urlParams = new URLSearchParams(location.search);
@@ -54,13 +61,23 @@ function AppContent() {
 
   useEffect(() => { checkAuth(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Crossing the breakpoint resets to that layout's sensible default:
-  // open on desktop, closed on a phone.
-  useEffect(() => { setSidebarOpen(!isMobile); }, [isMobile]);
+  // A session that dies mid-use (expired or revoked) puts the app back on sign-in instead of
+  // leaving it on screens where every request fails.
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      setCurrentUser(null);
+      setShowLanding(true);
+      navigate('/');
+    });
+    return () => setSessionExpiredHandler(null);
+  }, [navigate]);
 
-  // Every tour step spotlights something inside the sidebar, so on a phone
-  // the tour would dim the screen and point at nothing.
-  useEffect(() => { if (tourActive && isMobile) setSidebarOpen(true); }, [tourActive, isMobile]);
+  // Only show the boot splash if the auth check takes a moment.
+  useEffect(() => {
+    if (!checkingAuth) { setSplashVisible(false); return; }
+    const timer = setTimeout(() => setSplashVisible(true), 200);
+    return () => clearTimeout(timer);
+  }, [checkingAuth]);
 
   const checkAuth = async () => {
     if (!isServerConfigured()) {
@@ -76,18 +93,13 @@ function AppContent() {
         setCurrentUser(user);
       } catch (userError) {
         console.warn('Could not fetch user info:', userError);
+        setUserInfoError(true);
       }
       setShowLanding(false);
     } catch (error) {
       const isAuthError = (error as any)?.response?.status === 401;
       const isNetworkError = !(error as any)?.response;
       setShowLanding(isAuthError || isNetworkError);
-
-      if (isAuthError) {
-        console.log('Authentication required - showing login page');
-      } else if (isNetworkError) {
-        console.log('Cannot reach server - showing landing page');
-      }
     } finally {
       setCheckingAuth(false);
     }
@@ -95,6 +107,14 @@ function AppContent() {
 
   const handleFilterChange = (newFilters: Record<string, string | null>) => {
     setFilters(newFilters);
+  };
+
+  // The one signed-in exit: the server session ends first, then this browser forgets it.
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* clear the client either way */ }
+    setCurrentUser(null);
+    setShowLanding(true);
+    navigate('/');
   };
 
   if (isSpecialRoute) {
@@ -107,6 +127,7 @@ function AppContent() {
   }
 
   if (checkingAuth) {
+    if (!splashVisible) return null;
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: isDark ? '#0c0a09' : '#fafaf9' }}>
         <div style={{ textAlign: 'center' }}>
@@ -118,68 +139,63 @@ function AppContent() {
   }
 
   if (showLanding) {
-    return <Routes><Route path="*" element={<LandingPage onLoginSuccess={(user) => { setCurrentUser(user); setShowLanding(false); navigate('/'); }} />} /></Routes>;
-  }
-
-  if (location.pathname === '/settings') {
-    return (
-      <SettingsPage
-        currentUser={currentUser}
-        onBack={() => navigate('/')}
-        onReplayTour={() => { tourReplay(); navigate('/'); }}
-      />
-    );
+    // A signed-out visitor on a path the app does not serve sees Not Found, not the sign-in page.
+    if (!isKnownRoute(location.pathname)) {
+      return <NotFoundPage signedOut />;
+    }
+    // Remember where they were going, so signing in takes them there.
+    rememberIntendedPath(location.pathname + location.search);
+    return <Routes><Route path="*" element={<LandingPage onLoginSuccess={(user) => {
+      setCurrentUser(user);
+      setShowLanding(false);
+      navigate(takeIntendedPath() ?? '/');
+    }} />} /></Routes>;
   }
 
   return (
     <div className="app">
-      {/* First in the DOM on purpose: tab order follows DOM order, so a skip
-          link placed after the sidebar is only reachable by tabbing through
-          the ~30 stops it exists to skip. It is off-screen until focused. */}
-      <a className="skip-link" href="#main">Skip to content</a>
+      {/* First in the DOM: tab order follows DOM order. Off-screen until focused. */}
+      <a href="#main-content" className="skip-link">Skip to content</a>
       {tourActive && (
         <TourOverlay
           step={tourStep}
-          total={tourSteps.length}
+          total={tourTotal}
           onNext={tourNext}
           onPrev={tourPrev}
           onGoTo={tourGoTo}
           onEnd={tourEnd}
         />
       )}
-      {isMobile && (
-        <button
-          type="button"
-          className="sidebar-toggle"
-          aria-label={sidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={sidebarOpen}
-          aria-controls="app-sidebar"
-          onClick={() => setSidebarOpen(o => !o)}
-        >
-          {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
-      )}
-      {isMobile && sidebarOpen && (
-        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />
-      )}
+      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
       <Sidebar
         isOpen={sidebarOpen}
         currentPath={location.pathname}
-        onNavigate={(path) => { navigate(path); if (isMobile) setSidebarOpen(false); }}
+        onNavigate={(path) => { navigate(path); setSidebarOpen(false); }}
         onFilterChange={handleFilterChange}
         currentFilters={filters}
+        currentUser={currentUser}
+        onSettingsClick={() => { navigate('/settings'); setSidebarOpen(false); }}
+        onToggleDark={toggleDark}
+        onLogout={handleLogout}
       />
-      <TopBar currentUser={currentUser} onLogout={async () => { await logout(); setCurrentUser(null); setShowLanding(true); navigate('/'); }} onSettingsClick={() => navigate('/settings')} onToggleDark={toggleDark} />
-      <div className="main-content-wrapper">
-        <main
-          className="main-content"
-          id="main"
-          /* tabIndex 0, not -1: `.main-content` is the scroll
-             container, and a scrollable region that cannot be focused
-             cannot be scrolled with the arrow keys. 0 serves the skip
-             link just as well as -1 did. */
-          tabIndex={0}
-        >
+      <TopBar
+        currentUser={currentUser}
+        onToggleSidebar={() => setSidebarOpen(o => !o)}
+        sidebarOpen={sidebarOpen}
+        onSelectExpiry={(filter) => { navigate('/inventory'); handleFilterChange({ filter, location: null, category: null }); setSidebarOpen(false); }}
+      />
+      <div className="main-content-wrapper" style={{ position: 'relative' }}>
+        {userInfoError && (
+          <div role="status" style={{ background: 'var(--bg-accent)', color: 'var(--text-primary)', border: '1px solid var(--border)', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '14px', fontWeight: 500 }}>
+            <span>We couldn't load your account details. Some things may not show until you refresh.</span>
+            <button onClick={() => setUserInfoError(false)} aria-label="Dismiss" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--text-primary)', fontSize: '18px', lineHeight: 1 }}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {/* tabIndex 0: this is the scroll container, and the skip link's target. */}
+        <main className="main-content" id="main-content" tabIndex={0}>
+          <RouteFade>
           <Routes>
             <Route path="/" element={<InventoryPage sidebarFilters={filters} />} />
             <Route path="/inventory" element={<InventoryPage sidebarFilters={filters} />} />
@@ -188,8 +204,12 @@ function AppContent() {
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/recipes" element={<RecipesPage currentUser={currentUser} />} />
             <Route path="/meal-plan" element={<MealPlanPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* Settings opens inside the shell (it used to replace the whole app). */}
+            <Route path="/settings" element={<SettingsPage currentUser={currentUser} onReplayTour={() => { tourReplay(); navigate('/'); }} initialTab={urlParams.get('tab') || undefined} onLogout={handleLogout} />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </RouteFade>
+          <PalstackFooter />
         </main>
       </div>
     </div>

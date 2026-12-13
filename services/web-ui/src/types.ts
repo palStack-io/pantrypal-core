@@ -10,6 +10,8 @@ export interface Item {
   category?: string | null;
   expiry_date?: string | null;
   notes?: string | null;
+  /** When it was added (the inventory service's field). */
+  added_date?: string;
   created_at?: string;
   image_url?: string | null;
   manually_added?: boolean;
@@ -29,6 +31,7 @@ export interface User {
   id: string;
   email: string;
   display_name?: string;
+  full_name?: string;
   username?: string;
   is_admin?: boolean;
   email_verified?: boolean;
@@ -180,4 +183,25 @@ export interface NewMealEntry {
   title?: string;
   servings?: number | null;
   notes?: string | null;
+}
+
+
+/** One row of a facet: a location or category name and how many items carry it. */
+export interface ItemFacet {
+  name: string;
+  count: number;
+}
+
+/** GET /api/items/stats: pantry-wide counts (ported from pantrypal_premium 6d1214c: src/types/api.ts). */
+export interface ItemStats {
+  total: number;
+  expiring_soon: number;
+  expired: number;
+  fresh: number;
+  no_date: number;
+  total_quantity: number;
+  /** How many were typed in rather than scanned. */
+  manually_added?: number;
+  locations: ItemFacet[];
+  categories: ItemFacet[];
 }
