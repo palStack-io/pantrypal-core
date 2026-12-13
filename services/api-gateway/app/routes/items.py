@@ -20,7 +20,16 @@ class AddItemRequest(BaseModel):
     barcode: str
     location: str = "Basement Pantry"
     quantity: int = 1
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
     expiry_date: Optional[str] = None
+    date_kind: Optional[Literal["best_before", "use_by"]] = None
+    # Only clients that label an estimate "about" ask for one; older apps send nothing and their barcode adds keep no date.
+    accept_estimate: bool = False
+    # a date the app offered as "about" and the person chose (otherwise a sent date is the printed one)
+    date_source: Optional[Literal["printed", "estimate", "typed"]] = None
+    foodkeeper_id: Optional[int] = None
 
 class ManualAddRequest(BaseModel):
     name: str
@@ -29,8 +38,15 @@ class ManualAddRequest(BaseModel):
     category: str = "Uncategorized"
     location: str = "Basement Pantry"
     quantity: int = 1
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
     expiry_date: Optional[str] = None
     notes: Optional[str] = None
+    # what kind of date, and where it came from (an "about" estimate the app showed)
+    date_kind: Optional[Literal["best_before", "use_by"]] = None
+    date_source: Optional[Literal["printed", "estimate", "typed"]] = None
+    foodkeeper_id: Optional[int] = None
 
 class UpdateItemRequest(BaseModel):
     name: Optional[str] = None
@@ -38,8 +54,14 @@ class UpdateItemRequest(BaseModel):
     category: Optional[str] = None
     location: Optional[str] = None
     quantity: Optional[int] = None
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
     expiry_date: Optional[str] = None
     notes: Optional[str] = None
+    date_kind: Optional[Literal["best_before", "use_by"]] = None
+    # a hand edit is typed or printed; an "about" date can only come from the server's own estimate
+    date_source: Optional[Literal["printed", "typed"]] = None
 
 class CreateLocationRequest(BaseModel):
     name: str
@@ -90,15 +112,36 @@ async def add_item(request: AddItemRequest, auth = Depends(require_write_scope))
                 "category": product_info.get("category", "Uncategorized"),
                 "location": request.location,
                 "quantity": request.quantity,
+                "unit": request.unit,
+                "package_quantity": request.package_quantity,
+                "package_unit": request.package_unit,
                 "expiry_date": request.expiry_date,
+                "date_kind": request.date_kind,
+                "date_source": (request.date_source or "printed") if request.expiry_date else None,
+                "foodkeeper_id": request.foodkeeper_id if request.date_source == "estimate" and request.expiry_date else None,
                 "manually_added": False
             }
-            
+            # A barcode add with no printed date gets USDA FoodKeeper's "about" date when the client asks and the name
+            # and category clearly match. It comes back as `date_estimate` so the app says "about"; when unsure, no date.
+            estimate = None
+            if request.accept_estimate and not request.expiry_date and product_info.get("found", True):
+                try:
+                    er = await client.get(f"{INVENTORY_SERVICE_URL}/items/date-estimate",
+                                          params={"name": inventory_data["name"], "category": inventory_data["category"] or "",
+                                                  "location": request.location or ""}, timeout=3.0)
+                    estimate = er.json().get("estimate") if er.status_code == 200 else None
+                except (httpx.HTTPError, ValueError):
+                    estimate = None
+                if estimate and estimate.get("expiry_date"):
+                    inventory_data.update(expiry_date=estimate["expiry_date"], date_source="estimate",
+                                          foodkeeper_id=estimate["product"]["id"])
+
             inventory_response = await client.post(f"{INVENTORY_SERVICE_URL}/items", json=inventory_data, timeout=5.0)
             inventory_response.raise_for_status()
-            
+
             result = inventory_response.json()
             result["product_info"] = product_info
+            result["date_estimate"] = estimate
             return result
     except httpx.HTTPError as e:
         logger.error("Service error: %s", e)
@@ -116,8 +159,14 @@ async def add_item_manual(request: ManualAddRequest, auth = Depends(require_writ
                 "category": request.category,
                 "location": request.location,
                 "quantity": request.quantity,
+                "unit": request.unit,
+                "package_quantity": request.package_quantity,
+                "package_unit": request.package_unit,
                 "expiry_date": request.expiry_date,
                 "notes": request.notes,
+                "date_kind": request.date_kind,
+                "date_source": request.date_source or ("typed" if request.expiry_date else None),
+                "foodkeeper_id": request.foodkeeper_id if request.date_source == "estimate" else None,
                 "manually_added": True
             }
             response = await client.post(f"{INVENTORY_SERVICE_URL}/items", json=inventory_data, timeout=5.0)

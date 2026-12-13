@@ -68,7 +68,8 @@ def _price_rows(items: list, item_ids: list, store: Optional[str]) -> list[dict]
     rows = []
     for item, item_id in zip(items, item_ids):
         if item_id and item.line_total_cents:
-            rows.append({"item_id": item_id, "name": item.name, "store": store, "source": item.price_source or "typed",
+            rows.append({"item_id": item_id, "name": item.name, "barcode": item.barcode, "store": store,
+                         "source": item.price_source or "typed",
                          "line_total_cents": item.line_total_cents, "quantity": item.price_quantity or 1})
     return rows
 
@@ -92,9 +93,16 @@ async def confirm_list(body: ConfirmRequest, auth = Depends(require_write_scope)
                 if got.status_code != 200:
                     merged_ids.append(None)
                     continue
-                update = {"quantity": (got.json().get("quantity") or 0) + item.quantity}
-                if item.expiry_date:
+                existing = got.json()
+                update = {"quantity": (existing.get("quantity") or 0) + item.quantity}
+                # Topping up never pushes a date later: the sooner of the two dates stays, so nothing looks fresher
+                # than the oldest of it. A new date that wins brings its own kind and source.
+                old_date = existing.get("expiry_date")
+                if item.expiry_date and (not old_date or item.expiry_date < old_date):
                     update["expiry_date"] = item.expiry_date
+                    update["date_source"] = "typed" if item.date_source == "estimate" else (item.date_source or "typed")
+                    if item.date_kind:
+                        update["date_kind"] = item.date_kind
                 for field in ("unit", "package_quantity", "package_unit"):
                     if getattr(item, field) is not None:
                         update[field] = getattr(item, field)
