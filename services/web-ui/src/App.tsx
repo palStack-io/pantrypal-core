@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
@@ -23,6 +23,9 @@ import { tourSteps } from './components/onboarding/tourSteps';
 import { useIsMobile, MOBILE_BREAKPOINT } from './hooks/useIsMobile';
 import { Menu, X } from 'lucide-react';
 import type { User } from './types';
+import { PreferencesProvider } from './preferences/PreferencesContext';
+import { MotionKitProvider } from './vendor/palstack-motion-kit';
+import { useReducedMotion } from './motion/useReducedMotion';
 import './App.css';
 
 function AppContent() {
@@ -193,10 +196,19 @@ function AppContent() {
   );
 }
 
+/** The shared motion kit, fed the app's own Reduce motion answer. */
+function PalMotion({ children }: { children: ReactNode }) {
+  const { isDark } = useTheme();
+  useEffect(() => { document.documentElement.style.setProperty('--mk-shadow-rgb', isDark ? '0, 0, 0' : '60, 40, 20'); }, [isDark]);
+  return <MotionKitProvider reduced={useReducedMotion()}>{children}</MotionKitProvider>;
+}
+
 function App() {
   return (
     <ErrorBoundary>
+      <PreferencesProvider>
       <ThemeProvider>
+      <PalMotion>
         <Router>
           <ToastProvider>
             <DialogProvider>
@@ -204,7 +216,9 @@ function App() {
             </DialogProvider>
           </ToastProvider>
         </Router>
+      </PalMotion>
       </ThemeProvider>
+      </PreferencesProvider>
     </ErrorBoundary>
   );
 }

@@ -185,51 +185,48 @@ tbody tr:hover { background: var(--bg-hover); }
 :root.dark tbody tr.expired { background: rgba(143, 45, 45, 0.22); }
 :root.dark tbody tr.warning { background: rgba(168, 105, 11, 0.22); }
 
-/* Mobile navigation: hidden on desktop, shown when the sidebar collapses */
-.mobile-menu-btn { display: none !important; }
-.sidebar-backdrop { display: none; }
-
-/* ── Tablet: 768-1024px ──────────────────────────────────────────────────────
-   This band previously got the PHONE drawer, so an iPad in portrait (~834px) hid
-   its navigation behind a hamburger despite having room for it. It now keeps a
-   persistent 72px icon rail instead.
-
-   .sidebar is a flex sibling of .main-content-wrapper (not absolutely positioned),
-   so narrowing it is all that is needed — no margin compensation.
-
-   The !important on justify-content is unavoidable: NavItem sets its layout via an
-   inline style, which CSS cannot otherwise override. */
-@media (min-width: 768px) and (max-width: 1024px) {
-  .sidebar { width: 72px; overflow: hidden; }
-  .sidebar .sidebar-label,
-  .sidebar .sidebar-count { display: none; }
-  /* The stat pills and the user's name carry inline `display`, which a plain rule cannot beat: they stayed
-     visible and were clipped to "Total Items" / "Fa Pl" in a 72px rail. */
-  .sidebar .sidebar-stats,
-  .sidebar .sidebar-user-meta { display: none !important; }
-  /* Three 44px controls cannot sit in a row in 72px: stack them so none is clipped. */
-  .sidebar .sidebar-user-actions { flex-direction: column !important; align-items: center; }
-  /* Centre the icons once their labels are gone. */
-  .sidebar [id^="tour-nav-"],
-  .sidebar .sidebar-nav-item { justify-content: center !important; padding: 10px 0 !important; }
-  .mobile-menu-btn { display: none !important; }
-  .sidebar-backdrop { display: none !important; }
-  dialog, [role="dialog"] { width: min(640px, 90vw) !important; }
+/* Core's current shell (App.tsx's .sidebar-toggle, useIsMobile at 1024px) keeps its own navigation rules until
+   the shell is ported; hosted's tablet rail and phone drawer rules come with that shell. */
+/* ── Mobile navigation ───────────────────────────────────────────────────────
+   The toggle and backdrop exist only under the breakpoint; above it the
+   sidebar is always in the layout and neither is rendered. */
+.sidebar-toggle {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1100;
+  width: 44px;
+  height: 44px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, 0.45);
 }
 
-/* ── Phone: <=767px ──────────────────────────────────────────────────────────
-   Unchanged behaviour; only the upper bound moved from 1024px to 767px so the
-   tablet band above can claim 768-1024. */
-@media (max-width: 767px) {
-  /* The TopBar is `position: fixed` at top-right and nothing reserved space for
-     it, so at 390px the hamburger and bell sat on top of the page title --
-     "Inventory", "Insights" and "Back to Inventory" were all partly covered.
-     Out-of-flow elements need the room made for them explicitly. */
+/* 1024, not 768: this is where the sidebar stops being part of the flex row
+   and becomes an overlay, so it is also where the toggle has to appear.
+   `useIsMobile` reads the same number -- if they drift, one of two things
+   breaks: either the sidebar overlays the page with no way to shut it, or
+   there is no way to open it. */
+@media (max-width: 1024px) {
+  .sidebar { position: fixed; top: 0; bottom: 0; left: -280px; z-index: 1000; padding-top: 56px; }
+  .sidebar.open { left: 0; }
+  .sidebar-toggle { display: flex; }
   .main-content { padding-top: 56px; }
-  .sidebar { position: fixed; left: -280px; z-index: 1000; transition: left 0.25s var(--ease-out); }
-  .sidebar.open { left: 0; box-shadow: 0 0 24px rgba(0, 0, 0, 0.3); }
-  .mobile-menu-btn { display: flex !important; }
-  .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 999; }
+}
+
+@media (max-width: 768px) {
   table { min-width: 560px; }
   .main-content { font-size: 14px; }
   dialog, [role="dialog"] { width: min(500px, 95vw) !important; }
