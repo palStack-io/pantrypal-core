@@ -205,7 +205,7 @@ def _patch_curl(monkeypatch, answers):
         def __init__(self, impersonate=None, timeout=None, curl_options=None, trust_env=True):
             assert impersonate == "chrome" and trust_env is False
             from curl_cffi import CurlOpt
-            pinned.append(curl_options[CurlOpt.CONNECT_TO][0])   # every hop connects to its checked address
+            pinned.append(curl_options[CurlOpt.RESOLVE][0])   # every hop is pinned to its checked address
 
         async def __aenter__(self):
             return self
@@ -318,7 +318,8 @@ def test_the_whole_fetch_has_one_deadline(monkeypatch):
 
 
 @pytest.mark.parametrize("url", ["http://93.184.216.34:22/", "http://93.184.216.34:6379/", "http://93.184.216.34:0/",
-                                 "http://exa_mple.com/", "http://exa%2Fmple.com/"])
+                                 "http://exa_mple.com/", "http://exa%2Fmple.com/", "http://example.com./",
+                                 "http://exa..mple.com/"])
 def test_odd_ports_and_odd_host_names_are_refused(url):
     recipe_crawler, url_safety = _mods()
     assert url_safety.is_public_http_url(url) is False
@@ -348,3 +349,13 @@ def test_an_unknown_charset_still_reads(monkeypatch):
     _patch_client(monkeypatch, lambda request: httpx.Response(200, headers={"content-type": "text/html; charset=nonsense-9"}, content=b"<html>ok</html>"))
     html, _ = asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
     assert "ok" in html
+
+
+
+def test_the_chrome_retry_is_pinned_with_a_real_curl_list():
+    """curl_cffi turns RESOLVE (not CONNECT_TO) into a curl list; a plain Python list for any other option fails at
+    request time (found on the test stack: every retry failed)."""
+    from curl_cffi import Curl, CurlOpt
+    c = Curl()
+    c.setopt(CurlOpt.RESOLVE, ["recipes.example:443:93.184.216.34"])
+    c.close()

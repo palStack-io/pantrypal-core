@@ -102,7 +102,7 @@ def _ascii_host(name: str) -> str:
         ascii_name = name.encode("idna").decode("ascii").lower() if not name.isascii() else name.lower()
     except (UnicodeError, ValueError):
         raise UnsafeURL("host")
-    if not ascii_name or set(ascii_name) - _HOST_CHARS:
+    if not ascii_name or set(ascii_name) - _HOST_CHARS or ascii_name.endswith(".") or ".." in ascii_name:
         raise UnsafeURL("host")
     return ascii_name
 
@@ -260,10 +260,11 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
     current = url
     for _ in range(MAX_REDIRECTS + 1):
         host, port, ip = await _resolve_public_async(current)
-        # CONNECT_TO with an empty host and port applies to whatever host curl reads from the URL: it connects to the
-        # checked address and nowhere else, however it parses the name. The address it used is checked afterwards.
+        # RESOLVE pins this name and port to the checked address. The name is plain lower-case ASCII with no trailing
+        # dot (_ascii_host), so curl reads the same host from the URL as we did and the entry applies; the address
+        # curl actually used is checked as well. (curl_cffi passes RESOLVE as a curl list; CONNECT_TO it does not.)
         address = f"[{ip}]" if ":" in ip else ip
-        pin = {CurlOpt.CONNECT_TO: [f"::{address}:{port}"]}
+        pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{address}"]}
         async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin, trust_env=False) as session:
             resp = await session.request("GET", current, allow_redirects=False, stream=True, accept_encoding="identity")
             try:
