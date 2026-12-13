@@ -31,7 +31,7 @@ export function EvidenceHint({ claim }: { claim: string }) {
     <details open={open} onToggle={(e) => { markSeen(claim); setOpen((e.currentTarget as HTMLDetailsElement).open); }} data-testid={`evidence-${claim}`}
       style={{ background: colors.background, border: `1px solid ${colors.border}`, borderRadius: '16px', padding: `${spacing.sm} ${spacing.md}` }}>
       {/* A lucide chevron in place of the browser's own triangle (design pass 2026-12-03); the class hides the marker. */}
-      <summary className="pp-summary" style={{ fontSize: '14px', fontWeight: 700, color: colors.primary, cursor: 'pointer', minHeight: '28px', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <summary className="pp-summary" style={{ fontSize: '14px', fontWeight: 700, color: colors.primary, cursor: 'pointer', minHeight: '44px', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>
         {"Why this works"}
         <ChevronDown size={16} aria-hidden="true" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1))' }} />
       </summary>

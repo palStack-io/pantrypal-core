@@ -158,7 +158,7 @@ export function ItemCard({ item, onEdit, onOpen, onDelete, onQRLabel, onSelect, 
 
         {expired && (
           <Link to="/check-in" onClick={(e) => e.stopPropagation()}
-            style={{ alignSelf: 'flex-start', marginTop: '4px', minHeight: '36px', display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: borderRadius.md, border: `1px solid ${colors.borderDark}`, color: colors.textPrimary, fontSize: typography.size.sm, fontWeight: typography.weight.semibold, textDecoration: 'none' }}>
+            style={{ alignSelf: 'flex-start', marginTop: '4px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: borderRadius.md, border: `1px solid ${colors.borderDark}`, color: colors.textPrimary, fontSize: typography.size.sm, fontWeight: typography.weight.semibold, textDecoration: 'none' }}>
             Check it
           </Link>
         )}

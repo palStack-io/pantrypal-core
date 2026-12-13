@@ -1,6 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useCountUp } from '../motion/countUp';
-import { Link } from 'react-router-dom';
 import { getCheckinWeek, type CheckinWeek } from '../api';
 import { getColors, spacing } from '../colors';
 import { useTheme } from '../context/ThemeContext';
@@ -16,7 +15,7 @@ import { useToast } from './Toast';
  * show their still end state (motion.css contract).
  */
 /** "Hide this" is remembered in this browser. */
-const HIDE_KEY = 'pp_weekly_summary_hidden';
+export const HIDE_KEY = 'pp_weekly_summary_hidden';
 
 export function WeeklySummary() {
   const { isDark, highContrast } = useTheme();
@@ -34,7 +33,7 @@ export function WeeklySummary() {
     try { localStorage.setItem(HIDE_KEY, 'true'); } catch { /* private mode: hidden for this visit */ }
     setHidden(true);
     setWeek(null);
-    toast.success("Hidden in this browser.");
+    toast.success("Hidden in this browser. Settings, Notifications shows it again.");
   };
 
   const share = week.base > 0 ? Math.min(1, week.used / week.base) : 0;
@@ -52,7 +51,7 @@ export function WeeklySummary() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, flexWrap: 'wrap' }}>
         <span style={{ fontSize: '14px', fontWeight: 600, color: colors.textSecondary }}>This week</span>
         <button type="button" onClick={() => void hide()}
-          style={{ background: 'none', border: 0, color: colors.textSecondary, fontSize: '13px', textDecoration: 'underline', cursor: 'pointer', minHeight: '36px', padding: '0 6px', fontFamily: 'inherit' }}>
+          style={{ background: 'none', border: 0, color: colors.textSecondary, fontSize: '13px', textDecoration: 'underline', cursor: 'pointer', minHeight: '44px', padding: '0 6px', fontFamily: 'inherit' }}>
           Hide this
         </button>
       </div>
@@ -75,7 +74,7 @@ export function WeeklySummary() {
         {week.cooked > 0 && tile(week.cooked, "cooked from your plan", true)}
         {week.lost > 0 && tile(week.lost, "lost to waste", false)}
       </div>
-      <Link to="/meal-plan" style={{ fontSize: '14px', color: colors.textSecondary }}>Cooking from your meal plan counts too</Link>
+      {/* "Cooking from your meal plan counts too" joins with cooking mode (catch-up Task 10), which takes what a meal used out of the pantry. */}
     </section>
   );
 }

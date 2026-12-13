@@ -89,7 +89,7 @@ export function MakeFoodLastPage() {
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search tips"
               style={{ width: '100%', boxSizing: 'border-box', minHeight: '44px', padding: '0 14px 0 40px', borderRadius: borderRadius.md, border: `1px solid ${colors.borderDark}`, background: colors.card, color: colors.textPrimary, fontSize: typography.size.base }} />
           </label>
-          <div role="group" aria-label="Search the tips by food or word" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div role="group" aria-label="Kinds of tip" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {(['all', ...kinds] as const).map((k) => (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} style={chip(kind === k)}>
                 {k === 'all' ? "All" : (({"bakery": "Bread", "dairy": "Dairy", "dates": "Dates on labels", "eggs": "Eggs", "general": "General", "leftovers": "Leftovers", "pantry": "Cupboard", "produce": "Fruit and veg"}) as Record<string, string>)[String(k)] ?? ''}
@@ -101,7 +101,7 @@ export function MakeFoodLastPage() {
         {failed ? (
           <div role="alert" style={{ ...card, display: 'flex', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap', color: colors.textSecondary }}>
             {"The tips didn't load. Try again in a moment."}
-            <button type="button" onClick={load} style={{ ...chip(false), minHeight: '36px' }}>Try again</button>
+            <button type="button" onClick={load} style={{ ...chip(false), minHeight: '44px' }}>Try again</button>
           </div>
         ) : tips && shown.length === 0 ? (
           <p style={{ color: colors.textSecondary }}>No tips match that yet. Try another word.</p>

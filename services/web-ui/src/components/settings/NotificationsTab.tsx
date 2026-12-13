@@ -1,7 +1,8 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { HIDE_KEY } from '../WeeklySummary';
 import { spacing } from '../../colors';
 import { Toggle, SettingsSection, SettingRow, useSettingsStyles } from './index';
-import { BellRing, Clock } from 'lucide-react';
+import { BellRing, Clock, Leaf } from 'lucide-react';
 
 interface NotificationsTabProps {
   notifPrefs: any;
@@ -20,8 +21,19 @@ export function NotificationsTab({ notifPrefs, setNotifPrefs, saveNotifPrefs, no
     { key: 'notify_reminder', label: "Upcoming reminders", desc: (notifPrefs.warning_threshold === 1 ? `Items expiring within ${notifPrefs.warning_threshold} day` : `Items expiring within ${notifPrefs.warning_threshold} days`) },
   ];
 
+  // "This week" on Inventory: hidden with "Hide this", shown again here. Kept in this browser (Core has no per-person setting).
+  const [weekOn, setWeekOn] = useState(() => { try { return localStorage.getItem(HIDE_KEY) !== 'true'; } catch { return true; } });
+  const setWeek = (v: boolean) => {
+    setWeekOn(v);
+    try { if (v) localStorage.removeItem(HIDE_KEY); else localStorage.setItem(HIDE_KEY, 'true'); } catch { /* private mode */ }
+  };
   return (
     <>
+      <SettingsSection icon={Leaf} title="Your week" description="What your household used in time, wins first.">
+        <SettingRow label="Show the weekly card" description="On Inventory, in this browser." last>
+          <Toggle label="Show the weekly card" checked={weekOn} onChange={setWeek} />
+        </SettingRow>
+      </SettingsSection>
       <SettingsSection icon={BellRing} title="Alert types" description="Choose which expiry alerts you receive. Push notifications are delivered via the mobile app.">
         {alertTypes.map(({ key, label, desc }, i, arr) => (
           <SettingRow key={key} label={label} description={desc} last={i === arr.length - 1}>

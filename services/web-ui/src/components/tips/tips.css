@@ -16,7 +16,7 @@
 /* The Expiring soon card line. */
 .pp-card-tip { margin: 2px 0 0; display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--pp-tip-ink); }
 .pp-card-tip svg { flex-shrink: 0; margin-top: 2px; }
-.pp-card-tip-act { align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--pp-tip-border); background: transparent; color: var(--pp-tip-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 150ms var(--ease-out); }
+.pp-card-tip-act { align-self: flex-start; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--pp-tip-border); background: transparent; color: var(--pp-tip-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 150ms var(--ease-out); }
 .pp-card-tip-act:hover { background: var(--pp-tip-hover); }
 .pp-card-tip-act:disabled { opacity: 0.6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .pp-card-tip-act { transition: none; } }

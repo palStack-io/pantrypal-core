@@ -1,6 +1,6 @@
 import EvidenceHint from '../components/EvidenceHint';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { getCheckin, answerCheckin, type CheckinItem, type CheckinOutcome } from '../api';
 import { getColors, spacing, borderRadius, getShadows } from '../colors';
@@ -48,22 +48,32 @@ export function CheckinPage() {
     setBusy(true);
     try {
       await answerCheckin(current.id, outcome, date);
+      answered.current = true;
       setDone((d) => [{ item: current, outcome }, ...d]);
       setQueue((q) => (q ? q.slice(1) : q));
       setKeeping(false);
       setNewDate('');
-    } catch {
-      toast.error("That didn't save. Try again.");
+    } catch (e: unknown) {
+      const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      toast.error(detail === 'use_by' ? "A use-by date is about safety, so it can't be marked still good." : "That didn't save. Try again.");
     } finally {
       setBusy(false);
     }
   }, [current, busy, toast]);
 
+  // After an answer the card is replaced: move focus to the new card's name so keyboard and screen reader users stay
+  // on the card instead of dropping to the page.
+  const nameRef = useRef<HTMLElement | null>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (answered.current && nameRef.current) nameRef.current.focus();
+  }, [current?.id]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      setKeyboardUsed(true);
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+      setKeyboardUsed(true);
       const k = e.key.toLowerCase();
       if (k === 'u') answer('used');
       else if (k === 't') answer('tossed');
@@ -120,7 +130,7 @@ export function CheckinPage() {
                   {(() => { const pic = pictureFor(current, isDark); return pic ? <img src={pic.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Glyph emoji={getEmojiForCategory(current.category || '')} size={30} />; })()}
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
-                  <span id="checkin-name" translate="no" style={{ fontSize: '28px', fontWeight: 700, color: colors.textPrimary, overflowWrap: 'anywhere' }}>{current.name}</span>
+                  <span id="checkin-name" ref={nameRef} tabIndex={-1} translate="no" style={{ outline: 'none', fontSize: '28px', fontWeight: 700, color: colors.textPrimary, overflowWrap: 'anywhere' }}>{current.name}</span>
                   <span style={{ fontSize: '15px', color: colors.textSecondary }}>
                     {[current.quantity && current.quantity > 1 ? String(current.quantity) : null, current.location, when(current)].filter(Boolean).join(' · ')}
                   </span>
