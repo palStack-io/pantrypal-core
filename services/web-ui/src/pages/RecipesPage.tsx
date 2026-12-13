@@ -95,7 +95,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
     try {
       // Core keeps one recipe app connection for the household (Settings, Recipe integrations).
       const integration = await getRecipeIntegration();
-      setIntegrationProviders(integration?.is_active && integration.provider ? [integration.provider] : []);
+      setIntegrationProviders(integration?.enabled && integration.provider ? [integration.provider] : []);
     } catch { /* none connected: recipes load anyway */ }
   };
 
