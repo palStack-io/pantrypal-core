@@ -744,6 +744,73 @@ async def add_gaps_to_shopping_list(recipe_id: str, current_user: User = Depends
 
 
 # ============================================
+# Cooking mode: "I cooked it" (catch-up Task 10; ported from pantrypal_premium 6d1214c without the pantry scope)
+# ============================================
+
+class CookRequest(BaseModel):
+    reduce_inventory: bool = False
+    servings: Optional[int] = Field(None, ge=1, le=1000)   # what was cooked, when the page scaled the recipe
+
+
+def _scaled_ingredients(ingredients: list, scale: float) -> list:
+    out = []
+    for ing in ingredients or []:
+        if isinstance(ing, dict) and ing.get("scalable", True) and isinstance(ing.get("quantity"), (int, float)) \
+                and not isinstance(ing.get("quantity"), bool):
+            ing = {**ing, "quantity": ing["quantity"] * scale}
+        out.append(ing)
+    return out
+
+
+@router.post("/{recipe_id}/cook")
+async def cook_recipe(recipe_id: str, body: CookRequest, current_user: User = Depends(get_current_user),
+                      db: Session = Depends(get_db)):
+    """Count a cook, and with reduce_inventory take what the recipe used out of the pantry. Each item taken out is
+    logged as used ("cooked") by the inventory service in the same step, so the week counts it and the check-in never
+    asks about it. Household totals only: no person is recorded against it."""
+    from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    pref = get_or_create_user_preference(db, current_user.id, recipe_id)
+    pref.times_cooked = (pref.times_cooked or 0) + 1
+    pref.last_cooked = datetime.utcnow()
+    db.commit()
+
+    deducted, failed, unreachable = [], 0, False
+    if body.reduce_inventory:
+        try:
+            pantry_items = await _pantry_items_for_match()
+        except HTTPException:
+            pantry_items, unreachable = [], True      # the cook still counts; nothing is taken out
+        ingredients = recipe.ingredients or []
+        if body.servings and recipe.servings:
+            ingredients = _scaled_ingredients(ingredients, body.servings / recipe.servings)
+        matched = get_recipe_matcher(db).match_ingredients_to_pantry(ingredients, pantry_items=pantry_items)
+        # Only what matched outright is taken out: a partial or substitute match (a bottle of oil for a spoonful, onion
+        # for shallot) is left for the person to adjust. Each pantry item is taken out once, for all its lines.
+        wanted: dict = {}
+        for item in matched:
+            item_id = item.get("pantry_item_id")
+            if item_id and item.get("status") == "available":
+                wanted[item_id] = min(1000, wanted.get(item_id, 0) + max(1, int(item.get("quantity") or 1)))
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS, timeout=5.0) as client:
+            for item_id, qty in wanted.items():
+                try:
+                    used = await client.post(f"{INVENTORY_SERVICE_URL}/checkin/cooked/{item_id}", json={"quantity": qty})
+                    if used.status_code == 200:
+                        out = used.json()
+                        deducted.append({"item_id": item_id, "deducted": out.get("used", qty),
+                                         "name": out.get("name"), "left": out.get("left")})
+                    else:
+                        failed += 1
+                except (httpx.HTTPError, ValueError):
+                    failed += 1
+    return {"success": True, "times_cooked": pref.times_cooked, "deducted": deducted,
+            "failed": failed, "pantry_unreachable": unreachable}
+
+
+# ============================================
 # Recipes by hand (catch-up Task 7; ported from pantrypal_premium 6d1214c without the pantry scope and plan gate)
 # ============================================
 

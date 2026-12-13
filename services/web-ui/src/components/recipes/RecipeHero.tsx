@@ -148,7 +148,7 @@ export function RecipeHero(p: RecipeHeroProps) {
         <div className="pp-rd-actions">
           <FavoriteButton favorite={p.favorite} colors={colors} onToggle={p.onToggleFavorite} />
           <button type="button" onClick={p.onStartCooking} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, padding: '0 24px', borderRadius: 999, background: colors.primary, color: colors.onPrimary, border: 0, fontWeight: 600, fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            <ChefHat size={20} aria-hidden="true" /> I cooked this
+            <ChefHat size={20} aria-hidden="true" /> Start cooking
           </button>
         </div>
       </div>
