@@ -32,8 +32,8 @@ export function Alert({ type = 'info', message, onClose, className = '' }: Alert
       <div style={{ flex: 1, fontSize: '14px' }}>{message}</div>
       {onClose && (
         <button
-          aria-label="Dismiss"
           onClick={onClose}
+          aria-label="Dismiss"
           style={{
             background: 'none', border: 'none', cursor: 'pointer',
             padding: spacing.xs, color: text, display: 'flex', alignItems: 'center',

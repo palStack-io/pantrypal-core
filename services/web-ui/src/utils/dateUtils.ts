@@ -1,4 +1,5 @@
 import type { ExpiryStatus } from '../types';
+import * as format from './format';
 import type { FreshnessState } from '../colors';
 
 /**
@@ -27,10 +28,16 @@ export function toLocalISODate(d: Date): string {
 }
 
 export function formatDate(dateString: string | null | undefined): string {
-  if (!dateString) return 'No expiry';
-  const date = parseLocalDate(dateString);
-  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
-  return date.toLocaleDateString('en-US', options);
+  if (!dateString) return "No expiry";
+  return format.date(parseLocalDate(dateString), { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+/** A date short enough for a phone table: "Dec 3" this year, "Jan 5, 2027" otherwise (polish 2026-11-30). */
+export function formatShortDate(dateString: string | null | undefined): string {
+  if (!dateString) return formatDate(dateString);
+  const d = parseLocalDate(dateString);
+  const sameYear = d.getFullYear() === new Date().getFullYear();
+  return format.date(d, sameYear ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function getDaysUntilExpiry(expiryDate: string | null | undefined): number | null {
@@ -54,14 +61,27 @@ export function getExpiryStatus(expiryDate: string | null | undefined): ExpirySt
 }
 
 export function getExpiryBadgeText(expiryDate: string | null | undefined): string {
-  if (!expiryDate) return 'No expiry';
+  if (!expiryDate) return "No expiry";
   const days = getDaysUntilExpiry(expiryDate);
-  if (days === null) return 'No expiry';
-  if (days < 0) return `Expired ${Math.abs(days)} days ago`;
-  if (days === 0) return 'Expires today!';
-  if (days === 1) return 'Expires tomorrow';
-  if (days <= 30) return `${days} days left`;
-  return `${Math.floor(days / 30)} months+`;
+  if (days === null) return "No expiry";
+  if (days < 0) return (Math.abs(days) === 1 ? `Date passed ${Math.abs(days)} day ago` : `Date passed ${Math.abs(days)} days ago`);
+  if (days === 0) return "Best used today";
+  if (days === 1) return "Best used by tomorrow";
+  if (days <= 30) return (days === 1 ? `${days} day left` : `${days} days left`);
+  return (Math.floor(days / 30) === 1 ? `${Math.floor(days / 30)}+ month` : `${Math.floor(days / 30)}+ months`);
+}
+
+const EXPIRY_STATUS_LABEL: Record<ExpiryStatus, string> = {
+  "none": "No expiry",
+  "good": "Fresh",
+  "warning": "Soon",
+  "critical": "Urgent",
+  "expired": "Expired",
+};
+
+/** Human label for an ExpiryStatus bucket ("Urgent", "Expired"...). */
+export function getExpiryStatusLabel(status: ExpiryStatus): string {
+  return EXPIRY_STATUS_LABEL[status];
 }
 
 /**
@@ -88,14 +108,10 @@ export function getFreshnessState(expiryDate: string | null | undefined): Freshn
  * light-mode ink.
  */
 export function getExpiryColor(expiryDate: string | null | undefined): string {
-  // *** MUST TRACK THE LIGHT RAMP IN `getFreshness` (colors.ts). ***
-  // These drifted once already: this table kept #a8690b (4.48:1) and #8a817a
-  // after colors.ts moved to the AA-clearing values, so the same state was one
-  // colour on a card and a different one in a table.
   const colorMap: Record<ExpiryStatus, string> = {
-    none: '#756c66',
-    good: '#336845',
-    warning: '#9c6109',
+    none: '#8a817a',
+    good: '#3f7d55',
+    warning: '#a8690b',
     critical: '#b4451f',
     expired: '#8f2d2d',
   };
@@ -125,11 +141,11 @@ export function getRelativeTime(dateString: string | null | undefined): string {
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
-  if (diffMins < 1) return 'Just now';
-  if (diffMins < 60) return `${diffMins} minute${diffMins > 1 ? 's' : ''} ago`;
-  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return (diffMins === 1 ? `${diffMins} minute ago` : `${diffMins} minutes ago`);
+  if (diffHours < 24) return (diffHours === 1 ? `${diffHours} hour ago` : `${diffHours} hours ago`);
+  if (diffDays < 7) return (diffDays === 1 ? `${diffDays} day ago` : `${diffDays} days ago`);
+  if (diffDays < 30) return (Math.floor(diffDays / 7) === 1 ? `${Math.floor(diffDays / 7)} week ago` : `${Math.floor(diffDays / 7)} weeks ago`);
   return formatDate(dateString);
 }
 

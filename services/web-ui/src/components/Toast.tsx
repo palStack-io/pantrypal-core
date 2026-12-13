@@ -71,9 +71,8 @@ export const useToast = () => useContext(ToastContext) as ToastContextValue;
 function ToastStack({ toasts, onHide }: { toasts: ToastData[]; onHide: (id: number) => void }) {
   if (!toasts.length) return null;
   return (
-    <div style={{ position: 'fixed', bottom: '24px', right: '24px', display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 9999, pointerEvents: 'none' }}>
+    <div className="bottom-docked" style={{ ['--bottom-dock' as string]: '24px', position: 'fixed', right: '24px', display: 'flex', flexDirection: 'column', gap: '10px', zIndex: 9999, pointerEvents: 'none' }}>
       {toasts.map(t => <ToastItem key={t.id} {...t} onHide={onHide} />)}
-      <style>{KEYFRAMES}</style>
     </div>
   );
 }
@@ -114,7 +113,9 @@ function ToastItem({ id, message, title, type, duration, action, onHide }: Toast
         border: `1px solid ${isDark ? cfg.border_dark : cfg.border_light}`,
         boxShadow: isDark ? '0 8px 32px rgba(0,0,0,0.6)' : '0 4px 24px rgba(0,0,0,0.1)',
         minWidth: '300px', maxWidth: '420px', pointerEvents: 'all',
-        animation: leaving ? 'toastOut 0.26s ease forwards' : 'toastIn 0.28s cubic-bezier(0.34,1.56,0.64,1) forwards',
+        animation: leaving ? 'toastOut 0.18s var(--ease-out)' : 'toastIn 0.24s var(--ease-out)',  // 2026-11-18: no bounce on a toast; exits faster than entrances
+        // The resting style of a leaving toast is gone: a skipped animation must not leave it showing.
+        opacity: leaving ? 0 : 1,
         cursor: 'default',
       }}
     >
@@ -123,23 +124,18 @@ function ToastItem({ id, message, title, type, duration, action, onHide }: Toast
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         {title && <div style={{ fontSize: '14px', fontWeight: '600', color: isDark ? '#f9fafb' : '#111827', marginBottom: '2px', letterSpacing: '-0.1px' }}>{title}</div>}
-        <div style={{ fontSize: '13.5px', lineHeight: '1.5', color: isDark ? '#d1d5db' : '#374151', fontWeight: title ? '400' : '500' }}>{message}</div>
+        <div style={{ fontSize: '14px', lineHeight: '1.5', color: isDark ? '#d1d5db' : '#374151', fontWeight: title ? '400' : '500' }}>{message}</div>
       </div>
       {action && (
-        <button onClick={() => { action.onClick(); dismiss(); }} style={{ flexShrink: 0, background: 'none', border: `1px solid ${cfg.accent}`, borderRadius: '6px', cursor: 'pointer', padding: '4px 10px', color: cfg.accent, fontSize: '12.5px', fontWeight: '700', alignSelf: 'center', whiteSpace: 'nowrap' }}>
+        <button onClick={() => { action.onClick(); dismiss(); }} style={{ flexShrink: 0, background: 'none', border: `1px solid ${cfg.accent}`, borderRadius: '6px', cursor: 'pointer', padding: '4px 10px', color: cfg.accent, fontSize: '13px', fontWeight: '700', alignSelf: 'center', whiteSpace: 'nowrap' }}>
           {action.label}
         </button>
       )}
-      <button onClick={dismiss} aria-label="Dismiss notification" style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: '2px', color: isDark ? '#6b7280' : '#9ca3af', display: 'flex', alignItems: 'center', borderRadius: '4px', transition: 'color 0.1s' }}>
+      <button onClick={dismiss} aria-label="Dismiss notification" style={{ flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: '2px', color: isDark ? '#6b7280' : '#9ca3af', display: 'flex', alignItems: 'center', borderRadius: '4px', transition: 'color 0.1s var(--ease-out)' }}>
         <X size={14} strokeWidth={2.5} />
       </button>
     </div>
   );
 }
-
-const KEYFRAMES = `
-  @keyframes toastIn  { from{opacity:0;transform:translateX(20px) scale(0.96)} to{opacity:1;transform:translateX(0) scale(1)} }
-  @keyframes toastOut { from{opacity:1;transform:translateX(0) scale(1)} to{opacity:0;transform:translateX(20px) scale(0.95)} }
-`;
 
 export default ToastProvider;
