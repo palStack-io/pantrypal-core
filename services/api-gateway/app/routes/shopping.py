@@ -39,6 +39,20 @@ async def create_shopping_list_item(item: dict, auth = Depends(require_write_sco
         logger.error("Shopping list service error: %s", e)
         raise HTTPException(status_code=500, detail="Shopping list service unavailable")
 
+# Declared before the /{item_id} routes: FastAPI matches in order, and "clear-checked" is not an int.
+@router.delete("/api/shopping-list/clear-checked")
+async def clear_checked_shopping_items(auth = Depends(require_write_scope)):
+    """Clear all checked items from shopping list"""
+    try:
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+            response = await client.delete(f"{INVENTORY_SERVICE_URL}/shopping-list/clear-checked", timeout=5.0)
+            response.raise_for_status()
+            return response.json()
+    except httpx.HTTPError as e:
+        logger.error("Shopping list service error: %s", e)
+        raise HTTPException(status_code=500, detail="Shopping list service unavailable")
+
+
 @router.get("/api/shopping-list/{item_id}")
 async def get_shopping_list_item(item_id: int, auth = Depends(get_current_auth)):
     """Get specific shopping list item"""
@@ -119,14 +133,3 @@ async def suggest_low_stock(auth = Depends(get_current_auth)):
         logger.error("Shopping list service error: %s", e)
         raise HTTPException(status_code=500, detail="Shopping list service unavailable")
 
-@router.delete("/api/shopping-list/clear-checked")
-async def clear_checked_shopping_items(auth = Depends(require_write_scope)):
-    """Clear all checked items from shopping list"""
-    try:
-        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
-            response = await client.delete(f"{INVENTORY_SERVICE_URL}/shopping-list/clear-checked", timeout=5.0)
-            response.raise_for_status()
-            return response.json()
-    except httpx.HTTPError as e:
-        logger.error("Shopping list service error: %s", e)
-        raise HTTPException(status_code=500, detail="Shopping list service unavailable")
