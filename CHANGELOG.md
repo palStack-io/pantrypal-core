@@ -41,6 +41,44 @@ changes" below if you use `AUTH_MODE=smart`, a reverse proxy, SSO, or API keys.
 - **Web app offline:** the service worker caches the inventory, shopping list, locations and categories for
   offline reading and clears that cache when you sign out. Signing out now also ends the session on the server.
 
+### Added: Core catches up with hosted pantryPal
+Everything below is in Core, complete and free, with no AI and no plan limits. The database gains new tables and
+columns on the first start after the upgrade; nothing to run by hand. Back up first, as always.
+
+- **A new look:** a side navigation on wide screens, Settings in the app, and a Not Found page.
+- **Inventory:** new item cards and filters.
+- **Item pages:**
+  - dates, prices you typed with the store, and your own photo of the item;
+  - "Opened it" and "Moved to the freezer" adjust the date;
+  - with no printed date, a name that clearly matches a USDA FoodKeeper product gets an "about" date. FoodKeeper's
+    data ships with pantryPal.
+- **Keep it longer:** storage tips, a Make food last page, and a weekly check-in ("used it, or tossed it?") with the
+  week's totals. Settings, Notifications shows the weekly card again.
+- **Shopping list:**
+  - grouped by store and aisle;
+  - pantryPal picks an aisle for each item, and remembers the aisle you choose for that name;
+  - adds made offline are sent once you're back online, and never twice;
+  - checked items move into the pantry (the API takes a `location` for somewhere else).
+- **Insights:** what is in your pantry and what to use first.
+- **Recipes:**
+  - add one by hand, or from a recipe page's link. The link is read from the page itself, with no AI; addresses on
+    your own network are refused.
+  - each recipe has its own page (`/recipes/<id>`), with what you have and what is missing. The missing items go to
+    the shopping list in one tap, and you can scale a recipe to the servings you need.
+- **Cooking mode:** step by step, with timers. When you finish, what you used comes out of the pantry.
+- **Meal plan:**
+  - suggestions from your own recipes that use what is about to expire, leaving out recipes with an allergy anyone in
+    the household has set;
+  - leftovers, which take nothing out of the pantry a second time, and meal times;
+  - allergies and diet in the welcome tour and in Settings, Meal planning;
+  - adding the plan's ingredients to the shopping list skips anything already on the list.
+- **Passkeys:** sign in with Touch ID, Face ID, a phone or a security key. Off until you set `WEBAUTHN_RP_ID` (see
+  `.env.example` and [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md)); passkeys need https.
+- **For the phone app:** `GET /api/auth/status` says `"server_edition": "core"` and `"api_version": 1`, and
+  `GET /api/features` lists what this server offers. See [docs/api-edition.md](docs/api-edition.md).
+- **Home Assistant:** shopping items take a `store_id` and an `aisle`. See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
+- **The web font** is bundled with the app; your browser no longer loads it from Google Fonts.
+
 ### Removed
 - Internal templates and build scripts that pushed to an old Docker Hub account, and the phone app build scripts
   (the phone app lives in its own repository).

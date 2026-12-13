@@ -144,7 +144,8 @@ Sign in with Touch ID, Face ID, a phone or a security key, with no password type
 - **Off until set up.** Set `WEBAUTHN_RP_ID` to the domain people use to reach pantryPal (for example
   `pantry.example.com`) and, if the sign-in page is served from more than one address, `WEBAUTHN_ORIGINS` (comma
   separated; default `https://<WEBAUTHN_RP_ID>`). `WEBAUTHN_RP_NAME` is the name in the prompt (default `pantryPal`);
-  `WEBAUTHN_SECRET` signs challenges (default `SECRET_KEY`). A passkey is bound to its domain for good, so choose it once.
+  `WEBAUTHN_SECRET` makes each person's passkey ID, so it is not their account ID (default `SECRET_KEY`; set it once and
+  leave it). A passkey works only on its domain, so choose `WEBAUTHN_RP_ID` once.
 - **https only.** Browsers offer passkeys on https and on `http://localhost`; elsewhere the page says why it can't.
 - **Adding one:** Settings, Security, Passkeys. Asks for your password first (an account that signs in with Google or
   SSO needs a sign-in in the last 10 minutes instead). An email says a passkey was added, when email is set up.

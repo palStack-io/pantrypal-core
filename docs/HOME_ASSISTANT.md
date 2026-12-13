@@ -21,6 +21,43 @@ sensor:
     scan_interval: 3600
 ```
 
+## Shopping list
+
+Add to the shopping list from an automation or a voice assistant with `rest_command`:
+
+```yaml
+rest_command:
+  pantry_add_to_shopping:
+    url: http://YOUR_SERVER:8888/api/shopping-list
+    method: POST
+    headers:
+      X-API-Key: YOUR_API_KEY_HERE
+    content_type: "application/json"
+    payload: '{"name": "{{ name }}", "quantity": {{ quantity | default(1) }}}'
+```
+
+Call it as `rest_command.pantry_add_to_shopping` with `name: Milk`. pantryPal picks an aisle for the item
+automatically. (A name with a double quote in it would break this JSON payload.)
+
+To choose the store or aisle yourself, add `store_id` and `aisle` to the payload:
+
+- **`store_id`:** the `id` of one of your stores. `GET /api/shopping-stores` lists them.
+- **`aisle`:** one of the keys in that same answer's `aisles` list: `produce`, `bakery`, `deli`, `meat`, `dairy`,
+  `breakfast`, `pantry`, `baking`, `snacks`, `drinks`, `alcohol`, `household`, `personal`, `pet`, `frozen`, `other`.
+
+An unknown aisle or store is refused with a 422 whose `code` is `unknown_aisle` or `unknown_store`. An aisle you choose
+for an item name is remembered for next time.
+
+**Other endpoints:**
+- `GET /api/shopping-list` reads the list. Each item carries `store_id`, `aisle` and `checked`.
+- `PUT /api/shopping-list/{id}` with `{"checked": true}` ticks an item.
+- `POST /api/shopping-list/add-checked-to-inventory` moves checked items into the inventory. Send
+  `{"location": "Fridge"}` to choose where; the default is Pantry.
+- `POST /api/shopping-list` accepts a `client_id`. Sending the same `client_id` twice adds the item once, so a
+  retried automation does not double it.
+
+A read-only API key can read but not change the list.
+
 ## Generate API Key
 
 1. Sign in to pantryPal web interface

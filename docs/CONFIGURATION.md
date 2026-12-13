@@ -34,6 +34,7 @@ believed.
 
 ### Authentication Features
 - **Session-based authentication** for web and mobile (extends automatically while in use)
+- **Passkeys** on the web (Touch ID, Face ID, a phone or a security key), once `WEBAUTHN_RP_ID` is set; https only
 - **API key support** for Home Assistant and service integrations
 - **Biometric authentication** on mobile (Face ID, Touch ID, Fingerprint)
 - **Google and Apple sign-in** (native ID-token verification)
@@ -103,6 +104,14 @@ Redirect-flow OIDC for self-hosted IdPs — Authentik, Keycloak, Authelia, Okta,
 | `OIDC_SCOPES` | `openid profile email` | OAuth scopes to request |
 | `OIDC_AUTO_LINK` | `true` | Link to an existing account by verified email |
 | `OIDC_AUTO_CREATE` | `true` | Create a new account on first login if no match |
+
+#### Passkeys
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `WEBAUTHN_RP_ID` | empty (passkeys off) | The domain people use to reach pantryPal, e.g. `pantry.example.com`. A passkey works only on that domain, so changing it later means adding passkeys again. |
+| `WEBAUTHN_ORIGINS` | `https://<WEBAUTHN_RP_ID>` | Where the sign-in page is served, comma separated |
+| `WEBAUTHN_RP_NAME` | `pantryPal` | The name shown in the passkey prompt |
+| `WEBAUTHN_SECRET` | `SECRET_KEY` | Makes each person's passkey ID, so it is not their account ID. Set it once and leave it. |
 
 #### Local Image Storage
 | Variable | Default | Description |

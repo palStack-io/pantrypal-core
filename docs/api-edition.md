@@ -15,7 +15,7 @@ pantryPal's phone app is one app for every server, hosted or self-hosted. It rea
   | `recipe_management` | `true` | Make and edit recipes by hand |
   | `url_import` | `true` | Import a recipe from a link (the built-in parser; no AI) |
   | `url_import_ai` | `false` | AI fallback for links the parser can't read (hosted only) |
-  | `community_share` | `false` | Sharing to the community library (hosted only) |
+  | `community_share` | `false` | Sharing recipes beyond your household (hosted only) |
 
   The keys match hosted pantryPal's, so the same app code reads both.
 
@@ -31,6 +31,10 @@ Every endpoint below keeps working, with the same path, method and response shap
   CHANGELOG.
 
 ## Endpoints Core serves (`api_version` 1)
+
+`POST /api/inventory/scan-receipt/confirm` keeps hosted's path because the phone app's typed list and barcode run
+call it, and so does the web app's "Type a list". On Core it saves a list the person has reviewed. Core reads no
+receipts.
 
 | Method | Path |
 |---|---|
