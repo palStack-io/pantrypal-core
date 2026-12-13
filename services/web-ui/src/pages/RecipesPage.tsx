@@ -1,6 +1,6 @@
 import { useStagger } from '../motion/useStagger';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { RefreshCw, Search, X, Plus, AlertTriangle, ChefHat, Heart, MoreHorizontal } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../colors';
@@ -54,6 +54,9 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   // 'list': the list's copy is showing; 'full': the recipe's own fetch landed; 'missing': not in this pantry (404).
   const [detailState, setDetailState] = useState<'list' | 'full' | 'missing' | 'failed'>('list');
+  const [detailTry, setDetailTry] = useState(0);
+  const selectedRef = useRef<Recipe | null>(null);
+  selectedRef.current = selectedRecipe && String(selectedRecipe.id) === recipeId ? selectedRecipe : null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [integrationProviders, setIntegrationProviders] = useState<string[]>([]);
@@ -210,10 +213,10 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
         // Anything else keeps whatever the list gave us.
         if (cancelled) return;
         if ((err as { response?: { status?: number } })?.response?.status === 404) setDetailState('missing');
-        else setDetailState('failed');   // with no copy from the list, say so rather than a skeleton forever
+        else setDetailState(s => (s === 'list' && selectedRef.current ? s : 'failed'));   // the list's copy stays if there is one
       });
     return () => { cancelled = true; };
-  }, [recipeId]);
+  }, [recipeId, detailTry]);
 
   const handleAddMissingToShoppingList = async (recipe: Recipe, e: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -236,7 +239,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
       if (detailState === 'failed') return (
         <div role="alert" style={{ padding: spacing.xl, color: colors.textPrimary }}>
           <p style={{ margin: `0 0 ${spacing.md}` }}>We couldn't load this recipe. Check your connection and try again.</p>
-          <button type="button" onClick={() => navigate(0)} style={{ minHeight: 44, padding: '0 18px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+          <button type="button" onClick={() => { setDetailState('list'); setDetailTry(n => n + 1); }} style={{ minHeight: 44, padding: '0 18px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
         </div>
       );
       return <div style={{ padding: spacing.xl }}><RecipeSkeleton count={1} /></div>;
@@ -343,7 +346,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
 
       {!loading && recipes.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: spacing.lg }}>
-          {recipes.map((recipe, i) => <RecipeCard key={recipe.id} style={stagger(i)} recipe={recipe} colors={colors} onToggleFavorite={handleToggleFavorite} onClick={() => handleRecipeClick(recipe)} onAddMissingToShoppingList={handleAddMissingToShoppingList} />)}
+          {recipes.map((recipe, i) => <RecipeCard key={recipe.id} style={stagger(i)} recipe={recipe} colors={colors} onToggleFavorite={(id, e) => handleToggleFavorite(id, e).catch(() => { /* said in a toast */ })} onClick={() => handleRecipeClick(recipe)} onAddMissingToShoppingList={handleAddMissingToShoppingList} />)}
         </div>
       )}
 

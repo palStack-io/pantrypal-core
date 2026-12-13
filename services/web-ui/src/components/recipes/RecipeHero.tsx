@@ -106,7 +106,7 @@ export function RecipeHero(p: RecipeHeroProps) {
         <span style={{ fontSize: 13, color: colors.textTertiary }}>
           {source}
           {times > 0 && <> · {((times) === 1 ? `Cooked once` : `Cooked ${times} times`)}</>}
-          {recipe.last_cooked && <> · {`Last made ${format.date(new Date(recipe.last_cooked), { month: 'short', day: 'numeric' })}`}</>}
+          {recipe.last_cooked && <> · {`Last made ${format.date(new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(recipe.last_cooked) ? recipe.last_cooked : `${recipe.last_cooked}Z`),   /* the server sends UTC without a zone */ { month: 'short', day: 'numeric' })}`}</>}
         </span>
 
         {facts.length > 0 && (

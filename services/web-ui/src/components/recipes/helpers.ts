@@ -65,7 +65,7 @@ export const addToShoppingList = async (items: { name: string; quantity: number;
   let failed = 0;
   for (const item of items) {
     const cleanName = extractIngredientName(item.name);
-    if (!cleanName || waiting.has(key(cleanName))) continue;
+    if (!cleanName.trim() || waiting.has(key(cleanName))) continue;
     waiting.add(key(cleanName));
     try {
       const result = await addShoppingItem({ name: cleanName, quantity: 1, category: 'Recipe Ingredients' }); // i18n-ignore: stored shopping category (data)
