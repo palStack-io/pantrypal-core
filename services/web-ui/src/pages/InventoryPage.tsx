@@ -395,7 +395,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
 
       {sortedItems.length === 0 && everLoaded && !loading && !error && !(effective.search || effective.location || effective.category || expiryParam) && (
         // A pantry with nothing in it yet: the default jar (it sways and steams for 5 s, then rests).
-        <EmptyState illustration="shelf" title="Ready for your first item" body="Scan a barcode or add one by hand, and we'll show you what to use first." />
+        <EmptyState illustration="shelf" title="Ready for your first item" body="Add what you have, one item or a whole typed list, and we'll show you what to use first." />
       )}
       {sortedItems.length === 0 && !loading && (error || effective.search || effective.location || effective.category || expiryParam) && (
         <EmptyState

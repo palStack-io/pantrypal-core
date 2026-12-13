@@ -134,6 +134,10 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
 
   useEffect(() => { if (serverConfigured) fetchOidcConfig(); }, [serverConfigured]);
 
+  // Open registration, as the server says (ALLOW_REGISTRATION; off by default). Unknown until it answers: Sign up only
+  // shows when the server takes new accounts, so nobody fills in a form it will refuse.
+  const [allowRegistration, setAllowRegistration] = useState<boolean | null>(null);
+
   const fetchOidcConfig = async () => {
     try {
       const response = await fetch('/api/auth/status');
@@ -141,6 +145,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
         const data = await response.json();
         if (data.oidc?.google_client_id) setGoogleClientId(data.oidc.google_client_id);
         if (data.oidc?.enabled) setGenericOidc({ enabled: true, provider_name: data.oidc.provider_name, login_url: data.oidc.login_url });
+        setAllowRegistration(data.allow_registration === true);
         if (data.demo_mode) { setDemoMode(true); setDemoAccounts(data.demo_accounts || []); setDemoSessionMinutes(data.demo_session_minutes || 10); }
       }
     } catch { /* OIDC is optional */ }
@@ -176,7 +181,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
     if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) { showError('Invalid URL - must start with http:// or https://'); return; }
     localStorage.setItem('API_BASE_URL', cleanUrl);
     setServerConfigured(true);
-    showSuccess('Server configured! You can now sign in or sign up.');
+    showSuccess('Server set. You can sign in now.');
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -288,7 +293,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <p style={{ fontSize: '20px', opacity: 0.9, marginBottom: spacing.xl }}>Part of palStack - Self-hosted solutions for modern homes</p>
             <h2 style={{ fontSize: '32px', marginBottom: spacing.md }}>Never let food go to waste again</h2>
             <div style={{ marginBottom: spacing.xl }}>
-              <Feature icon={<Barcode size={22} />} text="Scan barcodes with your phone" />
+              <Feature icon={<Barcode size={22} />} text="Add what you buy, one item or a whole list" />
               <Feature icon={<Bell size={22} />} text="Get notified about expiring items" />
               <Feature icon={<Home size={22} />} text="Integrate with Home Assistant" />
               <Feature icon={<LayoutGrid size={22} />} text="Track everything in one place" />
@@ -330,8 +335,13 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                 <GenericOidcButton config={genericOidc} />
                 <div style={{ display: 'flex', gap: spacing.md }}>
                   <button onClick={() => setView('login')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: 'none', background: colors.primary, color: colors.onPrimary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign In</button>
-                  <button onClick={() => setView('signup')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.primary}`, background: colors.card, color: colors.primary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign Up</button>
+                  {allowRegistration && <button onClick={() => setView('signup')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.primary}`, background: colors.card, color: colors.primary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign Up</button>}
                 </div>
+                {allowRegistration === false && (
+                  <p style={{ marginTop: spacing.md, textAlign: 'center', color: colors.textSecondary, fontSize: '14px' }}>
+                    No account yet? Ask whoever runs this pantryPal to add you.
+                  </p>
+                )}
               </>
             )}
           </div>
@@ -412,10 +422,17 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               {passkeysUnavailableReason(true)}
             </p>
           ))}
-          <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
-            Don't have an account?{' '}
-            <button onClick={() => setView('signup')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '16px', fontWeight: '600' }}>Sign up</button>
-          </div>
+          {allowRegistration === true && (
+            <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
+              Don't have an account?{' '}
+              <button onClick={() => setView('signup')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '16px', fontWeight: '600' }}>Sign up</button>
+            </div>
+          )}
+          {allowRegistration === false && (
+            <p style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary, fontSize: '14px' }}>
+              No account yet? Ask whoever runs this pantryPal to add you.
+            </p>
+          )}
         </div>
       </div>
     );
