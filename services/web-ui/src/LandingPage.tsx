@@ -181,7 +181,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
     if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) { showError('Invalid URL - must start with http:// or https://'); return; }
     localStorage.setItem('API_BASE_URL', cleanUrl);
     setServerConfigured(true);
-    showSuccess('Server configured! You can now sign in or sign up.');
+    showSuccess('Server set. You can sign in now.');
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -293,7 +293,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <p style={{ fontSize: '20px', opacity: 0.9, marginBottom: spacing.xl }}>Part of palStack - Self-hosted solutions for modern homes</p>
             <h2 style={{ fontSize: '32px', marginBottom: spacing.md }}>Never let food go to waste again</h2>
             <div style={{ marginBottom: spacing.xl }}>
-              <Feature icon={<Barcode size={22} />} text="Scan barcodes with your phone" />
+              <Feature icon={<Barcode size={22} />} text="Add what you buy, one item or a whole list" />
               <Feature icon={<Bell size={22} />} text="Get notified about expiring items" />
               <Feature icon={<Home size={22} />} text="Integrate with Home Assistant" />
               <Feature icon={<LayoutGrid size={22} />} text="Track everything in one place" />
@@ -337,6 +337,11 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                   <button onClick={() => setView('login')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: 'none', background: colors.primary, color: colors.onPrimary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign In</button>
                   {allowRegistration && <button onClick={() => setView('signup')} style={{ flex: 1, padding: spacing.lg, borderRadius: borderRadius.lg, border: `2px solid ${colors.primary}`, background: colors.card, color: colors.primary, fontSize: '18px', fontWeight: 'bold', cursor: 'pointer' }}>Sign Up</button>}
                 </div>
+                {allowRegistration === false && (
+                  <p style={{ marginTop: spacing.md, textAlign: 'center', color: colors.textSecondary, fontSize: '14px' }}>
+                    No account yet? Ask whoever runs this pantryPal to add you.
+                  </p>
+                )}
               </>
             )}
           </div>

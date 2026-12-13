@@ -68,7 +68,7 @@ export const tourSteps: TourStep[] = [
     arrow: 'bottom',
     label: "Adding things",
     title: "Add what you buy",
-    body: "Type a barcode and the product fills itself in, or add an item by hand. Give it a date and it joins the expiry list.",
+    body: "Add an item with its name and where it lives, or type a whole list at once. Give it a date and it joins the expiry list.",
   },
   {
     zoneId: 'tour-nav-recipes',
