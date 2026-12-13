@@ -15,7 +15,7 @@ export function PalstackFooter() {
   const link = { color: colors.textSecondary, textDecoration: 'none', minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 6px' } as const;
   const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
   return (
-    <footer role="contentinfo" style={{ marginTop: spacing.xxl, padding: `${spacing.md} ${spacing.xl} 88px`, /* 88px: room under the docked Add buttons, which sit bottom right */ borderTop: `1px solid ${colors.border}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: `0 ${spacing.lg}`, fontSize: '13px', color: colors.textSecondary }}>
+    <footer role="contentinfo" style={{ marginTop: spacing.xxl, padding: `${spacing.md} ${spacing.xl} 88px`, /* 88px: room under the docked Add buttons, which sit bottom right */ borderTop: `1px solid ${colors.border}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-start', gap: `0 ${spacing.lg}`, fontSize: '13px', color: colors.textSecondary }}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
         <img src="/palstack-128.png" alt="" width={20} height={20} style={{ borderRadius: '5px' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <span>
