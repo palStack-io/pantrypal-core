@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
-import { AlertTriangle, KeyRound, Trash2, UserX, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, KeyRound, ShoppingCart, Trash2, UserX, type LucideIcon } from 'lucide-react';
 import { Modal } from './Modal';
 import { getColors } from '../colors';
 import { useTheme } from '../context/ThemeContext';
@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 // Design pass 2026-12-03: the confirm dialog drew a 40px emoji (a warning sign by default). Callers still pass the
 // emoji they always did (the token sweep will move them to names); this maps each to a line icon from the house set.
 // '' means no icon. Anything unknown falls back to the warning icon rather than showing an emoji.
-const ICONS: Record<string, LucideIcon> = { '⚠️': AlertTriangle, '🗑️': Trash2, '👤': UserX, '🔑': KeyRound };
+const ICONS: Record<string, LucideIcon> = { '⚠️': AlertTriangle, '🗑️': Trash2, '👤': UserX, '🔑': KeyRound, '🛒': ShoppingCart };
 
 interface ConfirmOptions {
   title?: string;
@@ -19,9 +19,9 @@ interface ConfirmOptions {
 
 interface DialogState {
   message: string;
-  title: string;
-  confirmLabel: string;
-  cancelLabel: string;
+  title?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
   confirmVariant: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
   icon: string;
 }

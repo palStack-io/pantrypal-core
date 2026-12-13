@@ -108,10 +108,12 @@ export function getFreshnessState(expiryDate: string | null | undefined): Freshn
  * light-mode ink.
  */
 export function getExpiryColor(expiryDate: string | null | undefined): string {
+  // *** MUST TRACK THE LIGHT RAMP IN `getFreshness` (colors.ts). *** Core moved these to the AA-clearing values;
+  // hosted's copy still had the older ones (#a8690b is 4.48:1).
   const colorMap: Record<ExpiryStatus, string> = {
-    none: '#8a817a',
-    good: '#3f7d55',
-    warning: '#a8690b',
+    none: '#756c66',
+    good: '#336845',
+    warning: '#9c6109',
     critical: '#b4451f',
     expired: '#8f2d2d',
   };
