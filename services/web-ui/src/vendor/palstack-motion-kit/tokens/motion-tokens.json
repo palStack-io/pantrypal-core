@@ -1,0 +1,273 @@
+{
+  "version": 1,
+  "duration": {
+    "fast": 150,
+    "base": 250,
+    "slow": 400,
+    "celebrate": 2000
+  },
+  "easing": {
+    "standard": [
+      0.2,
+      0.7,
+      0.2,
+      1
+    ],
+    "enter": [
+      0.16,
+      1,
+      0.3,
+      1
+    ],
+    "spring": [
+      0.34,
+      1.56,
+      0.64,
+      1
+    ],
+    "send": [
+      0.5,
+      0,
+      0.6,
+      1
+    ],
+    "mobileSpring": {
+      "damping": 18,
+      "stiffness": 220
+    }
+  },
+  "depth": {
+    "perspective": 900,
+    "maxTilt": 6,
+    "levels": {
+      "rest": {
+        "lift": 0,
+        "scale": 1,
+        "shadow": "rest"
+      },
+      "lift": {
+        "lift": -2,
+        "scale": 1,
+        "shadow": "lift"
+      },
+      "float": {
+        "lift": -6,
+        "scale": 1,
+        "shadow": "float"
+      },
+      "pop": {
+        "lift": 0,
+        "scale": 1.04,
+        "shadow": "float"
+      }
+    },
+    "shadow": {
+      "rest": {
+        "y": 1,
+        "blur": 2,
+        "spread": 0,
+        "alpha": 0.08
+      },
+      "lift": {
+        "y": 8,
+        "blur": 18,
+        "spread": -8,
+        "alpha": 0.28
+      },
+      "float": {
+        "y": 18,
+        "blur": 34,
+        "spread": -14,
+        "alpha": 0.34
+      },
+      "pop": {
+        "y": 24,
+        "blur": 44,
+        "spread": -16,
+        "alpha": 0.42
+      }
+    }
+  },
+  "stagger": {
+    "step": 60,
+    "max": 6
+  },
+  "moves": {
+    "rise": {
+      "duration": 400,
+      "easing": "enter",
+      "y": 14,
+      "z": -40,
+      "tilt": 10
+    },
+    "lift": {
+      "duration": 250,
+      "easing": "standard",
+      "pressScale": 0.97
+    },
+    "sheet": {
+      "duration": 400,
+      "easing": "enter",
+      "y": 60,
+      "z": -120,
+      "tilt": 14
+    },
+    "flip": {
+      "duration": 520,
+      "easing": "spring",
+      "angle": 180
+    },
+    "pop": {
+      "duration": 380,
+      "easing": "spring",
+      "step": 80,
+      "from": 0
+    },
+    "fill": {
+      "duration": 700,
+      "easing": "enter",
+      "step": 80
+    },
+    "shuffle": {
+      "duration": 1100,
+      "easing": "standard"
+    },
+    "send": {
+      "duration": 900,
+      "easing": "send",
+      "fold": 55,
+      "x": 160,
+      "y": -140,
+      "z": -60,
+      "endScale": 0.3
+    },
+    "open": {
+      "easing": "enter",
+      "wobbleDeg": 3,
+      "start": {
+        "wobble": 0,
+        "flap": 280,
+        "out": 540,
+        "settle": 840,
+        "scene": 1100
+      },
+      "dur": {
+        "wobble": 360,
+        "flap": 400,
+        "out": 300,
+        "settle": 400
+      },
+      "tuck": {
+        "y": 60,
+        "scale": 0.4
+      },
+      "out": {
+        "y": -90,
+        "scale": 0.5
+      }
+    },
+    "count": {
+      "duration": 700,
+      "easing": "enter"
+    },
+    "celebrate": {
+      "duration": 2000,
+      "easing": "standard",
+      "liftDuration": 700,
+      "shineDuration": 1100,
+      "shineDelay": 150,
+      "burstDelay": 150
+    },
+    "spin": {
+      "duration": 800,
+      "easing": "linear"
+    },
+    "drain": {
+      "easing": "linear"
+    },
+    "step": {
+      "y": 12,
+      "duration": 200,
+      "easing": "enter"
+    },
+    "swap": {
+      "duration": 150
+    }
+  },
+  "reduced": {
+    "fade": 150,
+    "sendFade": 250
+  },
+  "theme": {
+    "aurora": 12000,
+    "gradientWave": 15000,
+    "meshA": 8000,
+    "meshB": 10000,
+    "starfield": 30000,
+    "sunset": 10000,
+    "ocean": 12000,
+    "neonPulse": 4000,
+    "particleA": 8000,
+    "particleB": 10000
+  },
+  "image": {
+    "fade": 200
+  },
+  "screen": {
+    "push": 250
+  },
+  "celebrate": {
+    "pieces": {
+      "web": 95,
+      "mobile": 40
+    },
+    "perspective": 600,
+    "fadeStart": 1800,
+    "palettes": {
+      "milestone": [
+        [
+          "#f43f5e",
+          "#c2264a"
+        ],
+        [
+          "#f5c842",
+          "#c99a1f"
+        ],
+        [
+          "#6366f1",
+          "#4245b8"
+        ],
+        [
+          "#22d3a0",
+          "#17a07a"
+        ],
+        [
+          "#fff6e0",
+          "#e8dcc0"
+        ]
+      ],
+      "anniversary": [
+        [
+          "#f5c842",
+          "#c99a1f"
+        ],
+        [
+          "#f8dc80",
+          "#d4b14d"
+        ],
+        [
+          "#fff6e0",
+          "#e8dcc0"
+        ],
+        [
+          "#f43f5e",
+          "#c2264a"
+        ],
+        [
+          "#f5c842",
+          "#c99a1f"
+        ]
+      ]
+    }
+  }
+}

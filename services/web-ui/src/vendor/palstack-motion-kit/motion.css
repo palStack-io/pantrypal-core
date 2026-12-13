@@ -1,0 +1,63 @@
+/* palstack-motion-kit: the CSS face. Every duration, easing and shadow is a --mk-* variable the provider writes from
+   motion-tokens.json; nothing here hard-codes a value. Use these classes for hover, press and enter states on markup
+   React does not animate; the components in moves.tsx do the choreography. Colours: the app sets --mk-shadow-rgb
+   (and --mk-accent, --mk-track for FillRing); defaults below. */
+:root { --mk-shadow-rgb: 40, 30, 20; }
+
+/* Lift (shadow half): the transform comes from <Lift>; this is the depth. */
+.mk-lift { transition: box-shadow var(--mk-base) var(--mk-ease); will-change: transform; }
+.mk-lift:hover, .mk-lift:focus-visible { box-shadow: var(--mk-shadow-lift); }
+.mk-lift:active { box-shadow: var(--mk-shadow-rest); }
+
+/* Hover pop: small controls (stars, picker tiles) grow to the "pop" depth level. */
+.mk-hover-pop { transition: transform var(--mk-base) var(--mk-ease-spring); }
+.mk-hover-pop:hover { transform: scale(var(--mk-depth-pop-scale)); }
+
+/* Plain controls that only need to react: buttons press in, chips and rows change colour, never snap. */
+.mk-press { transition: transform var(--mk-fast) var(--mk-ease), background-color var(--mk-fast) var(--mk-ease), border-color var(--mk-fast) var(--mk-ease), color var(--mk-fast) var(--mk-ease), opacity var(--mk-fast) var(--mk-ease); }
+.mk-press:active { transform: scale(var(--mk-press)); }
+.mk-fade { transition: opacity var(--mk-base) var(--mk-ease), background-color var(--mk-base) var(--mk-ease), border-color var(--mk-base) var(--mk-ease), color var(--mk-base) var(--mk-ease); }
+.mk-bar { transition: width var(--mk-slow) var(--mk-ease-enter); }
+
+/* Rise / Sheet / Pop for markup React does not own (third-party panels, dropdowns). Fill mode backwards: once in,
+   no transform stays behind (no stray containing block for fixed children). */
+@keyframes mk-rise { from { opacity: 0; transform: perspective(var(--mk-persp)) translate3d(0, var(--mk-rise-y), var(--mk-rise-z)) rotateX(var(--mk-rise-tilt)); } }
+@keyframes mk-sheet { from { opacity: 0; transform: perspective(var(--mk-persp)) translate3d(0, var(--mk-sheet-y), var(--mk-sheet-z)) rotateX(var(--mk-sheet-tilt)); } }
+@keyframes mk-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes mk-fade { from { opacity: 0; } }
+.mk-rise { animation: mk-rise var(--mk-slow) var(--mk-ease-enter) backwards; transform-origin: 50% 100%; }
+.mk-sheet { animation: mk-sheet var(--mk-slow) var(--mk-ease-enter) backwards; transform-origin: 50% 100%; }
+.mk-pop { animation: mk-pop var(--mk-pop-dur) var(--mk-ease-spring) backwards; }
+
+/* Fill, drawn upwards: a column grows from its base to its value (bar charts). */
+@keyframes mk-fill-y { from { transform: scaleY(0); } }
+.mk-fill-y { transform-origin: bottom; animation: mk-fill-y var(--mk-fill-dur) var(--mk-ease-enter) backwards; }
+
+/* Reduced versions (the app's data-motion="reduced", or the device before JS runs): movement becomes a short fade. */
+html[data-motion="reduced"] .mk-rise, html[data-motion="reduced"] .mk-sheet, html[data-motion="reduced"] .mk-pop {
+  animation: mk-fade var(--mk-reduced) linear backwards !important;
+}
+html[data-motion="reduced"] .mk-press:active, html[data-motion="reduced"] .mk-hover-pop:hover { transform: none; }
+html[data-motion="reduced"] .mk-fill-y { animation: none; }
+html[data-motion="reduced"] .mk-lift { will-change: auto; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .mk-rise, html:not([data-motion="full"]) .mk-sheet, html:not([data-motion="full"]) .mk-pop {
+    animation: mk-fade var(--mk-reduced) linear backwards !important;
+  }
+  html:not([data-motion="full"]) .mk-press:active, html:not([data-motion="full"]) .mk-hover-pop:hover { transform: none; }
+  html:not([data-motion="full"]) .mk-fill-y { animation: none; }
+}
+
+/* View switches crossfade (crossfade.ts): the browser's own fade at the fast token; nothing under reduced motion. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--mk-fast); animation-timing-function: var(--mk-ease); }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"])::view-transition-old(root), html:not([data-motion="full"])::view-transition-new(root) { animation: none; } }
+html[data-motion="reduced"]::view-transition-old(root), html[data-motion="reduced"]::view-transition-new(root) { animation: none; }
+
+/* Loading placeholders (from finPal, 2026-11-19): grey blocks in the page's shape that breathe slowly, instead of a
+   spinner. No shimmer sweep. The colour is the app's: --mk-skeleton, else --mk-track. Reduced: the blocks hold still.
+   The one infinite animation the kit allows outside a spinner, because it only runs while something is loading. */
+@keyframes mk-breathe { 50% { opacity: 0.55; } }
+.mk-skeleton { display: block; background: var(--mk-skeleton, var(--mk-track, rgba(127, 127, 127, 0.2))); border-radius: 8px;
+  animation: mk-breathe calc(var(--mk-slow) * 4) var(--mk-ease) infinite; }
+html[data-motion="reduced"] .mk-skeleton { animation: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .mk-skeleton { animation: none; } }

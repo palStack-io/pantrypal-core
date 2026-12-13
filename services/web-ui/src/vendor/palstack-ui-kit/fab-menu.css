@@ -1,0 +1,117 @@
+/* FabMenu. Motion reads the motion kit's tokens when the page has them (--mk-base, --mk-ease-out) and falls back
+   to the house values; reduced motion (the motion kit's html[data-motion="reduced"] or the device setting) keeps
+   only the fade. */
+.ui-fab {
+  position: fixed;
+  right: var(--ui-fab-right, 24px);
+  bottom: var(--ui-fab-bottom, 24px);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ui-fab-pair {
+  display: flex;
+  align-items: stretch;
+  height: var(--ui-fab-size, 52px);
+  border-radius: var(--ui-radius-pill, 999px);
+  box-shadow: var(--ui-shadow-floating);
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+  transition: box-shadow var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.ui-fab-main,
+.ui-fab-more {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  transition: background-color var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.ui-fab-main { padding: 0 20px 0 18px; border-radius: var(--ui-radius-pill, 999px); }
+.ui-fab[data-compact='true'] .ui-fab-main { padding: 0; width: var(--ui-fab-size, 52px); }
+
+/* With a toggle attached, the pair reads as one pill split by a hairline. */
+.ui-fab-main:has(+ .ui-fab-more) { border-radius: var(--ui-radius-pill, 999px) 0 0 var(--ui-radius-pill, 999px); padding-right: 14px; }
+.ui-fab-more {
+  width: 44px;
+  border-radius: 0 var(--ui-radius-pill, 999px) var(--ui-radius-pill, 999px) 0;
+  border-left: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+.ui-fab-more svg { transition: transform var(--mk-base, 200ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)); }
+.ui-fab[data-open='true'] .ui-fab-more svg { transform: rotate(180deg); }
+
+.ui-fab-main:hover,
+.ui-fab-more:hover,
+.ui-fab-main:focus-visible,
+.ui-fab-more:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
+.ui-fab-main:focus-visible,
+.ui-fab-more:focus-visible { outline: 2px solid var(--ui-ink); outline-offset: 2px; }
+.ui-fab-main:active,
+.ui-fab-more:active { background: color-mix(in srgb, currentColor 18%, transparent); }
+
+.ui-fab-icon { display: inline-flex; }
+
+.ui-fab-menu {
+  min-width: 220px;
+  padding: 6px;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card, 14px);
+  box-shadow: var(--ui-shadow-floating);
+  transform-origin: bottom right;
+  animation: ui-fab-menu-in var(--mk-base, 200ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.ui-fab-menu[hidden] { display: none; }
+
+.ui-fab-item {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  border-radius: var(--ui-radius-control, 10px);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.ui-fab-item:hover,
+.ui-fab-item:focus-visible { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); outline: none; }
+
+@keyframes ui-fab-menu-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-fab-menu-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+html[data-motion='reduced'] .ui-fab-menu { animation-name: ui-fab-menu-fade; }
+html[data-motion='reduced'] .ui-fab-more svg,
+html[data-motion='reduced'] .ui-fab-pair { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion='full']) .ui-fab-menu { animation-name: ui-fab-menu-fade; }
+  html:not([data-motion='full']) .ui-fab-more svg,
+  html:not([data-motion='full']) .ui-fab-pair { transition: none; }
+}

@@ -1,0 +1,65 @@
+/* TabRow. Colours from the --ui-* roles; motion reads the motion kit's tokens with the house fallbacks. The fade is a
+   mask, so it works on any background. */
+.ui-tabs {
+  position: relative;
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ui-tabs-list {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.ui-tabs-list::-webkit-scrollbar { display: none; }
+
+.ui-tabs[data-fade-end] .ui-tabs-list {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.ui-tabs[data-fade-start] .ui-tabs-list {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+.ui-tabs[data-fade-start][data-fade-end] .ui-tabs-list {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
+.ui-tab {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ui-ink-muted, var(--ui-ink));
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--mk-fast, 150ms) var(--mk-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.ui-tab:hover { color: var(--ui-ink); }
+.ui-tab[aria-selected="true"] {
+  color: var(--ui-ink);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--ui-accent);
+}
+.ui-tab:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+  border-radius: var(--ui-radius-control, 10px);
+}
+.ui-tab-icon { display: inline-flex; }
+
+html[data-motion="reduced"] .ui-tab { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .ui-tab { transition: none; }
+}
