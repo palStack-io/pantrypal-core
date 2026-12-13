@@ -338,8 +338,8 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
             body={
               filterCounts.all === 0
                 ? (hasIntegration
-                    ? "Add one by hand, or bring yours in from your recipe app."
-                    : "Add one by hand. Already keep recipes in Mealie or Tandoor? Connect it in Settings, Recipe integrations.")
+                    ? "Type one in, add one from a recipe page's link, or bring yours in from your recipe app."
+                    : "Type one in, or add one from a recipe page's link. Already keep recipes in Mealie or Tandoor? Connect it in Settings, Recipe integrations.")
                 : filterMode === 'expiring' ? "None of your expiring items match a saved recipe yet. Add one that uses them."
                 : filterMode === 'canMake' ? "Every saved recipe is missing at least one ingredient. Check the shopping list."
                 : filterMode === 'favorites' ? "Tap the heart on any recipe to keep it here."
