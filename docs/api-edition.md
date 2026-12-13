@@ -12,7 +12,7 @@ pantryPal's phone app is one app for every server, hosted or self-hosted. It rea
   | `quota_mode` | `"blocked"` | No AI quota on Core |
   | `ai_generations_remaining`, `quota_limit` | `0` | No AI quota on Core |
   | `quota_contact` | `null` | Hosted plan contact |
-  | `recipe_management` | `false` for now | Make and edit recipes by hand; `true` once Core has it |
+  | `recipe_management` | `true` | Make and edit recipes by hand |
   | `url_import` | `false` for now | Import a recipe from a link; `true` once Core has it |
   | `url_import_ai` | `false` | AI fallback for links the parser can't read (hosted only) |
   | `community_share` | `false` | Sharing to the community library (hosted only) |
@@ -121,6 +121,7 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `POST` | `/api/notifications/preferences` |
 | `GET` | `/api/prices/by-store` |
 | `GET` | `/api/prices/last` |
+| `POST` | `/api/recipes` |
 | `GET` | `/api/recipes/` |
 | `GET` | `/api/recipes/expiring` |
 | `GET` | `/api/recipes/favorites` |
@@ -133,8 +134,10 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `GET` | `/api/recipes/suggestions` |
 | `DELETE` | `/api/recipes/{recipe_id}` |
 | `GET` | `/api/recipes/{recipe_id}` |
+| `PATCH` | `/api/recipes/{recipe_id}` |
 | `POST` | `/api/recipes/{recipe_id}/cooked` |
 | `POST` | `/api/recipes/{recipe_id}/favorite` |
+| `POST` | `/api/recipes/{recipe_id}/scale-save` |
 | `PATCH` | `/api/recipes/{recipe_id}/notes` |
 | `GET` | `/api/shopping-list` |
 | `POST` | `/api/shopping-list` |

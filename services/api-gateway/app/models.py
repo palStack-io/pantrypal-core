@@ -288,6 +288,14 @@ class Recipe(Base):
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    # Where it came from and what the page said (catch-up Task 7): 'manual' | 'url_import' | 'mealie' | 'tandoor'.
+    source = Column(String(50))
+    nutrition = Column(JSON, nullable=True)  # {calories, protein_g, carbs_g, fat_g, fiber_g}, from an imported page
+    author = Column(String(255), nullable=True)      # an imported page's byline
+    site_name = Column(String(255), nullable=True)   # an imported page's site
+    # Ingredients normalised once on save, so matching against the pantry need not redo it per request.
+    normalized_ingredients = Column(JSON, nullable=True)
+    normalized_ingredient_names = Column(JSON, nullable=True)
     imported_at = Column(DateTime)
     last_synced = Column(DateTime)
 
@@ -324,7 +332,12 @@ class Recipe(Base):
             'imported_at': self.imported_at.isoformat() if self.imported_at else None,
             'external_provider': self.external_provider,
             'external_url': self.external_url,
+            'source': self.source,
+            'nutrition': self.nutrition,
+            'author': self.author,
+            'site_name': self.site_name,
             'imported_by_user_id': self.imported_by_user_id,
+            'system_recipe': False,   # hosted has shared library recipes; every Core recipe is the household's own
             # Default values for user-specific fields (will be overridden if user_prefs provided)
             'match_percentage': 0,
             'uses_expiring_items': False,
@@ -378,6 +391,12 @@ class UserRecipePreference(Base):
     missing_ingredient_count = Column(Integer, default=0)
     missing_ingredients = Column(JSON)
     expiring_ingredients = Column(JSON)
+
+    # Why a recipe matched: one entry per ingredient, and the weighted counts behind match_percentage (Task 8).
+    ingredient_matches = Column(JSON)
+    ignored_ingredient_count = Column(Integer, default=0)
+    weighted_available = Column(DECIMAL(8, 3))
+    weighted_total = Column(DECIMAL(8, 3))
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

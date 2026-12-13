@@ -44,6 +44,10 @@ def pg_engine():
 
     from app.models import Base
     Base.metadata.create_all(bind=engine)
+    # The start-up migrations too, as the gateway runs them: a test database kept between runs (scripts/test-env)
+    # already has its tables, and create_all never adds a column to a table that exists.
+    import app.database as database
+    database.run_migrations()
     yield engine
     engine.dispose()
 

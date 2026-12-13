@@ -327,6 +327,33 @@ export const markCooked = async (recipeId: string | number): Promise<unknown> =>
   return response.data;
 };
 
+// ── Recipes by hand (catch-up Task 7) ──────────────────────────────────────────
+
+export const createRecipe = async (data: Record<string, unknown>): Promise<Recipe> => {
+  const api = createApiInstance();
+  return (await api.post<Recipe>('/api/recipes', data)).data;
+};
+
+export const updateRecipe = async (recipeId: string | number, data: Record<string, unknown>): Promise<Recipe> => {
+  const api = createApiInstance();
+  return (await api.patch<Recipe>(`/api/recipes/${recipeId}`, data)).data;
+};
+
+/** Attach a photo to an already-saved recipe. Failure here must never lose the recipe itself: callers treat it as a
+ *  non-blocking warning. */
+export const uploadRecipeImage = async (recipeId: string | number, file: File): Promise<{ image_url: string }> => {
+  const api = createApiInstance();
+  const form = new FormData();
+  form.append('file', file);
+  return (await api.post(`/api/images/upload/recipe?recipe_id=${encodeURIComponent(String(recipeId))}`, form)).data;
+};
+
+/** Save a copy of a recipe for another number of servings. */
+export const scaleSaveRecipe = async (recipeId: string | number, servings: number): Promise<Recipe> => {
+  const api = createApiInstance();
+  return (await api.post<Recipe>(`/api/recipes/${recipeId}/scale-save`, { servings })).data;
+};
+
 export const deleteRecipe = async (recipeId: string | number): Promise<unknown> => {
   const api = createApiInstance();
   const response = await api.delete(`/api/recipes/${recipeId}`);

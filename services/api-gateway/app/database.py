@@ -157,6 +157,24 @@ def run_migrations():
         # Migration: Releases table
         _create_releases_table_if_missing(conn)
 
+        # Migration: recipes made by hand and imported from a link, and why a recipe matched (catch-up Tasks 7-8).
+        # Hosted pantryPal's ratings and thumbs counts are left out: they promote AI recipes to a shared library.
+        for table, column, kind in (
+            ("recipes", "source", "VARCHAR(50)"), ("recipes", "nutrition", "JSON"),
+            ("recipes", "author", "VARCHAR(255)"), ("recipes", "site_name", "VARCHAR(255)"),
+            ("recipes", "normalized_ingredients", "JSON"), ("recipes", "normalized_ingredient_names", "JSON"),
+            ("user_recipe_preferences", "ingredient_matches", "JSON"),
+            ("user_recipe_preferences", "ignored_ingredient_count", "INTEGER DEFAULT 0"),
+            ("user_recipe_preferences", "weighted_available", "DECIMAL(8, 3)"),
+            ("user_recipe_preferences", "weighted_total", "DECIMAL(8, 3)"),
+        ):
+            try:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {kind}"))
+                conn.commit()
+            except Exception as e:
+                conn.rollback()
+                print(f"Migration check for {table}.{column}: {e}")
+
         # Migration: one account per email address, whatever its case (skipped, with a log line for the admin,
         # while two accounts' addresses differ only in case)
         from .email_index import ensure_lower_email_index

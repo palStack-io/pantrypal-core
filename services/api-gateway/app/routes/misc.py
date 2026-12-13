@@ -290,7 +290,7 @@ CORE_FEATURES = {
     "ai_generations_remaining": 0,
     "quota_limit": 0,
     "quota_contact": None,
-    "recipe_management": False,  # turns True when recipes by hand arrive (catch-up Task 7)
+    "recipe_management": True,   # recipes by hand (catch-up Task 7)
     "url_import": False,  # turns True with import from a link (catch-up Task 9)
     "url_import_ai": False,
     "community_share": False,

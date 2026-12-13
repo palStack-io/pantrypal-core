@@ -12,7 +12,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
+import uuid as _uuid
+from datetime import datetime
 import httpx
 import logging
 
@@ -604,6 +606,251 @@ async def mark_cooked(
         "times_cooked": pref.times_cooked,
         "last_cooked": pref.last_cooked.isoformat()
     }
+
+
+# ============================================
+# Recipes by hand (catch-up Task 7; ported from pantrypal_premium 6d1214c without the pantry scope and plan gate)
+# ============================================
+
+class IngredientIn(BaseModel):
+    quantity: Optional[float] = Field(None, ge=0, le=1_000_000)
+    unit: Optional[str] = Field(None, max_length=40)
+    item: str = Field(min_length=1, max_length=300)
+    notes: Optional[str] = Field(None, max_length=300)
+    scalable: bool = True
+
+    @field_validator("item")
+    @classmethod
+    def _item_not_blank(cls, v):
+        if not v.strip():
+            raise ValueError("An ingredient needs a name")
+        return v.strip()
+
+
+def _check_steps_and_tags(steps, tags):
+    for step in steps or []:
+        if len(step) > 5000:
+            raise ValueError("A step can be up to 5,000 characters")
+    if tags is not None and (len(tags) > 30 or any(len(t) > 50 for t in tags)):
+        raise ValueError("Up to 30 tags of up to 50 characters")
+
+
+NUTRITION_KEYS = {"calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sugar_g", "sodium_mg"}
+
+
+def _check_nutrition(v):
+    if v is None:
+        return v
+    if set(v) - NUTRITION_KEYS:
+        raise ValueError(f"nutrition takes only {', '.join(sorted(NUTRITION_KEYS))}")
+    for k, n in v.items():
+        if n is not None and (isinstance(n, bool) or not isinstance(n, (int, float)) or not 0 <= n <= 100_000):
+            raise ValueError(f"nutrition {k} must be a number from 0 to 100,000")
+    return v
+
+
+RECIPE_SOURCES = ("manual", "url_import")
+
+
+class RecipeCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=5000)
+    ingredients: List[IngredientIn] = Field(default_factory=list, max_length=200)
+    instructions: List[str] = Field(default_factory=list, max_length=200)
+    prep_time: Optional[int] = Field(None, ge=0, le=10000)
+    cook_time: Optional[int] = Field(None, ge=0, le=10000)
+    servings: int = Field(4, ge=1, le=1000)
+    difficulty: Optional[str] = Field(None, max_length=50)
+    cuisine: Optional[str] = Field(None, max_length=100)
+    tags: Optional[List[str]] = None
+    nutrition: Optional[dict] = None
+    source: str = "manual"
+    source_url: Optional[str] = Field(None, max_length=500)  # the original page (url_import only); external_url is 500
+    author: Optional[str] = Field(None, max_length=255)
+    site_name: Optional[str] = Field(None, max_length=255)
+
+    @field_validator("source")
+    @classmethod
+    def _known_source(cls, v):
+        if v not in RECIPE_SOURCES:
+            raise ValueError(f"source must be one of {', '.join(RECIPE_SOURCES)}")
+        return v
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v):
+        if not v.strip():
+            raise ValueError("A recipe needs a name")
+        return v.strip()
+
+    @field_validator("nutrition")
+    @classmethod
+    def _nutrition(cls, v):
+        return _check_nutrition(v)
+
+    @model_validator(mode="after")
+    def _steps_and_tags(self):
+        _check_steps_and_tags(self.instructions, self.tags)
+        return self
+
+
+class RecipeUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = Field(None, max_length=5000)
+    ingredients: Optional[List[IngredientIn]] = Field(None, max_length=200)
+    instructions: Optional[List[str]] = Field(None, max_length=200)
+    prep_time: Optional[int] = Field(None, ge=0, le=10000)
+    cook_time: Optional[int] = Field(None, ge=0, le=10000)
+    servings: Optional[int] = Field(None, ge=1, le=1000)
+    difficulty: Optional[str] = Field(None, max_length=50)
+    cuisine: Optional[str] = Field(None, max_length=100)
+    tags: Optional[List[str]] = None
+    nutrition: Optional[dict] = None
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("A recipe needs a name")
+        return v.strip() if v is not None else v
+
+    @field_validator("nutrition")
+    @classmethod
+    def _nutrition(cls, v):
+        return _check_nutrition(v)
+
+    @model_validator(mode="after")
+    def _steps_and_tags(self):
+        _check_steps_and_tags(self.instructions, self.tags)
+        return self
+
+
+# Fields an edit may clear by sending null; the rest keep their value when null is sent.
+CLEARABLE = {"description", "prep_time", "cook_time", "difficulty", "cuisine", "nutrition"}
+
+
+def _scaled_name(name: str, servings: int) -> str:
+    suffix = f" ({servings} servings)"
+    return (name or "Recipe")[:255 - len(suffix)] + suffix     # the column holds 255
+
+
+class ScaleSaveRequest(BaseModel):
+    servings: int = Field(ge=1, le=1000)
+
+
+def _normalized_recipe_fields(db: Session, ingredients: List[dict]) -> dict:
+    matcher = get_recipe_matcher(db)
+    return {
+        "normalized_ingredients": matcher.normalize_ingredients_for_storage(ingredients),
+        "normalized_ingredient_names": matcher.normalized_names_for_storage(ingredients),
+    }
+
+
+@router.post("", status_code=201)
+async def create_recipe(body: RecipeCreate, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Make a recipe by hand (or save a link's preview, Task 9). Every household member sees it."""
+    ingredients = [i.model_dump() for i in body.ingredients]
+    now = datetime.utcnow()
+    recipe = Recipe(
+        id=str(_uuid.uuid4()),
+        imported_by_user_id=current_user.id,
+        name=body.name,
+        description=body.description,
+        ingredients=ingredients,
+        **_normalized_recipe_fields(db, ingredients),
+        instructions=body.instructions,
+        prep_time=body.prep_time,
+        cook_time=body.cook_time,
+        total_time=(body.prep_time or 0) + (body.cook_time or 0) or None,
+        servings=body.servings,
+        difficulty=body.difficulty,
+        cuisine=body.cuisine,
+        tags=body.tags or [],
+        nutrition=body.nutrition,
+        source=body.source,
+        external_url=body.source_url,
+        author=body.author,
+        site_name=body.site_name,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(recipe)
+    db.commit()
+    db.refresh(recipe)
+    return recipe.to_dict()
+
+
+@router.patch("/{recipe_id}")
+async def update_recipe(recipe_id: str, body: RecipeUpdate, current_user: User = Depends(get_current_user),
+                        db: Session = Depends(get_db)):
+    """Edit a recipe: only the fields sent change. Any household member may (recipes are shared)."""
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if value is None and field not in CLEARABLE:
+            continue
+        setattr(recipe, field, value)
+    if body.ingredients is not None:
+        normalized = _normalized_recipe_fields(db, recipe.ingredients or [])
+        recipe.normalized_ingredients = normalized["normalized_ingredients"]
+        recipe.normalized_ingredient_names = normalized["normalized_ingredient_names"]
+    if {"prep_time", "cook_time"} & body.model_fields_set:
+        recipe.total_time = (recipe.prep_time or 0) + (recipe.cook_time or 0) or None
+    recipe.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(recipe)
+    return recipe.to_dict(user_prefs=get_user_preference(db, current_user.id, recipe_id))
+
+
+@router.post("/{recipe_id}/scale-save", status_code=201)
+async def scale_and_save(recipe_id: str, body: ScaleSaveRequest, current_user: User = Depends(get_current_user),
+                         db: Session = Depends(get_db)):
+    """Save a copy of a recipe for another number of servings. Ingredients marked not scalable keep their amount."""
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    scale = body.servings / max(1, recipe.servings or 1)
+    scaled_ingredients = []
+    for ing in (recipe.ingredients or []):
+        if not isinstance(ing, dict):          # an imported line kept as plain text: nothing to scale
+            scaled_ingredients.append(ing)
+            continue
+        ing_copy = dict(ing)
+        q = ing_copy.get("quantity")
+        if ing_copy.get("scalable", True) and isinstance(q, (int, float)) and not isinstance(q, bool):
+            ing_copy["quantity"] = max(round(q * scale, 3), 0.001) if q > 0 else q
+            ing_copy.pop("display", None)      # an imported "1 1/2 cups" no longer says the amount
+        scaled_ingredients.append(ing_copy)
+    now = datetime.utcnow()
+    scaled = Recipe(
+        id=str(_uuid.uuid4()),
+        imported_by_user_id=current_user.id,
+        name=_scaled_name(recipe.name, body.servings),
+        description=recipe.description,
+        ingredients=scaled_ingredients,
+        **_normalized_recipe_fields(db, scaled_ingredients),
+        instructions=recipe.instructions,
+        prep_time=recipe.prep_time,
+        cook_time=recipe.cook_time,
+        total_time=recipe.total_time,
+        servings=body.servings,
+        difficulty=recipe.difficulty,
+        cuisine=recipe.cuisine,
+        tags=recipe.tags,
+        nutrition=recipe.nutrition,
+        category=recipe.category,
+        source="manual",
+        external_url=recipe.external_url,   # the copy keeps the original's credit
+        author=recipe.author,
+        site_name=recipe.site_name,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(scaled)
+    db.commit()
+    db.refresh(scaled)
+    return scaled.to_dict()
 
 
 @router.delete("/{recipe_id}")
