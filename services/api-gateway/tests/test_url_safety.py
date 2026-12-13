@@ -182,11 +182,12 @@ def test_failed_retry_raises_the_plain_error(monkeypatch):
 
 
 class _FakeCurlResponse:
-    def __init__(self, status, headers=None, body=b""):
+    def __init__(self, status, headers=None, body=b"", primary_ip="93.184.216.34"):
         self.status_code = status
         self.headers = headers or {}
         self.encoding = "utf-8"
         self._body = body
+        self.primary_ip = primary_ip   # the address curl connected to
 
     async def aiter_content(self):
         yield self._body
@@ -319,7 +320,8 @@ def test_the_whole_fetch_has_one_deadline(monkeypatch):
 
 @pytest.mark.parametrize("url", ["http://93.184.216.34:22/", "http://93.184.216.34:6379/", "http://93.184.216.34:0/",
                                  "http://exa_mple.com/", "http://exa%2Fmple.com/", "http://example.com./",
-                                 "http://exa..mple.com/"])
+                                 "http://exa..mple.com/", "http://user@93.184.216.34/", "http://127.0.0.1\\@93.184.216.34/",
+                                 "http://[2606:2800:220:1::1]/", "http://exa mple.com/"])
 def test_odd_ports_and_odd_host_names_are_refused(url):
     recipe_crawler, url_safety = _mods()
     assert url_safety.is_public_http_url(url) is False
@@ -359,3 +361,22 @@ def test_the_chrome_retry_is_pinned_with_a_real_curl_list():
     c = Curl()
     c.setopt(CurlOpt.RESOLVE, ["recipes.example:443:93.184.216.34"])
     c.close()
+
+
+
+def test_curl_gets_the_rebuilt_url_and_refuses_an_unreported_address(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    assert url_safety._rebuilt("https://Recipes.Example:443/a?b=1#top", "recipes.example", 443) == "https://recipes.example/a?b=1"
+    asked = _patch_curl(monkeypatch, {"https://93.184.216.34/r": _FakeCurlResponse(200, {"content-type": "text/html"}, b"<html>x</html>", primary_ip="")})
+    with pytest.raises(url_safety.UnsafeURL):
+        asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 5))
+    assert asked == ["https://93.184.216.34/r"]
+
+
+def test_the_retry_inflates_under_the_cap_too(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    import gzip
+    bomb = gzip.compress(b"a" * (url_safety.MAX_BYTES + 10))
+    _patch_curl(monkeypatch, {"https://93.184.216.34/r": _FakeCurlResponse(200, {"content-type": "text/html", "content-encoding": "gzip"}, bomb)})
+    with pytest.raises(ValueError, match="too large"):
+        asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 5))

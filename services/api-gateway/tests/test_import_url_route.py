@@ -74,3 +74,21 @@ def test_the_rate_limit_counts_the_account_not_the_credential():
     other = Request({"type": "http", "headers": [(b"authorization", b"Bearer something-else")], "client": ("1.2.3.4", 1)})
     other.state.pp_caller = "u1"
     assert _per_caller_key(other) == "user:u1"
+
+
+
+def test_api_key_callers_get_their_own_allowance():
+    import asyncio
+    from types import SimpleNamespace
+    from starlette.requests import Request
+    from app.routes.recipes import _per_caller_key, _remember_caller
+    default = SimpleNamespace(id="default-user-001")
+    keys = []
+    for key_id in ("k1", "k2"):
+        req = Request({"type": "http", "headers": [], "client": ("1.2.3.4", 1)})
+        asyncio.run(_remember_caller(req, current_user=default, auth={"type": "api_key", "id": key_id}))
+        keys.append(_per_caller_key(req))
+    assert keys == ["user:key-k1", "user:key-k2"]
+    req = Request({"type": "http", "headers": [], "client": ("1.2.3.4", 1)})
+    asyncio.run(_remember_caller(req, current_user=default, auth={"type": "trusted_network"}))
+    assert _per_caller_key(req) == "ip:1.2.3.4"

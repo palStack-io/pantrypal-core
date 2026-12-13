@@ -74,9 +74,13 @@ def _resolve_public(url: str) -> Tuple[str, int, str]:
     """(host, port, address) for a public http(s) URL: every address the name resolves to must be public, and the
     connection goes to the first of them. Raises UnsafeURL otherwise."""
     try:
+        if "\\" in url or any(ord(c) < 33 for c in url):
+            raise UnsafeURL("characters")       # backslashes and spaces read differently in different URL parsers
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             raise UnsafeURL("not http(s)")
+        if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
+            raise UnsafeURL("userinfo")
         port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
         if port not in ALLOWED_PORTS:
             raise UnsafeURL("port")
@@ -92,12 +96,12 @@ def _resolve_public(url: str) -> Tuple[str, int, str]:
     return host, port, str(ips[0])
 
 
-_HOST_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789.-:")
+_HOST_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789.-")
 
 
 def _ascii_host(name: str) -> str:
-    """The name as DNS sees it (IDNA), lower case, letters, digits, dots and hyphens only (an IPv6 literal keeps its
-    colons). Anything else is refused, so every client that reads the URL means the same host."""
+    """The name as DNS sees it (IDNA), lower case, letters, digits, dots and hyphens only. Anything else (an IPv6
+    literal included) is refused, so every client that reads the URL means the same host."""
     try:
         ascii_name = name.encode("idna").decode("ascii").lower() if not name.isascii() else name.lower()
     except (UnicodeError, ValueError):
@@ -141,6 +145,15 @@ def _check_headers(headers) -> None:
     ctype = (headers.get("content-type") or "").split(";")[0].strip().lower()
     if ctype not in HTML_TYPES:
         raise ValueError("That link is not a web page.")
+
+
+def _rebuilt(url: str, host: str, port: int) -> str:
+    """The URL made again from its checked parts: scheme, the ASCII host, port, path and query. Nothing else survives,
+    so a client reads exactly the host that was checked."""
+    parsed = urlparse(url)
+    default = 443 if parsed.scheme == "https" else 80
+    netloc = host if port == default else f"{host}:{port}"
+    return parsed._replace(netloc=netloc, params="", fragment="").geturl()
 
 
 def _pinned(url: str, host: str, port: int, ip: str) -> Tuple[str, dict]:
@@ -265,11 +278,16 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
         # curl actually used is checked as well. (curl_cffi passes RESOLVE as a curl list; CONNECT_TO it does not.)
         address = f"[{ip}]" if ":" in ip else ip
         pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{address}"]}
+        target = _rebuilt(current, host, port)   # the RESOLVE key matches the URL's host by construction
         async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin, trust_env=False) as session:
-            resp = await session.request("GET", current, allow_redirects=False, stream=True, accept_encoding="identity")
+            resp = await session.request("GET", target, allow_redirects=False, stream=True, accept_encoding="identity")
             try:
-                used = getattr(resp, "primary_ip", "") or ""
-                if used and ipaddress.ip_address(used.strip("[]")) != ipaddress.ip_address(ip):
+                used = (getattr(resp, "primary_ip", "") or "").strip("[]")
+                try:
+                    same = ipaddress.ip_address(used) == ipaddress.ip_address(ip)
+                except ValueError:
+                    same = False                     # no address reported: refuse rather than trust it
+                if not same:
                     raise UnsafeURL("That address can't be imported — only public web pages are supported.")
                 status = resp.status_code
                 if status in (301, 302, 303, 307, 308):
@@ -282,7 +300,7 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
                     raise ValueError(f"The page answered {status}.")
                 # Asked for identity, so curl does not inflate: what arrives is counted as it came.
                 _check_headers(resp.headers)
-                body = await _read_capped(resp.aiter_content())
+                body = await _read_capped(resp.aiter_content(), resp.headers.get("content-encoding", ""))
                 return _text(body, resp.encoding), current
             finally:
                 await resp.aclose()

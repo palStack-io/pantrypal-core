@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 from ..database import get_db
 from ..models import User, Recipe, RecipeIntegration, UserRecipePreference
-from ..auth import get_current_user, require_admin
+from ..auth import get_current_auth, get_current_user, require_admin
 from ..local_storage_service import get_local_storage_service, LocalStorageService
 from ..recipe_import_service import get_recipe_import_service, RecipeImportService
 from ..recipe_matcher import get_recipe_matcher, RecipeMatcher
@@ -623,8 +623,14 @@ def _per_caller_key(request: Request) -> str:
     return f"user:{user_id}" if user_id else "ip:" + get_client_ip(request)
 
 
-async def _remember_caller(request: Request, current_user: User = Depends(get_current_user)) -> User:
-    request.state.pp_caller = current_user.id
+async def _remember_caller(request: Request, current_user: User = Depends(get_current_user),
+                           auth: dict = Depends(get_current_auth)) -> User:
+    # An API key, a trusted network and sign-in-off all act as one shared default user: key those by the API key's
+    # own id, or by address, so they do not share one allowance.
+    if auth.get("type") == "api_key" and auth.get("id"):
+        request.state.pp_caller = f"key-{auth['id']}"
+    elif auth.get("type") == "session":
+        request.state.pp_caller = current_user.id
     return current_user
 
 
