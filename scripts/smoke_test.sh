@@ -4,7 +4,7 @@
 # Usage: ./scripts/smoke_test.sh [BASE_URL]
 # Defaults to http://localhost:8888 (nginx port from docker-compose).
 # Requires: curl. jq is used when available for nicer output.
-set -euo pipefail
+set -uo pipefail   # no -e: a failed request is counted as a FAIL, and the summary always prints
 
 BASE_URL="${1:-http://localhost:8888}"
 BODY_FILE="$(mktemp)"
@@ -21,9 +21,17 @@ fail() { echo -e "${red}FAIL${reset}  $1"; FAIL=$((FAIL+1)); ERRORS+=("$1"); }
 info() { echo -e "${yellow}────${reset}  $1"; }
 
 json() {
-  if command -v jq &>/dev/null; then echo "$1" | jq -r "$2" 2>/dev/null; else
-    # fallback: crude key extraction
-    echo "$1" | grep -o "\"${2#.}\"\s*:\s*\"[^\"]*\"" | head -1 | cut -d'"' -f4
+  # json BODY .key.path -> the value, or nothing (never fails)
+  if command -v jq &>/dev/null; then echo "$1" | jq -r "$2 // empty" 2>/dev/null || true; else
+    echo "$1" | python3 -c '
+import json, sys
+try:
+    v = json.load(sys.stdin)
+    for k in sys.argv[1].lstrip(".").split("."):
+        v = v.get(k) if isinstance(v, dict) else None
+    print("" if v is None else v)
+except Exception:
+    pass' "$2" 2>/dev/null || true
   fi
 }
 
@@ -35,7 +43,8 @@ http() {
   [[ -n "$body" ]] && args+=(-d "$body")
   [[ -n "${AUTH_HEADER:-}" ]] && args+=(-H "Authorization: Bearer $AUTH_HEADER")
   [[ -n "${API_KEY_HEADER:-}" ]] && args+=(-H "X-API-Key: $API_KEY_HEADER")
-  STATUS=$(curl "${args[@]}")
+  : > "$BODY_FILE"
+  STATUS=$(curl "${args[@]}") || STATUS="000"   # 000: the request did not complete
   RESP=$(cat "$BODY_FILE")
 }
 
@@ -212,8 +221,11 @@ http GET "$BASE_URL/api/users/me"
 check "GET /api/users/me → 200" 200
 
 http PATCH "$BASE_URL/api/users/me" \
-  "{\"display_name\":\"Smoke Tester\"}"
+  "{\"full_name\":\"Smoke Tester\"}"
 check "PATCH /api/users/me → 200" 200
+
+http GET "$BASE_URL/api/users/me"
+check "GET /api/users/me shows the new name" 200 ".full_name" "Smoke Tester"
 
 # ── 8. read-only API key check ───────────────────────────────────────────────
 info "8. API Key auth"
@@ -257,7 +269,8 @@ if [[ -n "$ADMIN_PASS" ]] && [[ "$USING_ADMIN_ACCOUNT" == "0" ]]; then
     http GET "$BASE_URL/api/admin/users"
     USER_ID=$(echo "$RESP" | python3 -c "
 import sys, json
-users = json.load(sys.stdin)
+data = json.load(sys.stdin)
+users = data["users"] if isinstance(data, dict) else data
 u = next((x for x in users if x.get('username')=='${TEST_USER}'), None)
 print(u['id'] if u else '')
 " 2>/dev/null || true)
