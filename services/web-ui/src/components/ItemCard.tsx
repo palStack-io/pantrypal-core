@@ -13,9 +13,13 @@ import ChoicePopover from './ChoicePopover';
 import { RevealImage } from './ui/RevealImage';
 import { Lift } from '../vendor/palstack-motion-kit';
 import { familyOf, pictureFor } from './items/cardTime';
+import CardTip from './tips/CardTip';
+import type { QuickTip } from '../api';
 import { useTimeWords } from './items/useTimeWords';
 
 interface ItemCardProps {
+  /** On Expiring soon: the quickest way to keep this item longer (Keep it longer). */
+  tip?: QuickTip | null;
   item: Item;
   onEdit: (item: Item) => void;
   /** Clicking the card opens the item's page (2026-12-08); the menu's Edit still opens the form. Defaults to onEdit. */
@@ -50,10 +54,7 @@ interface ItemCardProps {
  * - Past-date cards offer "Check it", the check-in page: Used it / Tossed there remove the item, so they are not one
  *   stray click away on a card.
  */
-/** Core gets the check-in page with catch-up Task 6, which flips this. */
-const CHECK_IN_AVAILABLE = false;
-
-export function ItemCard({ item, onEdit, onOpen, onDelete, onQRLabel, onSelect, isSelected, onQuantityChange, nudge, style, hidePlace, onChanged }: ItemCardProps) {
+export function ItemCard({ item, onEdit, onOpen, onDelete, onQRLabel, onSelect, isSelected, onQuantityChange, nudge, style, hidePlace, tip, onChanged }: ItemCardProps) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
   const tints = getFamilyTints(isDark);
@@ -153,12 +154,11 @@ export function ItemCard({ item, onEdit, onOpen, onDelete, onQRLabel, onSelect, 
 
         {voiceText && <p style={{ margin: 0, fontSize: typography.size.sm, lineHeight: typography.leading.snug, color: tone.fg }}>{voiceText}</p>}
         {!tag && <p style={{ margin: 0, fontSize: typography.size.sm, color: colors.textTertiary }}>No expiry date</p>}
-        {/* Keep it longer tips join here with catch-up Task 6. */}
+        {tip && !expired && <CardTip item={item} tip={tip} onChanged={onChanged ?? (() => {})} />}
 
-        {/* The check-in page joins with catch-up Task 6; until then the card has no "Check it" link. */}
-        {expired && CHECK_IN_AVAILABLE && (
+        {expired && (
           <Link to="/check-in" onClick={(e) => e.stopPropagation()}
-            style={{ alignSelf: 'flex-start', marginTop: '4px', minHeight: '36px', display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: borderRadius.md, border: `1px solid ${colors.borderDark}`, color: colors.textPrimary, fontSize: typography.size.sm, fontWeight: typography.weight.semibold, textDecoration: 'none' }}>
+            style={{ alignSelf: 'flex-start', marginTop: '4px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 14px', borderRadius: borderRadius.md, border: `1px solid ${colors.borderDark}`, color: colors.textPrimary, fontSize: typography.size.sm, fontWeight: typography.weight.semibold, textDecoration: 'none' }}>
             Check it
           </Link>
         )}

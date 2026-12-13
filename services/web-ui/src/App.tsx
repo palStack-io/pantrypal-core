@@ -15,6 +15,8 @@ import { getItems, getCurrentUser, isServerConfigured, logout } from './api';
 import { setSessionExpiredHandler } from './authEvents';
 import { rememberIntendedPath, takeIntendedPath } from './utils/intendedPath';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { CheckinPage } from './pages/CheckinPage';
+import { MakeFoodLastPage } from './pages/MakeFoodLastPage';
 import { RouteFade } from './motion/RouteFade';
 import PalstackFooter from './components/PalstackFooter';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
@@ -34,7 +36,7 @@ import './App.css';
  * Paths the app serves, kept beside the <Routes> block below. A signed-out visitor on any other path sees Not Found;
  * one on these sees sign-in and lands back here after.
  */
-const KNOWN_ROUTES = ['/', '/inventory', '/add', '/shopping', '/insights', '/recipes', '/meal-plan', '/settings', '/verify-email', '/reset-password'];
+const KNOWN_ROUTES = ['/', '/inventory', '/add', '/check-in', '/make-food-last', '/shopping', '/insights', '/recipes', '/meal-plan', '/settings', '/verify-email', '/reset-password'];
 
 function isKnownRoute(pathname: string): boolean {
   return KNOWN_ROUTES.includes(pathname);   // /recipes/:id joins with the recipe page (catch-up Task 8)
@@ -199,6 +201,8 @@ function AppContent() {
             <Route path="/" element={<InventoryPage sidebarFilters={filters} />} />
             <Route path="/inventory" element={<InventoryPage sidebarFilters={filters} />} />
             <Route path="/add" element={<Navigate to="/inventory?add=1" replace />} />
+            <Route path="/check-in" element={<CheckinPage />} />
+            <Route path="/make-food-last" element={<MakeFoodLastPage />} />
             <Route path="/shopping" element={<ShoppingListPage />} />
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/recipes" element={<RecipesPage currentUser={currentUser} />} />

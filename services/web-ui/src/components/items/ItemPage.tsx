@@ -6,7 +6,8 @@ import { useTheme } from '../../context/ThemeContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { getExpiryBadgeText, parseLocalDate } from '../../utils/dateUtils';
 import * as format from '../../utils/format';
-import { deleteItem } from '../../api';
+import { answerCheckin } from '../../api';
+import KeepItLonger from '../tips/KeepItLonger';
 import { addShoppingItem } from '../../api';
 import type { Item } from '../../types';
 import { useToast } from '../Toast';
@@ -68,8 +69,7 @@ export default function ItemPage({ item, onClose, onEditAll, onSave, onChanged, 
         await onSave(item.id, { quantity: qty - 1 });
         toast.success((qty - 1 === 1 ? `Took one out. ${qty - 1} left.` : `Took one out. ${qty - 1} left.`));
       } else {
-        // The check-in (catch-up Task 6) records "used" for Insights; until then the last one simply leaves the pantry.
-        await deleteItem(item.id);
+        await answerCheckin(Number(item.id), 'used');
         onChanged();
         onClose();
         toast.success(`${item.name} is marked as used. Nice.`);
@@ -172,7 +172,7 @@ export default function ItemPage({ item, onClose, onEditAll, onSave, onChanged, 
             </div>
           </dl>
           <div className="ip-price"><LastPrice itemId={item.id} /></div>
-          {/* Keep it longer tips join here with catch-up Task 6. */}
+          <KeepItLonger itemId={item.id} />
 
           <div className="ip-foot">
             <button type="button" className="ik-pill ik-ghost" onClick={toShopping}><ShoppingCart size={16} aria-hidden="true" /> Add to shopping list</button>
