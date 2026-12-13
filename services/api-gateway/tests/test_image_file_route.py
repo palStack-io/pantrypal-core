@@ -38,12 +38,12 @@ def storage(tmp_path, monkeypatch):
 
 
 def _signed_in_as(monkeypatch, user_id):
-    async def fake_current_user(*args, **kwargs):
+    async def fake_owner_id(*args, **kwargs):
         if user_id is None:
             raise HTTPException(status_code=401, detail="Not authenticated")
-        return _User(user_id)
+        return user_id
 
-    monkeypatch.setattr(images, "get_current_user", fake_current_user)
+    monkeypatch.setattr(images, "get_image_owner_id", fake_owner_id)
 
 
 def _get(storage, bucket, path):
@@ -146,7 +146,7 @@ def test_custom_upload_route_refuses_a_path_like_item_id(storage, monkeypatch):
     upload = UploadFile(io.BytesIO(png), filename="x.png", headers=Headers({"content-type": "image/png"}))
     with pytest.raises(HTTPException) as e:
         asyncio.run(images.upload_custom_image(item_id="../../u2/items/i1", file=upload,
-                                               current_user=_User("u1"), storage=storage, db=None))
+                                               owner_id="u1", storage=storage, db=None))
     assert e.value.status_code == 400
 
 
