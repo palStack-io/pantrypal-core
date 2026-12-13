@@ -44,3 +44,20 @@ def test_items_carry_picture_key_null_until_pictures_arrive(client):
     _item(client, name="Milk")
     row = client.get("/items").json()[0]
     assert "picture_key" in row and row["picture_key"] is None
+
+
+def test_old_rows_with_empty_columns_still_list(client, session_factory):
+    """Rows written before defaults existed (category, location, quantity, flags or dates null) must not 500 the list."""
+    from sqlalchemy import text
+    db = session_factory()
+    try:
+        db.execute(text("INSERT INTO items (name, category, location, quantity, manually_added, qr_label_generated, "
+                        "added_date, updated_date) VALUES ('Old jar', NULL, NULL, NULL, NULL, NULL, NULL, NULL)"))
+        db.commit()
+    finally:
+        db.close()
+    r = client.get("/items")
+    assert r.status_code == 200, r.text
+    assert any(row["name"] == "Old jar" for row in r.json())
+    assert client.get("/items", params={"limit": 10}).status_code == 200
+    assert client.get("/items/expiring").status_code == 200
