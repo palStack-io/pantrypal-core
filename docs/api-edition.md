@@ -32,6 +32,9 @@ Every endpoint below keeps working, with the same path, method and response shap
 
 ## Endpoints Core serves (`api_version` 1)
 
+`POST /api/inventory/scan-receipt/confirm` keeps hosted's path because the phone app's typed list and barcode run
+call it. On Core it saves a list the person has reviewed. Core reads no receipts.
+
 | Method | Path |
 |---|---|
 | `GET` | `/api/admin/stats` |

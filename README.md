@@ -86,12 +86,16 @@ No install at all? The **[live demo](https://pantrydemo.palstack.io)** shows the
 | | pantryPal Core (this repo, self-hosted) | Hosted pantryPal (palstack.io) |
 |---|---|---|
 | Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
-| Shared shopping list, recipes from Mealie or Tandoor, meal plan | Yes | Yes |
+| Item pages, your own item photos, dates from USDA FoodKeeper, storage tips, the weekly check-in | Yes | Yes |
+| Shopping list by store and aisle, prices by store, works offline | Yes | Yes |
+| Recipes by hand, from a link or from Mealie or Tandoor; cooking mode | Yes | Yes |
+| Meal plan with suggestions from your own recipes, leftovers and meal times | Yes | Yes |
+| Insights | Yes | Yes |
 | Home Assistant and API keys | Yes | Yes |
-| Password and Google sign-in | Yes | Yes |
+| Password, passkey and Google sign-in | Yes | Yes |
 | Any OIDC provider (Authentik, Keycloak, Authelia, Entra ID) | Yes | No |
 | Households | One shared pantry per server | Several pantries, with paid plans |
-| Receipt scanning, AI recipe suggestions | No | Paid plans |
+| Receipt scanning, recipes and plans written by AI | No | Paid plans |
 | Backups | Built-in backup container you run | Managed |
 | Phone app (iOS and Android), with Apple sign-in | In the works: a one-time fee, from January 2027 | Included |
 
@@ -105,16 +109,28 @@ Everything in Core stays open source and complete. The hosted edition funds this
 - **Inventory by location.** Fridge, freezer, pantry or your own locations, with categories, quantities and notes.
 - **Barcode lookup.** Scan with a phone camera or type a code; product details come from Open Food Facts (with a
   UPCitemDB fallback) and are cached for 30 days. Items without a barcode can be added by hand.
+- **Item pages.** Each item's dates, where it is kept, what you paid and where, and a photo you take yourself.
+- **Dates you can trust.** The printed date comes first. With none, a name that clearly matches a
+  [USDA FoodKeeper](https://catalog.data.gov/dataset/fsis-foodkeeper-data) product gets an "about" date, marked as an
+  estimate; "Opened it" and "Moved to the freezer" adjust it. FoodKeeper's data ships with pantryPal.
 - **Expiry tracking.** Four levels (upcoming, warning, critical, expired), an Expiring Soon view and a waste watch.
-- **Shared shopping list.** One list for the household; checked items move into the inventory.
-- **Recipes.** Import from your own [Mealie](https://mealie.io) or [Tandoor](https://tandoor.dev) server, see which
-  recipes you can make now, and which use items about to expire.
-- **Meal plan.** A household meal calendar built from your recipes, with an `.ics` download for your calendar app.
+- **Keep it longer.** Storage tips for what is about to go off, a Make food last page, and a weekly check-in
+  ("used it, or tossed it?") with the week's totals: used in time, used in cooking, lost to waste.
+- **One shopping list for the household,** grouped by store and aisle, with prices by store. It keeps working
+  when the connection drops and catches up when it is back; checked items move into the inventory.
+- **Recipes.** Add your own by hand, from a recipe page's link (read from the page itself, no AI), or from your own
+  [Mealie](https://mealie.io) or [Tandoor](https://tandoor.dev) server. Each recipe shows what you have and adds
+  what is missing to the shopping list; scale it to the servings you need.
+- **Cooking mode.** Step by step with timers; when you finish, what you used comes out of the pantry.
+- **Meal plan.** A household meal calendar built from your recipes, with suggestions that use what is about to
+  expire (picked from your own recipes, no AI, leaving out anything with an allergy anyone in the household has set),
+  leftovers, meal times, and an `.ics` download for your calendar app.
+- **Insights.** What is in your pantry and what to use first: how items got there, top categories and locations.
 - **QR labels and CSV export** for jars, leftovers and backups of your data.
 - **Home Assistant.** Read expiring items and manage the shopping list over the REST API with an API key.
   See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
-- **Sign-in your way.** Password accounts, Google sign-in, or any OIDC provider (Authentik, Keycloak, Authelia,
-  Okta, Microsoft Entra ID).
+- **Sign-in your way.** Password accounts, passkeys (Touch ID, Face ID, a phone or a security key; needs https),
+  Google sign-in, or any OIDC provider (Authentik, Keycloak, Authelia, Okta, Microsoft Entra ID).
 - **Installable web app** with dark mode. Your inventory and shopping list stay readable when the connection drops.
 
 <p align="center">
@@ -136,9 +152,10 @@ A few lookups do leave your server, and you can see each one in the code:
 - **Barcode lookups** send the barcode (nothing else) to [Open Food Facts](https://world.openfoodfacts.org), and to
   UPCitemDB when Open Food Facts has no match. Results are cached for 30 days.
 - **Recipe imports** talk only to the Mealie or Tandoor server you configure.
+- **Adding a recipe from a link** fetches that one page from the site you paste. pantryPal refuses addresses on your
+  own network, and reads only the recipe on the page.
 - **Sign-in with Google or an OIDC provider**, only if you switch it on, talks to that provider.
 - **Email** goes through the SMTP server you set, only if you set one.
-- **The web app's font** is loaded by your browser from Google Fonts.
 
 If someone else runs your server, they hold the database, the backups and the mail server. That is true of any app you
 do not host yourself; the difference is that you can read every line of this one.
@@ -148,8 +165,9 @@ do not host yourself; the difference is that you can read every line of this one
 | Guide | What's in it |
 |---|---|
 | [Configuration](docs/CONFIGURATION.md) | Every `.env` setting, sign-in modes, the shared household, recipe integrations |
-| [Authentication](docs/AUTHENTICATION.md) | Sessions, API keys, Google and OIDC setup |
+| [Authentication](docs/AUTHENTICATION.md) | Sessions, passkeys, API keys, Google and OIDC setup |
 | [Home Assistant](docs/HOME_ASSISTANT.md) | Sensors, shopping-list automations, API keys |
+| [API edition](docs/api-edition.md) | How the phone app tells a Core server from hosted, and the endpoints Core answers |
 | [Deployment](docs/DEPLOYMENT.md) | Reverse proxies, HTTPS, Portainer |
 | [Backup and restore](docs/BACKUP_AND_RESTORE.md) | Scheduled backups and how to restore them |
 | [Email link troubleshooting](docs/TROUBLESHOOTING_EMAIL_LINKS.md) | When reset links point at the wrong address |
