@@ -282,3 +282,15 @@ def test_seeds_are_idempotent(session_factory):
         assert db.query(main.LocationDB).count() == len(main.LOCATIONS_SEED)
     finally:
         db.close()
+
+
+def test_demo_inventory_seeds_once(session_factory):
+    db = session_factory()
+    try:
+        main.seed_demo_inventory(db)
+        count = db.query(main.ItemDB).count()
+        assert count == len(main.DEMO_INVENTORY_ITEMS) > 0
+        main.seed_demo_inventory(db)                       # an install with items is left alone
+        assert db.query(main.ItemDB).count() == count
+    finally:
+        db.close()
