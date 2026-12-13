@@ -22,6 +22,8 @@ test('a failed confirmation email is reported, not promised', () => {
   const text = profileUpdateMessage({ email_verification_sent: false }, false);
   assert.match(text, /could not send the confirmation email/);
   assert.doesNotMatch(text, /Check your new email address/);
+  assert.doesNotMatch(text, /try again later/i);  // saving again sends nothing: the address is no longer a change
+  assert.match(text, /before you can sign in again/);
 });
 
 test('messages about the confirmation email stay on screen; a plain save clears', () => {

@@ -12,7 +12,7 @@ export const profileUpdateMessage = (data: ProfileUpdateResponse | null | undefi
   if (data?.email_verification_sent === true) {
     parts.push('Check your new email address for a link to confirm it.');
   } else if (data?.email_verification_sent === false) {
-    parts.push('We could not send the confirmation email to your new address. Try again later, or ask your admin to check the email settings.');
+    parts.push('We could not send the confirmation email to your new address. Ask your admin to check the email settings: you need to confirm the new address before you can sign in again.');
   }
   return parts.join(' ');
 };
