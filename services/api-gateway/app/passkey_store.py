@@ -10,6 +10,8 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Optional
 
+from sqlalchemy import delete
+
 from . import palstack_passkeys as kit
 from .models import OIDCConnection, PasskeyChallenge, User, UserPasskey
 from .models import Session as SessionModel
@@ -28,8 +30,13 @@ NOT_SET_UP = "Passkeys are not set up on this server."
 _said_off = False
 
 
+def _secret() -> str:
+    return os.getenv("WEBAUTHN_SECRET") or os.getenv("SECRET_KEY") or ""
+
+
 def enabled() -> bool:
-    return bool(os.getenv("WEBAUTHN_RP_ID", "").strip())
+    """On only when settings() would succeed: a relying-party ID and a secret to sign challenges with."""
+    return bool(os.getenv("WEBAUTHN_RP_ID", "").strip()) and bool(_secret())
 
 
 def settings() -> kit.Settings:
@@ -40,7 +47,7 @@ def settings() -> kit.Settings:
             logger.info("Passkeys are off: set WEBAUTHN_RP_ID (and WEBAUTHN_ORIGINS) to this server's address to use them.")
             _said_off = True
         raise PasskeyError(NOT_SET_UP)
-    secret = os.getenv("WEBAUTHN_SECRET") or os.getenv("SECRET_KEY") or ""
+    secret = _secret()
     origins = os.getenv("WEBAUTHN_ORIGINS", "").strip() or f"https://{rp_id}"
     try:
         return kit.Settings.from_values(rp_id, origins, os.getenv("WEBAUTHN_RP_NAME", "pantryPal"), secret)
@@ -57,17 +64,20 @@ def _new_challenge(db, purpose: str, challenge: str, user_id: Optional[str] = No
 
 
 def _take_challenge(db, challenge_id, purpose: str, user_id: Optional[str] = None) -> str:
-    """Single use: deleted and committed whether or not the rest succeeds."""
-    row = db.get(PasskeyChallenge, challenge_id) if isinstance(challenge_id, str) and challenge_id else None
+    """Single use: deleted and committed whether or not the rest succeeds. One DELETE ... RETURNING, so two
+    requests with the same challenge cannot both take it (the second finds nothing and gets EXPIRED, not a 500)."""
+    if not (isinstance(challenge_id, str) and challenge_id):
+        raise PasskeyError(kit.EXPIRED)
+    row = db.execute(
+        delete(PasskeyChallenge).where(PasskeyChallenge.id == challenge_id).returning(
+            PasskeyChallenge.challenge, PasskeyChallenge.purpose, PasskeyChallenge.user_id, PasskeyChallenge.expires_at)
+    ).first()
+    db.commit()
     if row is None:
         raise PasskeyError(kit.EXPIRED)
-    purpose_ok = row.purpose == purpose and row.expires_at >= datetime.utcnow() and row.user_id == user_id
-    challenge = row.challenge
-    db.delete(row)
-    db.commit()
-    if not purpose_ok:
+    if not (row.purpose == purpose and row.expires_at >= datetime.utcnow() and row.user_id == user_id):
         raise PasskeyError(kit.EXPIRED)
-    return challenge
+    return row.challenge
 
 
 def _public(p: UserPasskey) -> dict:

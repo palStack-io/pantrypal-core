@@ -209,3 +209,65 @@ def test_passkeys_go_with_the_account(client):
         assert db.execute(text("SELECT count(*) FROM user_passkeys WHERE user_id = :u"), {"u": uid}).scalar() == 0
     finally:
         db.close()
+
+
+def test_unverified_email_gets_no_session_by_passkey(client, monkeypatch):
+    """The same rule as a password: with email set up, an unverified address cannot sign in."""
+    from passkey_device import Device
+    from app.routes import auth as auth_routes
+    from app import pg_auth
+    uid, h = _user()
+    d = Device()
+    _add(client, h, d)
+    monkeypatch.setattr(auth_routes, "is_email_configured", lambda: True)
+    monkeypatch.setattr(pg_auth, "is_email_verified", lambda user_id: False)
+    r = _signin(client, d)
+    assert r.status_code == 403 and "session_token" not in r.text
+
+
+def test_demo_refuses_adding_at_both_steps(client, monkeypatch):
+    from passkey_device import Device
+    from app.routes import passkeys as routes
+    _, h = _user()
+    b = client.post("/api/passkeys/register/options", headers=h, json={"password": PW}).json()
+    monkeypatch.setattr(routes, "DEMO_MODE", True)
+    r = client.post("/api/passkeys/register/verify", headers=h,
+                    json={"challenge_id": b["challenge_id"], "credential": Device().create(b["options"], ORIGIN)})
+    assert r.status_code == 403
+    assert client.post("/api/passkeys/register/options", headers=h, json={"password": PW}).status_code == 403
+
+
+def test_not_one_person_is_403_not_401(client):
+    """An API key is signed in but is not a person: 403, so the web app does not take it for an ended session."""
+    from app.routes.passkeys import _session_user
+    from fastapi import HTTPException
+    try:
+        _session_user({"type": "api_key", "name": "Home Assistant"})
+    except HTTPException as exc:
+        assert exc.status_code == 403
+    else:
+        raise AssertionError("an API key must not manage passkeys")
+
+
+def test_status_off_without_a_signing_secret(client, monkeypatch):
+    monkeypatch.delenv("WEBAUTHN_SECRET", raising=False)
+    monkeypatch.setenv("SECRET_KEY", "")
+    assert client.get("/api/auth/passkey/status").json() == {"enabled": False}
+
+
+def test_a_challenge_is_taken_once(client):
+    from app import passkey_store as store
+    from app.database import SessionLocal
+    db = SessionLocal()
+    try:
+        cid = store._new_challenge(db, "signin", "abc")
+        db.commit()
+        assert store._take_challenge(db, cid, "signin") == "abc"
+        try:
+            store._take_challenge(db, cid, "signin")
+        except store.PasskeyError as exc:
+            assert str(exc) == store.kit.EXPIRED
+        else:
+            raise AssertionError("a challenge must be single use")
+    finally:
+        db.close()

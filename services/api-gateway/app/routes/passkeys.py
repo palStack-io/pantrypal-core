@@ -6,6 +6,7 @@ Managing: GET /api/passkeys, POST /api/passkeys/register/options (your password;
 password is random: a sign-in in the last 10 minutes), POST /api/passkeys/register/verify, PUT and DELETE
 /api/passkeys/{id}."""
 import logging
+import os
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -14,7 +15,6 @@ from pydantic import BaseModel
 from .. import passkey_store as store
 from .. import pg_auth
 from ..auth import get_current_auth
-import os
 
 from ..gateway_common import APP_URL, AUTH_MODE, limiter
 
@@ -43,7 +43,9 @@ class RenameBody(BaseModel):
 
 def _session_user(auth: dict) -> dict:
     if auth.get("type") != "session" or not auth.get("id"):
-        raise HTTPException(status_code=401, detail="Sign in to manage passkeys")
+        # 403, not 401: an API key or a trusted-network visit is signed in, just not as one person with a session,
+        # and the web app treats a 401 as "your session ended" and signs the person out.
+        raise HTTPException(status_code=403, detail="Sign in with your account to manage passkeys")
     return auth
 
 
@@ -79,12 +81,15 @@ async def passkey_verify(request: Request, body: VerifyBody, response: Response)
     from .auth import _start_session
     if AUTH_MODE not in ["full", "smart"]:
         raise HTTPException(status_code=400, detail="Sign-in is not available in this mode")
+    ip_address = request.client.host if request.client else None
     try:
         user_id = store.signin_verify(body.challenge_id, body.credential)
     except store.PasskeyError as exc:
+        logger.warning("AUDIT failed_login method=passkey reason=%s ip=%s", exc, ip_address)
         raise HTTPException(status_code=401, detail=str(exc))
     user = pg_auth.login_payload_for(user_id)
     if not user:
+        logger.warning("AUDIT failed_login method=passkey user_id=%s reason=inactive_or_missing ip=%s", user_id, ip_address)
         raise HTTPException(status_code=401, detail=store.kit.SIGNIN_FAILED)
     return _start_session(request, response, user)
 
@@ -120,6 +125,8 @@ async def register_options(request: Request, body: RegisterOptionsBody, auth=Dep
 @limiter.limit("10/minute")
 async def register_verify(request: Request, body: RegisterVerifyBody, auth=Depends(get_current_auth)):
     user = _session_user(auth)
+    if DEMO_MODE or auth.get("is_demo"):
+        raise HTTPException(status_code=403, detail="Passkeys can't be added on the demo.")
     try:
         passkey = store.register_verify(user["id"], body.challenge_id, body.credential, body.name)
     except store.PasskeyError as exc:
