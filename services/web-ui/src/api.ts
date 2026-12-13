@@ -3,7 +3,7 @@ import { clearOfflineData } from './offlineData';
 import { notifySessionExpired } from './authEvents';
 // Every item write tells the side nav and the top bar (they listen for ITEMS_CHANGED_EVENT), as hosted's API does.
 import { emitInventoryChanged } from './utils/inventoryEvents';
-import type { Item, ShoppingItem, ShopStore, ShoppingActionResult, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats, DateEstimate, LastPrice, LineEstimate, ConfirmItem } from './types';
+import type { Item, ShoppingItem, ShopStore, ShoppingActionResult, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, ItemStats, DateEstimate, LastPrice, LineEstimate, ConfirmItem } from './types';
 
 const DEFAULT_API_URL = '';
 
@@ -52,7 +52,7 @@ export const getApiBaseUrlFromStorage = (): string => storage.getItem('API_BASE_
 export const removeApiBaseUrl = (): void => { storage.removeItem('API_BASE_URL'); };
 export const isServerConfigured = (): boolean => true;
 
-const createApiInstance = (): AxiosInstance => {
+export const createApiInstance = (): AxiosInstance => {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const apiKey = getApiKey();
   if (apiKey) headers['X-API-Key'] = apiKey;
@@ -492,44 +492,18 @@ export const revokeApiKey = async (keyId: string): Promise<void> => {
 
 // ── Meal plan ────────────────────────────────────────────────────────────────
 
-export const getMealPlan = async (start: string, end: string): Promise<MealPlanEntry[]> => {
+// The meal plan's calls live in mealplanApi.ts (catch-up Task 12).
+
+export interface CookingPreferences { dietary: string[]; allergens: string[]; cuisines?: string[]; skill_level?: string | null; max_cook_time?: number | null }
+
+export const getCookingPreferences = async (): Promise<CookingPreferences> => {
   const api = createApiInstance();
-  const response = await api.get<{ entries: MealPlanEntry[] }>('/api/meal-plan', { params: { start, end } });
-  return response.data.entries;
+  return (await api.get<CookingPreferences>('/api/user/cooking-preferences')).data;
 };
 
-export const createMealEntry = async (entry: NewMealEntry): Promise<MealPlanEntry> => {
+export const updateCookingPreferences = async (prefs: Partial<CookingPreferences>): Promise<CookingPreferences> => {
   const api = createApiInstance();
-  return (await api.post<MealPlanEntry>('/api/meal-plan/entries', entry)).data;
-};
-
-export const updateMealEntry = async (
-  id: string,
-  patch: Partial<Pick<MealPlanEntry, 'plan_date' | 'slot' | 'title' | 'servings' | 'notes'>>,
-): Promise<MealPlanEntry> => {
-  const api = createApiInstance();
-  return (await api.patch<MealPlanEntry>(`/api/meal-plan/entries/${id}`, patch)).data;
-};
-
-export const deleteMealEntry = async (id: string): Promise<void> => {
-  const api = createApiInstance();
-  await api.delete(`/api/meal-plan/entries/${id}`);
-};
-
-export const markMealCooked = async (id: string): Promise<MealPlanEntry> => {
-  const api = createApiInstance();
-  return (await api.post<MealPlanEntry>(`/api/meal-plan/entries/${id}/cooked`)).data;
-};
-
-export const mealPlanToShoppingList = async (start: string, end: string): Promise<{ added: number; recipes: number }> => {
-  const api = createApiInstance();
-  return (await api.post('/api/meal-plan/shopping-list', { start, end })).data;
-};
-
-/** One-off .ics snapshot. Fetched as a blob so it works with cookie and API-key auth alike. */
-export const downloadMealPlanIcs = async (start: string, end: string): Promise<Blob> => {
-  const api = createApiInstance();
-  return (await api.get('/api/meal-plan/export.ics', { params: { start, end }, responseType: 'blob' })).data;
+  return (await api.put<CookingPreferences>('/api/user/cooking-preferences', prefs)).data;
 };
 
 export default { createApiInstance };

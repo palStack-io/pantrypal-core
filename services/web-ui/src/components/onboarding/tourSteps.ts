@@ -1,5 +1,6 @@
 // Ported from pantrypal_premium 6d1214c: services/web-ui/src/components/onboarding/tourSteps.ts, without the language
-// and dietary steps, and with Core's own copy where hosted's describes hosted-only features.
+// step, and with Core's own copy where hosted's describes hosted-only features. The dietary step came back with the
+// meal planner (catch-up Task 12), which uses what it asks.
 
 export interface TourStep {
   zoneId: string;
@@ -11,6 +12,8 @@ export interface TourStep {
   body: string;
   /** A step with no target: centred, no spotlight. */
   centered?: boolean;
+  /** Renders the allergies-and-diet picker inside the tooltip. */
+  ask?: 'diet';
 }
 
 /**
@@ -46,7 +49,8 @@ const MOBILE_NAV_STEP: TourStep = {
 export function stepsForWidth(width: number): TourStep[] {
   if (width >= MOBILE_TOUR_BREAKPOINT) return tourSteps;
   const addItem = tourSteps.find(t => t.zoneId === 'tour-add-item')!;
-  return [MOBILE_NAV_STEP, addItem];
+  const diet = tourSteps.find(t => t.ask === 'diet')!;
+  return [MOBILE_NAV_STEP, addItem, { ...diet, zoneId: 'tour-mobile-menu', place: 'below', arrow: 'top' }];
 }
 
 export const tourSteps: TourStep[] = [
@@ -72,7 +76,16 @@ export const tourSteps: TourStep[] = [
     arrow: 'left',
     label: "Recipes",
     title: "Cook what you have",
-    body: "Bring in recipes from your own Mealie or Tandoor, and see which ones you can make now and which use what is about to expire.",
+    body: "Type in your own, pull one from a link, or bring them in from Mealie or Tandoor. See which you can make now and which use what is about to expire.",
+  },
+  {
+    zoneId: 'tour-nav-recipes',
+    place: 'right',
+    arrow: 'left',
+    label: "Allergies and diet",
+    title: "Anything to avoid?",
+    body: "Meal plan ideas leave out recipes with anyone's allergen in your household. Tap any that apply; you can change them in Settings, Preferences.",
+    ask: 'diet',
   },
   {
     zoneId: 'tour-nav-shopping',

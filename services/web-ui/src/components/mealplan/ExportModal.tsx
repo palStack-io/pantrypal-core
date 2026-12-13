@@ -3,7 +3,7 @@ import { Modal } from '../Modal';
 import Button from '../Button';
 import { useTheme } from '../../context/ThemeContext';
 import { getColors, spacing, borderRadius } from '../../colors';
-import { downloadMealPlanIcs } from '../../api';
+import { downloadMealPlanIcs } from '../../mealplanApi';
 import { useToast } from '../Toast';
 
 interface Range { start: string; end: string }

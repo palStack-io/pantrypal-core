@@ -19,6 +19,8 @@ import { UsersTab } from './components/settings/UsersTab';
 import { StatsTab } from './components/settings/StatsTab';
 import { ImportExportTab } from './components/settings/ImportExportTab';
 import { PreferencesTab } from './components/settings/PreferencesTab';
+import { MealTimesCard } from './components/settings/MealTimesCard';
+import { CookingTab } from './components/settings/CookingTab';
 import { AboutTab } from './components/settings/AboutTab';
 import type { User as UserType } from './types';
 import EmptyState from './components/EmptyState';
@@ -1041,6 +1043,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
 
         {/* PREFERENCES TAB */}
         {activeTab === 'preferences' && (
+          <>
           <PreferencesTab
             locations={locations}
             editingLocation={editingLocation}
@@ -1074,6 +1077,10 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
             addCategory={addCategory}
             savePreferences={savePreferences}
           />
+          {/* Meal planning (catch-up Task 12): the household's meal times, and your allergies and diet */}
+          <MealTimesCard />
+          <CookingTab />
+          </>
         )}
 
         {activeTab === 'accessibility' && <AccessibilityTab />}

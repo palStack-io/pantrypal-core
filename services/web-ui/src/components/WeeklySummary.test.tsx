@@ -24,7 +24,9 @@ describe('WeeklySummary (research wave 2, roadmap 5e)', () => {
     expect(screen.getByText('From the 17 things you checked in on or cooked with')).toBeInTheDocument();
     const text = screen.getByRole('region').textContent ?? '';
     expect(text.indexOf('used from your check-in')).toBeLessThan(text.indexOf('lost to waste'));
-    expect(text.indexOf('cooked from your plan')).toBeLessThan(text.indexOf('lost to waste'));
+    expect(text).toContain('used in cooking');
+    expect(text.indexOf('used in cooking')).toBeLessThan(text.indexOf('lost to waste'));
+    expect(screen.getByRole('link', { name: 'Cooking from your meal plan counts too' })).toHaveAttribute('href', '/meal-plan');
     expect(text).not.toMatch(/\$|saved/i);
   });
 
@@ -42,7 +44,7 @@ describe('WeeklySummary (research wave 2, roadmap 5e)', () => {
     show();
     await screen.findByText('9 things used in time');
     expect(screen.queryByText('lost to waste')).toBeNull();
-    expect(screen.queryByText('cooked from your plan')).toBeNull();
+    expect(screen.queryByText('used in cooking')).toBeNull();
   });
 
   it('Hide this hides the card and remembers it in this browser', async () => {
