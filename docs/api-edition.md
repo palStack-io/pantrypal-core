@@ -65,6 +65,10 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `DELETE` | `/api/categories/{category_id}` |
 | `GET` | `/api/category-overrides` |
 | `POST` | `/api/category-overrides` |
+| `GET` | `/api/checkin` |
+| `POST` | `/api/checkin/cooked/{item_id}` |
+| `GET` | `/api/checkin/week` |
+| `POST` | `/api/checkin/{item_id}` |
 | `GET` | `/api/export/csv` |
 | `GET` | `/api/features` |
 | `GET` | `/api/homeassistant/shopping-list` |
@@ -142,6 +146,10 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `PUT` | `/api/shopping-list/{item_id}` |
 | `GET` | `/api/stats` |
 | `GET` | `/api/stats/expiring` |
+| `GET` | `/api/tips` |
+| `GET` | `/api/tips/items/{item_id}` |
+| `GET` | `/api/tips/mine` |
+| `GET` | `/api/tips/quick` |
 | `GET` | `/api/users` |
 | `GET` | `/api/users/me` |
 | `PATCH` | `/api/users/me` |

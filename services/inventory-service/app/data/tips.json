@@ -1,0 +1,998 @@
+{
+ "meta": {
+  "about": "Keep it longer (2026-12-08): storage tips for the item page, Expiring soon and Make food last. Every tip rests on a page that was read: `source.quote` is the sentence it rests on (FDA, USDA FSIS and FoodKeeper are US government works and are quoted; other sites are paraphrased, never quoted at length). Spanish is a draft until a fluent reviewer checks it.",
+  "es_status": "draft"
+ },
+ "tips": [
+  {
+   "id": "fridge-40",
+   "place": "fridge",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Keep the fridge at 40°F or colder",
+    "es": "Mantén la nevera a 4 °C o menos"
+   },
+   "body": {
+    "en": "That's 4°C. A cheap appliance thermometer at the front of a shelf tells you for sure.",
+    "es": "Un termómetro barato para electrodomésticos, en la parte delantera de un estante, te lo dice con seguridad."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely",
+    "quote": "Keep the refrigerator temperature at or below 40° F (4° C). … Appliance thermometers are the best way of knowing these temperatures and are generally inexpensive.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "freezer-0",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Keep the freezer at 0°F",
+    "es": "Mantén el congelador a −18 °C"
+   },
+   "body": {
+    "en": "That's −18°C. The same appliance thermometer works in the freezer.",
+    "es": "El mismo termómetro para electrodomésticos sirve también en el congelador."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely",
+    "quote": "The freezer temperature should be 0° F (-18° C).",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "eggs-shelf",
+   "place": "fridge",
+   "kind": "eggs",
+   "foods": [
+    "egg"
+   ],
+   "fk": [
+    21
+   ],
+   "not": [],
+   "title": {
+    "en": "Keep eggs on a shelf, not in the door",
+    "es": "Guarda los huevos en un estante, no en la puerta"
+   },
+   "body": {
+    "en": "Leave them in their carton. The door is the warmest part of the fridge.",
+    "es": "Déjalos en su cartón. La puerta es la parte menos fría de la nevera."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely",
+    "quote": "Store eggs in their carton in the refrigerator itself rather than on the door, where the temperature is warmer.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "two-hours",
+   "place": "fridge",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Back in the fridge within 2 hours",
+    "es": "A la nevera en menos de 2 horas"
+   },
+   "body": {
+    "en": "Food that needs the fridge shouldn't sit out longer than 2 hours, or 1 hour when it's above 90°F.",
+    "es": "Lo que necesita nevera no debería quedarse fuera más de 2 horas, o 1 hora si hace más de 32 °C."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely",
+    "quote": "Never allow meat, poultry, seafood, eggs, or produce or other foods that require refrigeration to sit at room temperature for more than two hours—one hour if the air temperature is above 90° F.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "cold-produce",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [
+    "strawberry",
+    "lettuce",
+    "mushroom",
+    "salad"
+   ],
+   "fk": [
+    290,
+    291,
+    292
+   ],
+   "not": [],
+   "title": {
+    "en": "Strawberries, lettuce and mushrooms go in the fridge",
+    "es": "Fresas, lechuga y champiñones, a la nevera"
+   },
+   "body": {
+    "en": "Delicate fresh produce keeps best cold, at 40°F or below.",
+    "es": "Las frutas y verduras delicadas se conservan mejor en frío, a 4 °C o menos."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely",
+    "quote": "Store perishable fresh fruits and vegetables (like strawberries, lettuce, herbs, and mushrooms) in a clean refrigerator",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "cut-produce",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [
+    "salad mix",
+    "bagged salad",
+    "cut fruit",
+    "fruit salad"
+   ],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Cut or bagged produce goes in the fridge",
+    "es": "Lo cortado o en bolsa, a la nevera"
+   },
+   "body": {
+    "en": "Pre-cut fruit, bagged salad and packaged vegetables all need to stay cold.",
+    "es": "La fruta ya cortada, la ensalada en bolsa y la verdura envasada necesitan frío."
+   },
+   "source": {
+    "name": "FDA",
+    "url": "https://www.fda.gov/food/buy-store-serve-safe-food/selecting-and-serving-produce-safely",
+    "quote": "Refrigerate all produce that is purchased pre-cut or packaged.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "freeze-early",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Freeze it while it's at its best",
+    "es": "Congélalo cuando está en su mejor momento"
+   },
+   "body": {
+    "en": "Food frozen early tastes better after thawing than food frozen at the last minute. If you won't use it soon, freeze it now.",
+    "es": "Lo que se congela pronto sabe mejor al descongelarlo que lo congelado en el último momento. Si no lo vas a usar pronto, congélalo ya."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "If frozen at peak quality, thawed foods emerge tasting better than foods frozen near the end of their useful life. So freeze items you won't use quickly sooner rather than later.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "frozen-safe",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Frozen food stays safe at 0°F",
+    "es": "Lo congelado sigue siendo seguro a −18 °C"
+   },
+   "body": {
+    "en": "Freezer times are about taste and texture. Kept frozen, food slowly loses quality but doesn't become unsafe.",
+    "es": "Los plazos del congelador son de sabor y textura. Congelado, el alimento pierde calidad poco a poco, pero no se vuelve peligroso."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Food stored constantly at 0 °F will always be safe. Only the quality suffers with lengthy freezer storage.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "freezer-burn",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Wrap it well; freezer burn is dry, not dangerous",
+    "es": "Envuélvelo bien: la quemadura de congelación seca, no enferma"
+   },
+   "body": {
+    "en": "Good wrapping keeps air off and the food at its best. If grey-brown dry spots appear, cut them away.",
+    "es": "Un buen envoltorio evita el aire y conserva la calidad. Si aparecen zonas secas grisáceas, córtalas."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Proper packaging helps maintain quality and prevent freezer burn. … Freezer burn does not make food unsafe, merely dry in spots. … Cut freezer-burned portions away either before or after cooking the food.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "no-freeze-list",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [
+    "mayonnaise",
+    "mayo",
+    "cream sauce",
+    "lettuce"
+   ],
+   "fk": [
+    290,
+    291
+   ],
+   "not": [],
+   "title": {
+    "en": "Some foods don't freeze well",
+    "es": "Algunos alimentos no se congelan bien"
+   },
+   "body": {
+    "en": "Mayonnaise, cream sauces and lettuce come out of the freezer poorly. Use them fresh.",
+    "es": "La mayonesa, las salsas de nata y la lechuga quedan mal al descongelarse. Úsalos frescos."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Some foods simply don't freeze well. Examples are mayonnaise, cream sauce and lettuce.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "eggs-no-freeze",
+   "place": "freezer",
+   "kind": "eggs",
+   "foods": [
+    "egg"
+   ],
+   "fk": [
+    21
+   ],
+   "not": [],
+   "title": {
+    "en": "Don't freeze eggs in their shells",
+    "es": "No congeles los huevos con cáscara"
+   },
+   "body": {
+    "en": "Freezing makes the yolk thick and syrupy.",
+    "es": "Al congelarse, la yema se vuelve espesa y almibarada."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Shell eggs should not be frozen. … freezing causes the yolk to become thick and syrupy",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "thaw-fridge",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Thaw in the fridge, not on the counter",
+    "es": "Descongela en la nevera, no en la encimera"
+   },
+   "body": {
+    "en": "The fridge, cold water and the microwave are the safe ways. Most food needs a day in the fridge, so move it the night before.",
+    "es": "La nevera, el agua fría y el microondas son las formas seguras. Casi todo necesita un día en la nevera: pásalo la noche anterior."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "There are three safe ways to thaw food: in the refrigerator, in cold water, or in the microwave. It's best to plan ahead for slow, safe thawing in the refrigerator.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "refreeze",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Thawed in the fridge? You can refreeze it",
+    "es": "¿Descongelado en la nevera? Puedes volver a congelarlo"
+   },
+   "body": {
+    "en": "It may lose a little quality, but it's safe.",
+    "es": "Puede perder algo de calidad, pero es seguro."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Once food is thawed in the refrigerator, it is safe to refreeze it without cooking, although there may be a loss of quality due to the moisture lost through thawing.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "one-layer",
+   "place": "freezer",
+   "kind": "general",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Freeze new packages in one layer",
+    "es": "Congela los paquetes nuevos en una sola capa"
+   },
+   "body": {
+    "en": "Spread them out so they freeze fast, and stack them once they're solid.",
+    "es": "Repártelos para que se congelen rápido y apílalos cuando estén duros."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/freezing-and-food-safety",
+    "quote": "Never stack packages to be frozen. Instead, spread them out in one layer on various shelves, stacking them only after frozen solid.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "leftovers-days",
+   "place": "fridge",
+   "kind": "leftovers",
+   "foods": [
+    "leftover"
+   ],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Leftovers keep 3 to 4 days in the fridge",
+    "es": "Las sobras aguantan de 3 a 4 días en la nevera"
+   },
+   "body": {
+    "en": "Or freeze them, and they keep their best for 3 to 4 months.",
+    "es": "O congélalas: se mantienen bien de 3 a 4 meses."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+    "quote": "Leftovers can be kept in the refrigerator for 3 to 4 days or frozen for 3 to 4 months.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "shallow",
+   "place": "fridge",
+   "kind": "leftovers",
+   "foods": [
+    "soup",
+    "stew",
+    "chili"
+   ],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Cool big batches in shallow containers",
+    "es": "Enfría las cantidades grandes en recipientes bajos"
+   },
+   "body": {
+    "en": "A big pot cools slowly. Split it into smaller containers so it gets cold fast.",
+    "es": "Una olla grande tarda en enfriarse. Repártela en recipientes pequeños para que se enfríe rápido."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+    "quote": "To do this, divide large amounts of food into shallow containers. A big pot of soup, for example, will take a long time to cool",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "cover",
+   "place": "fridge",
+   "kind": "leftovers",
+   "foods": [
+    "leftover"
+   ],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Cover leftovers",
+    "es": "Tapa las sobras"
+   },
+   "body": {
+    "en": "A lid or airtight wrap keeps them moist and stops them picking up other smells.",
+    "es": "Una tapa o un envoltorio hermético las mantiene jugosas y evita que cojan otros olores."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+    "quote": "Cover leftovers, wrap them in airtight packaging, or seal them in storage containers. These practices help keep bacteria out, retain moisture, and prevent leftovers from picking up odors from other food in the refrigerator.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "reheat-frozen",
+   "place": "freezer",
+   "kind": "leftovers",
+   "foods": [
+    "leftover",
+    "soup",
+    "stew",
+    "casserole"
+   ],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Reheat frozen leftovers straight from frozen",
+    "es": "Recalienta las sobras congeladas sin descongelar"
+   },
+   "body": {
+    "en": "Soups, stews and casseroles can go in the pan, oven or microwave without thawing. It just takes longer.",
+    "es": "Sopas, guisos y gratinados pueden ir a la olla, al horno o al microondas sin descongelar. Solo tarda más."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/leftovers-and-food-safety",
+    "quote": "It is safe to reheat frozen leftovers without thawing, either in a saucepan or microwave (in the case of a soup or stew) or in the oven or microwave (for example, casseroles and combination meals).",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "best-by",
+   "place": "pantry",
+   "kind": "dates",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "A best-by date is about quality, not safety",
+    "es": "La fecha de consumo preferente habla de calidad, no de seguridad"
+   },
+   "body": {
+    "en": "Stored well, food is usually fine after it. Check how it looks, smells and feels first. Baby formula is the exception: use it by its date.",
+    "es": "Bien guardado, el alimento suele estar bien después. Mira, huele y toca primero. La leche infantil es la excepción: úsala antes de su fecha."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/food-product-dating",
+    "quote": "A \"Best if Used By/Before\" date indicates when a product will be of best flavor or quality. It is not a purchase or safety date. … if the date passes during home storage, a product should still be safe and wholesome if handled properly until the time spoilage is evident. … Do not buy or use baby formula after its \"Use-By\" date.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "cans",
+   "place": "pantry",
+   "kind": "pantry",
+   "foods": [
+    "canned",
+    "can of",
+    "tinned"
+   ],
+   "fk": [
+    372,
+    373
+   ],
+   "not": [],
+   "title": {
+    "en": "Cans last a long time",
+    "es": "Las latas duran mucho"
+   },
+   "body": {
+    "en": "Tomatoes and fruit keep their best 12 to 18 months, vegetables and meat 2 to 5 years. Throw away any can that's dented, rusted or swollen.",
+    "es": "El tomate y la fruta se mantienen bien de 12 a 18 meses; la verdura y la carne, de 2 a 5 años. Tira cualquier lata abollada, oxidada o hinchada."
+   },
+   "source": {
+    "name": "USDA FSIS",
+    "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/food-product-dating",
+    "quote": "Follow proper handling of canned foods and discard cans that are dented, rusted or swollen . High-acid canned foods (e.g., tomatoes and fruits) will keep their best quality for 12 to 18 months. Whereas low-acid canned foods (e.g., meats and vegetables) will keep for two to five years.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "garlic",
+   "place": "pantry",
+   "kind": "produce",
+   "foods": [
+    "garlic"
+   ],
+   "fk": [
+    285
+   ],
+   "not": [
+    "powder",
+    "salt",
+    "chopped",
+    "minced",
+    "bread"
+   ],
+   "title": {
+    "en": "Whole garlic in the cupboard, cloves in the fridge",
+    "es": "El ajo entero en la despensa, los dientes en la nevera"
+   },
+   "body": {
+    "en": "Keep unbroken bulbs in the pantry. Once you break off cloves, keep those in the fridge.",
+    "es": "Guarda las cabezas enteras en la despensa. Los dientes sueltos, en la nevera."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Store unbroken bulbs in pantry. … Store individual cloves in refrigerator.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "bread-no-fridge",
+   "place": "pantry",
+   "kind": "bakery",
+   "foods": [
+    "bread",
+    "bagel",
+    "muffin",
+    "loaf",
+    "sourdough",
+    "baguette"
+   ],
+   "fk": [
+    195,
+    449,
+    451,
+    452,
+    460,
+    461
+   ],
+   "not": [
+    "crumb",
+    "crumbs",
+    "garlic",
+    "corn"
+   ],
+   "title": {
+    "en": "Don't keep bread in the fridge",
+    "es": "No guardes el pan en la nevera"
+   },
+   "body": {
+    "en": "It dries out and goes stale faster there. Keep it in the bread bin, and freeze what you won't eat soon.",
+    "es": "Allí se seca y se pone duro antes. Guárdalo en la panera y congela lo que no vayas a comer pronto."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Refrigeration not recommended - bread will quickly dry out and become stale.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "bananas-fridge",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [
+    "banana"
+   ],
+   "fk": [
+    251
+   ],
+   "not": [],
+   "title": {
+    "en": "Ripe bananas can go in the fridge",
+    "es": "Los plátanos maduros pueden ir a la nevera"
+   },
+   "body": {
+    "en": "The skin turns black, but it buys a few more days once they're ripe.",
+    "es": "La piel se pone negra, pero ganas unos días más cuando ya están maduros."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Timeline for refrigerator applies to ripe fruit; skin will blacken.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "ripen-counter",
+   "place": "counter",
+   "kind": "produce",
+   "foods": [
+    "avocado",
+    "peach",
+    "nectarine",
+    "plum",
+    "pear",
+    "kiwi",
+    "pineapple",
+    "apricot"
+   ],
+   "fk": [
+    249,
+    250,
+    263,
+    266,
+    267
+   ],
+   "not": [],
+   "title": {
+    "en": "Let it ripen on the counter",
+    "es": "Déjalo madurar en la encimera"
+   },
+   "body": {
+    "en": "Once it's soft and ready to eat, eat it within a day or two, or move it to the fridge.",
+    "es": "Cuando esté blando y listo para comer, cómelo en uno o dos días o pásalo a la nevera."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Until Ripe, then 1-2 days. Ripe is when this item is tender, fully developed and ready to eat. … Timeline for refrigerator applies to ripe fruit.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "tomatoes",
+   "place": "counter",
+   "kind": "produce",
+   "foods": [
+    "tomato"
+   ],
+   "fk": [
+    306
+   ],
+   "not": [
+    "canned",
+    "sauce",
+    "paste",
+    "puree",
+    "dried",
+    "sun"
+   ],
+   "title": {
+    "en": "Keep tomatoes out of the fridge",
+    "es": "Los tomates, fuera de la nevera"
+   },
+   "body": {
+    "en": "Cold can dull their flavour. Keep them on the counter or in the pantry.",
+    "es": "El frío puede apagar su sabor. Guárdalos en la encimera o en la despensa."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Refrigeration may affect flavor; USDA recommends pantry storage.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "potatoes",
+   "place": "pantry",
+   "kind": "produce",
+   "foods": [
+    "potato"
+   ],
+   "fk": [
+    297
+   ],
+   "not": [
+    "sweet",
+    "chip",
+    "chips",
+    "mashed",
+    "fries"
+   ],
+   "title": {
+    "en": "Keep whole potatoes out of the fridge",
+    "es": "Las patatas enteras, fuera de la nevera"
+   },
+   "body": {
+    "en": "The pantry is best. Cold can make them taste sweet and darken when cooked.",
+    "es": "Lo mejor es la despensa. El frío puede darles un sabor dulce y oscurecerlas al cocinarlas."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "This is the recommended storage method for whole potatoes. … The United States Potato Board notes refrigeration can cause potatoes to darken during cooking and to develop an unpleasantly sweet taste.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "butter-out",
+   "place": "counter",
+   "kind": "dairy",
+   "foods": [
+    "butter"
+   ],
+   "fk": [
+    1
+   ],
+   "not": [
+    "peanut",
+    "almond",
+    "nut",
+    "apple",
+    "cashew"
+   ],
+   "title": {
+    "en": "Butter can sit out for a day or two",
+    "es": "La mantequilla aguanta fuera uno o dos días"
+   },
+   "body": {
+    "en": "Keep what you're using soft on the counter and the rest in the fridge.",
+    "es": "Deja fuera la que estás usando y guarda el resto en la nevera."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "May be left at room temperature for 1 - 2 days.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "sugar",
+   "place": "pantry",
+   "kind": "pantry",
+   "foods": [
+    "sugar"
+   ],
+   "fk": [
+    239,
+    240,
+    241
+   ],
+   "not": [
+    "free",
+    "snap",
+    "cookie"
+   ],
+   "title": {
+    "en": "Sugar never goes off",
+    "es": "El azúcar no se estropea"
+   },
+   "body": {
+    "en": "For the best quality, use it within 2 years of opening.",
+    "es": "Para la mejor calidad, úsalo en los 2 años siguientes a abrirlo."
+   },
+   "source": {
+    "name": "USDA FoodKeeper",
+    "url": "https://www.foodsafety.gov/keep-food-safe/foodkeeper-app",
+    "quote": "Sugar never spoils, but for best quality use within 2 years of opening.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "basil-water",
+   "place": "counter",
+   "kind": "produce",
+   "foods": [
+    "basil"
+   ],
+   "fk": [],
+   "not": [
+    "dried",
+    "pesto",
+    "paste"
+   ],
+   "title": {
+    "en": "Keep basil in a glass of water",
+    "es": "Guarda la albahaca en un vaso de agua"
+   },
+   "body": {
+    "en": "Trim the stems, stand it upright in water somewhere cool, and change the water every day.",
+    "es": "Corta la base de los tallos, ponla de pie en agua en un sitio fresco y cambia el agua cada día."
+   },
+   "source": {
+    "name": "Purdue Extension",
+    "url": "https://extension.purdue.edu/foodlink/food.php?food=basil",
+    "quote": "For plants with stems, trim the base of the stem, and place it upright in a glass of water in a cool location (about 50 to 65°F). Make sure to change the water daily to maintain freshness.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "herbs-fridge",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [
+    "parsley",
+    "cilantro",
+    "coriander",
+    "dill",
+    "mint",
+    "chives",
+    "herbs"
+   ],
+   "fk": [
+    288
+   ],
+   "not": [
+    "dried",
+    "ground",
+    "seed",
+    "seeds",
+    "basil"
+   ],
+   "title": {
+    "en": "Most fresh herbs keep best in the fridge",
+    "es": "Casi todas las hierbas frescas, a la nevera"
+   },
+   "body": {
+    "en": "Parsley, cilantro, dill and mint go in the fridge. Basil is the exception: keep it out.",
+    "es": "El perejil, el cilantro, el eneldo y la menta van a la nevera. La albahaca es la excepción: déjala fuera."
+   },
+   "source": {
+    "name": "UC Davis Postharvest Center",
+    "url": "https://postharvest.ucdavis.edu/sites/g/files/dgvnsk12711/files/inline-files/230110.pdf",
+    "quote": "herbs (not basil)",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "fruit-veg-drawers",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [],
+   "fk": [],
+   "not": [],
+   "title": {
+    "en": "Give fruit and vegetables a drawer each",
+    "es": "Un cajón para la fruta y otro para la verdura"
+   },
+   "body": {
+    "en": "Fruit gives off a gas that makes vegetables spoil sooner. Keeping them apart helps the vegetables last.",
+    "es": "La fruta desprende un gas que estropea antes la verdura. Separarlas ayuda a que la verdura dure más."
+   },
+   "source": {
+    "name": "UC Davis Postharvest Center",
+    "url": "https://postharvest.ucdavis.edu/sites/g/files/dgvnsk12711/files/inline-files/230110.pdf",
+    "quote": "Separate fruits from vegetables (use one drawer for each group) to minimize the detrimental effects of ethylene produced by the fruits on the vegetables.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "airy-pantry",
+   "place": "pantry",
+   "kind": "produce",
+   "foods": [
+    "onion",
+    "potato",
+    "sweet potato",
+    "garlic"
+   ],
+   "fk": [
+    294,
+    297,
+    285
+   ],
+   "not": [
+    "green",
+    "spring",
+    "powder",
+    "salt",
+    "chips",
+    "chip",
+    "fries",
+    "mashed",
+    "chopped",
+    "minced",
+    "bread",
+    "soup",
+    "rings"
+   ],
+   "title": {
+    "en": "Onions, garlic and potatoes like an airy cupboard",
+    "es": "Cebollas, ajos y patatas, en un armario ventilado"
+   },
+   "body": {
+    "en": "Give them some air around them, and keep potatoes in the dark so they don't turn green.",
+    "es": "Que les llegue el aire, y guarda las patatas a oscuras para que no se pongan verdes."
+   },
+   "source": {
+    "name": "UC Davis Postharvest Center",
+    "url": "https://postharvest.ucdavis.edu/sites/g/files/dgvnsk12711/files/inline-files/230110.pdf",
+    "quote": "Store garlic, onions, potatoes, and sweet potatoes in a well ventilated area in the pantry. Protect potatoes from light to avoid greening.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "counter-fruit",
+   "place": "counter",
+   "kind": "produce",
+   "foods": [
+    "lemon",
+    "lime",
+    "orange",
+    "grapefruit",
+    "mandarin",
+    "clementine",
+    "mango",
+    "watermelon",
+    "cantaloupe",
+    "papaya",
+    "cucumber",
+    "eggplant",
+    "pomegranate"
+   ],
+   "fk": [],
+   "not": [
+    "juice",
+    "zest",
+    "marmalade",
+    "dried",
+    "pickle",
+    "pickles",
+    "pickled",
+    "cut",
+    "sliced",
+    "frozen",
+    "chicken"
+   ],
+   "title": {
+    "en": "Keep this one out of the fridge",
+    "es": "Este, mejor fuera de la nevera"
+   },
+   "body": {
+    "en": "Citrus, mangoes, whole melons, cucumbers and eggplant can be damaged by the cold or stop ripening well. Room temperature suits them.",
+    "es": "Los cítricos, el mango, el melón entero, el pepino y la berenjena se estropean con el frío o dejan de madurar bien. Les va mejor el ambiente."
+   },
+   "source": {
+    "name": "UC Davis Postharvest Center",
+    "url": "https://postharvest.ucdavis.edu/sites/g/files/dgvnsk12711/files/inline-files/230110.pdf",
+    "quote": "Many fruits and vegetables should be stored only at room temperature because refrigerator temperatures (usually 38° to 42°F [3.3° to 5.6°C]) damage them or prevent them from ripening to good flavor and texture.",
+    "checked": "2026-12-08"
+   }
+  },
+  {
+   "id": "fridge-produce",
+   "place": "fridge",
+   "kind": "produce",
+   "foods": [
+    "berry",
+    "berries",
+    "blueberry",
+    "raspberry",
+    "blackberry",
+    "grape",
+    "cherry",
+    "carrot",
+    "broccoli",
+    "celery",
+    "spinach",
+    "kale",
+    "asparagus",
+    "cabbage",
+    "cauliflower",
+    "green bean",
+    "leek"
+   ],
+   "fk": [],
+   "not": [
+    "dried",
+    "juice",
+    "jam",
+    "jelly",
+    "frozen",
+    "canned",
+    "tomato",
+    "tomatoes",
+    "raisin",
+    "cake",
+    "pie",
+    "muffin",
+    "soup"
+   ],
+   "title": {
+    "en": "This one keeps best in the fridge",
+    "es": "Este se conserva mejor en la nevera"
+   },
+   "body": {
+    "en": "Berries, grapes, cherries, carrots, broccoli and leafy greens all last longest cold.",
+    "es": "Las bayas, las uvas, las cerezas, la zanahoria, el brócoli y las hojas verdes duran más en frío."
+   },
+   "source": {
+    "name": "UC Davis Postharvest Center",
+    "url": "https://postharvest.ucdavis.edu/sites/g/files/dgvnsk12711/files/inline-files/230110.pdf",
+    "quote": "Store in refrigerator",
+    "checked": "2026-12-08"
+   }
+  }
+ ]
+}

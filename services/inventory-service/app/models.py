@@ -127,3 +127,18 @@ class PictureReportDB(Base):
     picture_key = Column(String, nullable=True, index=True)
     reason = Column(String, nullable=False)          # not_this_item | looks_off
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class ItemOutcomeDB(Base):
+    """What happened to an item, as said in the check-in: used, tossed, some of each, kept (still good), skipped, or
+    cooked with. One row per answer; never a score. The name and quantity are snapshots, so the week's summary still
+    reads after the item is gone. Stays in this server's database; nothing is counted or sent anywhere."""
+    __tablename__ = "item_outcomes"
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, nullable=True)
+    name = Column(String, nullable=False)
+    quantity = Column(Integer, nullable=True)
+    expiry_date = Column(Date, nullable=True)
+    outcome = Column(String, nullable=False)
+    user_id = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
