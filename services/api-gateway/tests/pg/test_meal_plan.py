@@ -187,6 +187,17 @@ class _FakeClient:
     async def __aexit__(self, *a):
         return False
 
+    async def get(self, url, **k):
+        class R:
+            status_code = 200
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return []   # nothing waiting on the list yet
+        return R()
+
     async def post(self, url, json=None):
         _FakeClient.posted.append(json["name"])
 
@@ -214,7 +225,7 @@ def test_shopping_list_dedupes_ingredients_across_meals(db, make_user, monkeypat
     _FakeClient.posted = []
 
     out = _run(mp.plan_to_shopping_list(mp.RangeIn(start=date(2026, 10, 12), end=date(2026, 10, 18)), user, db))
-    assert out == {"added": 3, "recipes": 2}
+    assert out == {"added": 3, "already_on_list": 0, "failed": 0, "recipes": 2}
     assert sorted(n.lower() for n in _FakeClient.posted) == ["carrots", "onions", "rice"]
 
 

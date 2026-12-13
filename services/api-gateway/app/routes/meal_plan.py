@@ -20,6 +20,7 @@ from typing import List, Literal, Optional
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..auth import get_current_user
@@ -159,7 +160,7 @@ def _make_entry(db: Session, user: User, body: EntryIn) -> MealPlanEntry:
         servings=body.servings or (recipe.servings if recipe else None),
         notes=(body.notes or None),
         source=body.source,
-        created_by_user_id=user.id,
+        created_by_user_id=_creator_id(db, user),
     )
 
 
@@ -173,10 +174,18 @@ def _entry_or_404(db: Session, entry_id: str) -> MealPlanEntry:
 def _household_settings(db: Session) -> HouseholdSettings:
     row = db.get(HouseholdSettings, 1)
     if row is None:
-        row = HouseholdSettings(id=1, meal_times=None)
-        db.add(row)
-        db.flush()
+        try:
+            with db.begin_nested():               # two first saves at once: the second finds the first's row
+                row = HouseholdSettings(id=1, meal_times=None)
+                db.add(row)
+        except IntegrityError:
+            row = db.get(HouseholdSettings, 1)
     return row
+
+
+def _creator_id(db: Session, user: User) -> Optional[str]:
+    """The signed-in person's id, or None for the stand-in user of sign-in-off or an API key (no row to point at)."""
+    return user.id if user and db.get(User, user.id) is not None else None
 
 
 async def _fetch_pantry_items() -> list:
@@ -220,11 +229,13 @@ async def get_meal_times(current_user: User = Depends(get_current_user), db: Ses
 async def set_meal_times(body: MealTimesIn, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Anyone in the household sets its meal times (they only place events in the calendar download). Hosted limits
     this to a pantry's owner or admins; Core's admin check would lock it on an install with sign-in off."""
+    row = _household_settings(db)
     try:
-        times = normalize_meal_times(body.times)
+        # Only the slots sent change; the others keep their saved times (not the defaults).
+        times = normalize_meal_times({**(row.meal_times or {}), **(body.times or {})})
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    _household_settings(db).meal_times = times
+    row.meal_times = times
     db.commit()
     return {"times": times}
 
@@ -325,7 +336,7 @@ async def plan_leftovers(
         plan_date=body.plan_date or (src.plan_date + timedelta(days=1)),
         slot=body.slot or "lunch",
         recipe_id=src.recipe_id, title=title[:255], servings=src.servings, source="manual",
-        created_by_user_id=current_user.id, leftover_of=src.id,
+        created_by_user_id=_creator_id(db, current_user), leftover_of=src.id,
     )
     db.add(row)
     db.commit()
@@ -356,19 +367,22 @@ async def mark_entry_cooked(
     reduce_inventory) taking what was used out of the pantry behave as they do from the recipe page; what is taken out
     counts as used in time this week."""
     e = _entry_or_404(db, entry_id)
-    deducted = []
-    if e.recipe_id:
+    deducted, extra = [], {}
+    # Leftovers are the same food again: they were cooked (and taken out of the pantry) with the meal they come from.
+    if e.recipe_id and not e.leftover_of:
         from . import recipes as recipe_routes
         cooked = await recipe_routes.cook_recipe(
             e.recipe_id, recipe_routes.CookRequest(reduce_inventory=bool(body and body.reduce_inventory),
                                                    servings=e.servings),
             current_user=current_user, db=db)
         deducted = (cooked or {}).get("deducted", [])
+        extra = {k: cooked[k] for k in ("failed", "pantry_unreachable") if cooked and k in cooked}
     e.cooked_at = datetime.utcnow()
     e.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(e)
-    return {**_entry_dict(e), "deducted": deducted}
+    recipes = _recipes_by_id(db, {e.recipe_id} if e.recipe_id else set())
+    return {**_entry_dict(e, recipes.get(e.recipe_id)), "deducted": deducted, **extra}
 
 
 # ============================================
@@ -435,19 +449,34 @@ async def plan_to_shopping_list(
     inventory_url = os.getenv("INVENTORY_SERVICE_URL", "http://inventory-service:8001")
     token = os.getenv("INTERNAL_SERVICE_TOKEN", "")
     headers = {"X-Internal-Token": token} if token else {}
-    added = 0
+    added, already, failed = 0, 0, 0
     async with httpx.AsyncClient(headers=headers, timeout=5.0) as client:
-        for name in missing.values():
+        # What is already waiting on the list is not added twice (as for a recipe's own Add to list).
+        try:
+            listed = await client.get(f"{inventory_url}/shopping-list")
+            listed.raise_for_status()
+            waiting = {" ".join(str(i.get("name", "")).split()).lower() for i in listed.json() if not i.get("checked")}
+        except (httpx.HTTPError, ValueError, AttributeError):
+            raise HTTPException(status_code=503, detail="Couldn't reach your shopping list just now. Please try again.")
+        for key, name in missing.items():
+            if " ".join(key.split()) in waiting:
+                already += 1
+                continue
             try:
                 resp = await client.post(
                     f"{inventory_url}/shopping-list",
-                    json={"name": name, "quantity": 1, "notes": "For your meal plan"},
+                    json={"name": name[:200], "quantity": 1, "notes": "For your meal plan"},
                 )
                 if resp.status_code in (200, 201):
                     added += 1
-            except Exception:
+                else:
+                    failed += 1
+            except httpx.HTTPError:
+                failed += 1
                 logger.warning("Could not add %r to the shopping list", name)
-    return {"added": added, "recipes": len(recipe_ids)}
+    if failed and not added:
+        raise HTTPException(status_code=503, detail="Couldn't reach your shopping list just now. Please try again.")
+    return {"added": added, "already_on_list": already, "failed": failed, "recipes": len(recipe_ids)}
 
 
 # ============================================

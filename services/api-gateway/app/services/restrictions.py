@@ -133,6 +133,7 @@ ALLERGEN_KEYWORDS = {
     "tree nuts": ["almond", "walnut", "cashew", "pecan", "pistachio", "hazelnut", "macadamia"],
     "dairy": ["milk", "cheese", "butter", "cream", "yogurt", "yoghurt", "whey", "casein"],
     "gluten": ["wheat", "flour", "barley", "rye", "gluten", "bread", "pasta", "noodle"],
+    "wheat": ["wheat", "flour", "bread", "pasta", "noodle", "couscous", "semolina", "bulgur", "seitan"],
     "shellfish": ["shrimp", "crab", "lobster", "prawn", "clam", "mussel", "oyster", "scallop"],
     "eggs": ["egg"],
     "soy": ["soy", "tofu", "edamame", "tempeh"],

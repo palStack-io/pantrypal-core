@@ -86,12 +86,14 @@ def test_meal_times_default_when_unset_and_can_be_set(db, make_user):
     from app.services.mealplan_ics import DEFAULT_MEAL_TIMES
     user = make_user(db)
     assert _run(mp.get_meal_times(user, db))["times"] == DEFAULT_MEAL_TIMES
-    out = _run(mp.set_meal_times(mp.MealTimesIn(times={"dinner": "7:00".rjust(5, "0")}), user, db))
-    assert out["times"]["dinner"] == "07:00" and out["times"]["lunch"] == DEFAULT_MEAL_TIMES["lunch"]
-    assert _run(mp.get_meal_times(user, db))["times"]["dinner"] == "07:00"
-    with pytest.raises(HTTPException) as e:
-        _run(mp.set_meal_times(mp.MealTimesIn(times={"dinner": "99:00"}), user, db))
-    assert e.value.status_code == 422
+    out = _run(mp.set_meal_times(mp.MealTimesIn(times={"dinner": "19:15"}), user, db))
+    assert out["times"]["dinner"] == "19:15" and out["times"]["lunch"] == DEFAULT_MEAL_TIMES["lunch"]
+    out = _run(mp.set_meal_times(mp.MealTimesIn(times={"lunch": "13:00"}), user, db))
+    assert out["times"] == {**DEFAULT_MEAL_TIMES, "dinner": "19:15", "lunch": "13:00"}   # the other slot kept its time
+    for bad in ("99:00", "7:00", "dinner"):
+        with pytest.raises(HTTPException) as e:
+            _run(mp.set_meal_times(mp.MealTimesIn(times={"dinner": bad}), user, db))
+        assert e.value.status_code == 422
 
 
 def test_suggestions_use_expiring_items_and_never_call_a_model(db, make_user, monkeypatch):
@@ -176,3 +178,82 @@ def test_cooking_preferences_are_per_person_and_validated(db, make_user):
     assert _run(get_cooking_preferences(sam, db))["allergens"] == []
     with pytest.raises(ValidationError):
         CookingPreferencesUpdate(allergens=["x" * 41])
+
+
+def test_cooking_leftovers_takes_nothing_out_again(db, make_user, monkeypatch):
+    from app.routes import meal_plan as mp
+    from app.routes import recipes as recipe_routes
+    user = make_user(db)
+    src = _plan_dinner(db, user)
+    left = _run(mp.plan_leftovers(src["id"], mp.LeftoversIn(), user, db))
+    called = []
+
+    async def fake_cook(*a, **k):
+        called.append(1)
+        return {"deducted": []}
+    monkeypatch.setattr(recipe_routes, "cook_recipe", fake_cook)
+    out = _run(mp.mark_entry_cooked(left["id"], user, db, mp.CookedIn(reduce_inventory=True)))
+    assert out["cooked_at"] and called == [] and out["deducted"] == []
+
+
+@pytest.fixture
+def shop(monkeypatch):
+    import httpx
+    from app.routes import recipes as recipe_routes
+    state = {"list": [], "posted": []}
+
+    class FakeClient:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url, **k):
+            return httpx.Response(200, json=state["list"], request=httpx.Request("GET", url))
+
+        async def post(self, url, json=None, **k):
+            state["posted"].append(json["name"])
+            return httpx.Response(200, json={}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+
+    async def rematch(db, user_id, expiring_days=7):
+        return {}
+    monkeypatch.setattr(recipe_routes, "rematch_user", rematch)
+    return state
+
+
+def test_plan_to_shopping_list_skips_leftovers_and_what_is_waiting(db, make_user, shop):
+    from app.models import UserRecipePreference
+    from app.routes import meal_plan as mp
+    user = make_user(db)
+    r = _recipe(db, ingredients=[{"item": "beans"}, {"item": "onion"}])
+    src = _plan_dinner(db, user, r)
+    _run(mp.plan_leftovers(src["id"], mp.LeftoversIn(), user, db))
+    db.add(UserRecipePreference(user_id=user.id, recipe_id=r.id, missing_ingredients=["beans", "Onion"]))
+    db.flush()
+    shop["list"] = [{"name": "onion", "checked": False}]
+    d = date.fromisoformat(src["plan_date"])
+    out = _run(mp.plan_to_shopping_list(mp.RangeIn(start=d, end=d + timedelta(days=2)), user, db))
+    assert shop["posted"] == ["beans"] and out["added"] == 1 and out["already_on_list"] == 1 and out["recipes"] == 1
+
+
+def test_sign_in_off_can_plan_but_not_keep_preferences(db, make_user):
+    from app.models import User
+    from app.routes import meal_plan as mp
+    from app.routes.users import CookingPreferencesUpdate, update_cooking_preferences
+    standin = User(id="default-user-001", username="default_user", password_hash="", email="d@example.com")
+    out = _run(mp.create_entry(mp.EntryIn(plan_date=date.today(), slot="dinner", title="Soup"), standin, db))
+    assert out["title"] == "Soup"
+    with pytest.raises(HTTPException) as e:
+        _run(update_cooking_preferences(CookingPreferencesUpdate(allergens=["nuts"]), standin, db))
+    assert e.value.status_code == 400
+
+
+def test_a_wheat_allergy_rules_out_bread_and_pasta():
+    from app.services.restrictions import restriction_warnings
+    assert restriction_warnings([{"item": "spaghetti pasta"}], [], ["wheat"])
+    assert not restriction_warnings([{"item": "rice"}], [], ["wheat"])

@@ -191,7 +191,10 @@ async def get_cooking_preferences(current_user=Depends(get_current_user), db: Se
 async def update_cooking_preferences(body: CookingPreferencesUpdate, current_user=Depends(get_current_user),
                                      db: Session = Depends(get_db)):
     from datetime import datetime as _dt
-    from ..models import UserCookingPreferences
+    from ..models import User as UserModel, UserCookingPreferences
+    if db.get(UserModel, current_user.id) is None:
+        # Sign-in off, or an API key: there is no person to keep these for.
+        raise HTTPException(status_code=400, detail="Sign in to save your allergies and diet.")
     prefs = db.query(UserCookingPreferences).filter(UserCookingPreferences.user_id == current_user.id).first()
     if not prefs:
         prefs = UserCookingPreferences(user_id=current_user.id)
