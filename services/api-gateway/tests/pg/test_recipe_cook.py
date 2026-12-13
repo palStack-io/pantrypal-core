@@ -56,8 +56,37 @@ def test_cook_takes_items_out_and_logs_cooked(db, make_user, inventory):
     out = _run(cook_recipe(rid, CookRequest(reduce_inventory=True), current_user=user, db=db))
     assert out["times_cooked"] == 1
     cooked = dict((i, j) for i, j in inventory["cooked"])
-    assert set(cooked) == {11, 12} and all(set(j) == {"quantity"} for j in cooked.values())   # no person recorded
-    assert {d["item_id"] for d in out["deducted"]} == {11, 12}
+    # The eggs matched outright; "1 tbsp butter" against a count of butter is partial and is left to adjust.
+    assert set(cooked) == {11} and all(set(j) == {"quantity"} for j in cooked.values())   # no person recorded
+    assert {d["item_id"] for d in out["deducted"]} == {11}
+    assert cooked[11]["quantity"] == 3     # three eggs
+
+
+def test_cook_takes_out_only_outright_matches_once_each_and_scaled(db, make_user, inventory):
+    from app.routes.recipes import CookRequest, RecipeCreate, cook_recipe, create_recipe
+    user = make_user(db)
+    rid = _run(create_recipe(RecipeCreate(name="Eggs twice", servings=2, ingredients=[
+        {"item": "eggs", "quantity": 2}, {"item": "eggs", "quantity": 1},           # the same pantry item twice
+        {"item": "olive oil", "quantity": 1, "unit": "tbsp"},                      # a spoonful from a bottle: partial
+    ]), current_user=user, db=db))["id"]
+    inventory["items"] = [{"id": 11, "name": "Eggs", "quantity": 12}, {"id": 13, "name": "Olive oil", "quantity": 1}]
+    _run(cook_recipe(rid, CookRequest(reduce_inventory=True, servings=4), current_user=user, db=db))
+    assert inventory["cooked"] == [(11, {"quantity": 6})]   # (2 + 1) x 2 servings, once; the oil left alone
+
+
+def test_cook_reports_what_could_not_be_taken_out(db, make_user, inventory, monkeypatch):
+    import httpx
+    from app.routes.recipes import CookRequest, cook_recipe
+    inventory["items"] = [{"id": 11, "name": "Eggs", "quantity": 12}]
+    user, rid = _recipe(db, make_user)
+    real_post = httpx.AsyncClient.post
+
+    async def failing(self, url, json=None, **k):
+        return httpx.Response(404, json={}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx.AsyncClient, "post", failing)
+    out = _run(cook_recipe(rid, CookRequest(reduce_inventory=True), current_user=user, db=db))
+    assert out["failed"] == 1 and out["deducted"] == []
+    monkeypatch.setattr(httpx.AsyncClient, "post", real_post)
 
 
 def test_cook_without_taking_out_only_counts(db, make_user, inventory):
@@ -73,7 +102,7 @@ def test_cook_still_counts_when_the_pantry_is_unreachable(db, make_user, invento
     inventory["down"] = True
     user, rid = _recipe(db, make_user)
     out = _run(cook_recipe(rid, CookRequest(reduce_inventory=True), current_user=user, db=db))
-    assert out["times_cooked"] == 1 and out["deducted"] == []
+    assert out["times_cooked"] == 1 and out["deducted"] == [] and out["pantry_unreachable"] is True
 
 
 def test_cooking_an_unknown_recipe_is_404(db, make_user, inventory):
