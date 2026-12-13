@@ -47,7 +47,7 @@ export function MakeFoodLastPage() {
   const kinds = KINDS.filter((k) => tips?.some((tip) => tip.kind === k));
   const card = { background: colors.card, border: `1px solid ${colors.border}`, borderRadius: borderRadius.xl, padding: spacing.lg };
   const chip = (on: boolean) => ({
-    minHeight: '40px', padding: '0 16px', borderRadius: borderRadius.full, cursor: 'pointer', fontFamily: 'inherit',
+    minHeight: '44px', padding: '0 16px', borderRadius: borderRadius.full, cursor: 'pointer', fontFamily: 'inherit',
     fontSize: typography.size.sm, fontWeight: typography.weight.semibold,
     border: `1px solid ${on ? colors.textPrimary : colors.borderDark}`, background: on ? colors.textPrimary : 'transparent',
     color: on ? colors.card : colors.textPrimary, transition: 'background-color 150ms var(--ease-out), color 150ms var(--ease-out)',

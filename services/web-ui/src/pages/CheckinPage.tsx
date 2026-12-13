@@ -64,9 +64,10 @@ export function CheckinPage() {
   // After an answer the card is replaced: move focus to the new card's name so keyboard and screen reader users stay
   // on the card instead of dropping to the page.
   const nameRef = useRef<HTMLElement | null>(null);
+  const doneRef = useRef<HTMLHeadingElement | null>(null);
   const answered = useRef(false);
   useEffect(() => {
-    if (answered.current && nameRef.current) nameRef.current.focus();
+    if (answered.current) (nameRef.current ?? doneRef.current)?.focus();   // the last answer lands on "All checked in"
   }, [current?.id]);
 
   useEffect(() => {
@@ -178,7 +179,7 @@ export function CheckinPage() {
           ) : (
             <section className="pp-land" role="status" style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: spacing.md, padding: '48px 24px' }}>
               <span style={{ color: colors.success }}><CookedMark celebrate={done.length > 0} size={56} /></span>
-              <h2 style={{ margin: 0, fontSize: '24px', color: colors.textPrimary }}>{done.length ? "All checked in" : "Nothing to check in on"}</h2>
+              <h2 ref={doneRef} tabIndex={-1} style={{ outline: 'none', margin: 0, fontSize: '24px', color: colors.textPrimary }}>{done.length ? "All checked in" : "Nothing to check in on"}</h2>
               <p style={{ margin: 0, fontSize: '16px', color: colors.textSecondary, maxWidth: '420px' }}>{done.length ? (done.length === 1 ? `Thanks. ${done.length} answer saved.` : `Thanks. ${done.length} answers saved.`) : "When something passes its date, it shows up here for a quick answer."}</p>
               <Link to="/inventory" style={{ ...small, display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Back to the pantry</Link>
             </section>

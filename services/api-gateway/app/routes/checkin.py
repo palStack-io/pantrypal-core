@@ -69,7 +69,8 @@ async def _post(path: str, body: dict):
     if response.status_code == 409:
         # a use-by date is never "still good": the app shows why
         try:
-            detail = response.json().get("detail", "refused")
+            body = response.json()
+            detail = body.get("detail", "refused") if isinstance(body, dict) else "refused"
         except ValueError:
             detail = "refused"
         raise HTTPException(status_code=409, detail=detail)
