@@ -9,6 +9,7 @@ Run with:
     python -m pytest tests/test_url_safety.py -v -p no:asyncio
 """
 import asyncio
+import ipaddress
 import os
 import sys
 
@@ -198,10 +199,13 @@ def _patch_curl(monkeypatch, answers):
     """answers: {url: _FakeCurlResponse}. Records every URL requested."""
     import curl_cffi.requests as cr
     asked = []
+    pinned = []
 
     class FakeSession:
-        def __init__(self, impersonate=None, timeout=None):
+        def __init__(self, impersonate=None, timeout=None, curl_options=None):
             assert impersonate == "chrome"
+            from curl_cffi import CurlOpt
+            pinned.append(curl_options[CurlOpt.RESOLVE][0])   # every hop is pinned to its checked address
 
         async def __aenter__(self):
             return self
@@ -209,8 +213,9 @@ def _patch_curl(monkeypatch, answers):
         async def __aexit__(self, *a):
             return False
 
-        async def request(self, method, url, allow_redirects=None, stream=None):
+        async def request(self, method, url, allow_redirects=None, stream=None, accept_encoding=None):
             assert allow_redirects is False  # we follow redirects ourselves
+            assert accept_encoding == "identity"  # the size cap counts bytes as they came
             asked.append(url)
             return answers[url]
 
@@ -246,3 +251,67 @@ def test_chrome_fetch_keeps_the_size_cap(monkeypatch):
     })
     with pytest.raises(ValueError, match="too large"):
         asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 10.0))
+
+
+
+# ── Pinned connections, translated IPv6, deadline, compressed answers (Core review, 2026-12-13) ─────────────────
+
+@pytest.mark.parametrize("ip", ["::ffff:10.0.0.1", "64:ff9b::a00:1", "2002:a00:1::1", "2001:0:a00:1::1"])
+def test_ipv6_forms_carrying_ipv4_are_refused(ip):
+    recipe_crawler, url_safety = _mods()
+    assert url_safety._address_ok(ipaddress.ip_address(ip)) is False
+
+
+def test_the_plain_fetch_connects_to_the_checked_address(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    seen = {}
+    monkeypatch.setattr(url_safety.socket, "getaddrinfo", lambda h, p, **k: [(0, 0, 0, "", ("93.184.216.34", p))])
+
+    def handler(request):
+        seen["host"], seen["url"] = request.headers["host"], str(request.url)
+        seen["sni"] = request.extensions.get("sni_hostname")
+        return httpx.Response(200, text="<html>ok</html>")
+    _patch_client(monkeypatch, handler)
+    asyncio.run(url_safety.fetch_public_html("https://recipes.example/soup"))
+    assert seen == {"host": "recipes.example", "url": "https://93.184.216.34/soup", "sni": "recipes.example"}
+
+
+def test_a_name_with_one_private_answer_is_refused(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    monkeypatch.setattr(url_safety.socket, "getaddrinfo", lambda h, p, **k: [
+        (0, 0, 0, "", ("93.184.216.34", p)), (0, 0, 0, "", ("10.0.0.5", p))])
+    with pytest.raises(url_safety.UnsafeURL):
+        asyncio.run(url_safety.fetch_public_html("https://mixed.example/"))
+
+
+def test_a_compressed_answer_cannot_grow_past_the_cap():
+    recipe_crawler, url_safety = _mods()
+    import gzip
+    bomb = gzip.compress(b"a" * (url_safety.MAX_BYTES + 10))
+
+    async def chunks():
+        yield bomb
+    with pytest.raises(ValueError):
+        asyncio.run(url_safety._read_capped(chunks(), "gzip"))
+    with pytest.raises(ValueError):
+        asyncio.run(url_safety._read_capped(chunks(), "br"))
+
+
+def test_a_small_gzip_page_reads():
+    recipe_crawler, url_safety = _mods()
+    import gzip
+
+    async def chunks():
+        yield gzip.compress(b"<html>soup</html>")
+    assert asyncio.run(url_safety._read_capped(chunks(), "gzip")) == b"<html>soup</html>"
+
+
+def test_the_whole_fetch_has_one_deadline(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+
+    async def slow(url, timeout):
+        await asyncio.sleep(5)
+    monkeypatch.setattr(url_safety, "_fetch_with_retry", slow)
+    monkeypatch.setattr(url_safety, "TOTAL_DEADLINE", 0.05)
+    with pytest.raises(ValueError, match="too long"):
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/"))

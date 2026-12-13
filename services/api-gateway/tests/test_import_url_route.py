@@ -62,3 +62,15 @@ def test_url_import_is_rate_limited():
 def test_features_say_url_import_without_ai(client):
     f = client.get("/api/features", headers=H).json()
     assert f["url_import"] is True and f["url_import_ai"] is False
+
+
+def test_the_rate_limit_counts_the_account_not_the_credential():
+    from types import SimpleNamespace
+    from starlette.requests import Request
+    from app.routes.recipes import _per_caller_key
+    req = Request({"type": "http", "headers": [(b"authorization", b"Bearer anything")], "client": ("1.2.3.4", 1)})
+    req.state.pp_caller = "u1"
+    assert _per_caller_key(req) == "user:u1"
+    other = Request({"type": "http", "headers": [(b"authorization", b"Bearer something-else")], "client": ("1.2.3.4", 1)})
+    other.state.pp_caller = "u1"
+    assert _per_caller_key(other) == "user:u1"

@@ -17,10 +17,17 @@ _fetch_like_chrome, through the same per-hop check. Measured in December 2026
 against 51 popular recipe sites: 29 read with the plain fetch, 47 with the retry. Bot screens look at the TLS and HTTP/2
 handshake, not only the User-Agent; curl_cffi reproduces Chrome's.
 
-Known gap: DNS is resolved here and again by httpx (or curl) at connect time, so
-a rebinding DNS server could still slip a private address in between. Closing
-that needs connect-time pinning; this stops the direct and redirect cases.
+Each hop is resolved once, every address checked, and the connection pinned to
+the checked address (httpx: the IP in the URL with the name as Host and SNI;
+curl: CURLOPT_RESOLVE), so a rebinding DNS server cannot swap in a private
+address between the check and the connect. IPv6 forms that carry an IPv4
+address (mapped, NAT64, 6to4, Teredo) are judged by that address or refused.
+The whole fetch has one deadline, and the size cap counts the bytes as sent:
+the page is asked for uncompressed, and gzip/deflate are inflated here under
+the cap, so a small compressed answer cannot expand past it.
 """
+import asyncio
+import zlib
 import ipaddress
 import logging
 import socket
@@ -47,21 +54,53 @@ class UnsafeURL(ValueError):
     """The URL (or a redirect it led to) isn't a public http(s) address."""
 
 
-def is_public_http_url(url: str) -> bool:
+TOTAL_DEADLINE = 25.0   # seconds for the whole fetch: every hop, and the retry
+# IPv6 prefixes that carry (or translate to) an IPv4 address chosen by whoever controls the name.
+_V4_IN_V6 = [ipaddress.ip_network(n) for n in ("64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001::/32")]
+
+
+def _address_ok(ip) -> bool:
+    if ip.version == 6:
+        if ip.ipv4_mapped is not None:
+            return _address_ok(ip.ipv4_mapped)
+        if any(ip in net for net in _V4_IN_V6):
+            return False
+    return ip.is_global and not ip.is_multicast
+
+
+def _resolve_public(url: str) -> Tuple[str, int, str]:
+    """(host, port, address) for a public http(s) URL: every address the name resolves to must be public, and the
+    connection goes to the first of them. Raises UnsafeURL otherwise."""
     try:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            return False
-        infos = socket.getaddrinfo(parsed.hostname, parsed.port or None)
-        if not infos:
-            return False
-        for _, _, _, _, sockaddr in infos:
-            ip = ipaddress.ip_address(sockaddr[0])
-            if not ip.is_global or ip.is_multicast:
-                return False
-        return True
+            raise UnsafeURL("not http(s)")
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        infos = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+        ips = [ipaddress.ip_address(sockaddr[0].split("%")[0]) for _, _, _, _, sockaddr in infos]
+    except UnsafeURL:
+        raise UnsafeURL("That address can't be imported — only public web pages are supported.")
     except Exception:
+        raise UnsafeURL("That address can't be imported — only public web pages are supported.")
+    if not ips or not all(_address_ok(ip) for ip in ips):
+        raise UnsafeURL("That address can't be imported — only public web pages are supported.")
+    return parsed.hostname, port, str(ips[0])
+
+
+def is_public_http_url(url: str) -> bool:
+    try:
+        _resolve_public(url)
+        return True
+    except UnsafeURL:
         return False
+
+
+def _pinned(url: str, host: str, port: int, ip: str) -> Tuple[str, dict]:
+    """The URL rewritten to the checked address, and the Host header that keeps the request about the name."""
+    parsed = urlparse(url)
+    netloc = (f"[{ip}]" if ":" in ip else ip) + (f":{parsed.port}" if parsed.port else "")
+    default = 443 if parsed.scheme == "https" else 80
+    return parsed._replace(netloc=netloc).geturl(), {"Host": host if port == default else f"{host}:{port}"}
 
 
 class _Blocked(Exception):
@@ -73,13 +112,37 @@ class _Blocked(Exception):
         self.error = error
 
 
-async def _read_capped(chunks: AsyncIterator[bytes]) -> bytes:
-    body = b""
+async def _read_capped(chunks: AsyncIterator[bytes], encoding: str = "") -> bytes:
+    """The body, at most MAX_BYTES once inflated. gzip and deflate are inflated here, chunk by chunk with an output
+    limit; any other encoding (we ask for none) is refused rather than trusted."""
+    encoding = (encoding or "").strip().lower()
+    if encoding in ("", "identity"):
+        inflate = None
+    elif encoding in ("gzip", "x-gzip", "deflate"):
+        inflate = zlib.decompressobj(zlib.MAX_WBITS | 32)   # gzip or zlib header, detected
+    else:
+        raise ValueError("That page came in a form we can't read.")
+    body = bytearray()
     async for chunk in chunks:
-        body += chunk
+        if inflate is None:
+            body += chunk
+        else:
+            data = chunk
+            while data and len(body) <= MAX_BYTES:
+                body += inflate.decompress(data, MAX_BYTES + 1 - len(body))
+                data = inflate.unconsumed_tail
         if len(body) > MAX_BYTES:
             raise ValueError("That page is too large to import.")
-    return body
+    return bytes(body)
+
+
+def _raw_body(resp: httpx.Response):
+    """The bytes as sent, with their encoding. A response that was already read (a test transport) gives its body."""
+    if resp.is_stream_consumed or getattr(resp, "_content", None) is not None:
+        async def done():
+            yield resp.content
+        return done(), ""
+    return resp.aiter_raw(), resp.headers.get("content-encoding", "")
 
 
 async def fetch_public_html(url: str, timeout: float = 10.0) -> Tuple[str, str]:
@@ -92,6 +155,13 @@ async def fetch_public_html(url: str, timeout: float = 10.0) -> Tuple[str, str]:
     Chrome-like fetch. If that fails too, the plain fetch's error is raised, so
     callers see the same errors as before; UnsafeURL from either always wins.
     """
+    try:
+        return await asyncio.wait_for(_fetch_with_retry(url, timeout), TOTAL_DEADLINE)
+    except asyncio.TimeoutError:
+        raise ValueError("That page took too long to answer.") from None
+
+
+async def _fetch_with_retry(url: str, timeout: float) -> Tuple[str, str]:
     try:
         return await _fetch_plain(url, timeout)
     except _Blocked as blocked:
@@ -110,9 +180,10 @@ async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
     current = url
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
-            if not is_public_http_url(current):
-                raise UnsafeURL("That address can't be imported — only public web pages are supported.")
-            async with client.stream("GET", current, headers={"User-Agent": USER_AGENT}) as resp:
+            host, port, ip = _resolve_public(current)
+            target, host_header = _pinned(current, host, port, ip)
+            headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity", **host_header}
+            async with client.stream("GET", target, headers=headers, extensions={"sni_hostname": host}) as resp:
                 if resp.is_redirect:
                     location = resp.headers.get("location")
                     if not location:
@@ -125,7 +196,7 @@ async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
                     except httpx.HTTPStatusError as e:
                         raise _Blocked(e) from None
                 resp.raise_for_status()
-                body = await _read_capped(resp.aiter_bytes())
+                body = await _read_capped(*_raw_body(resp))
                 encoding = resp.encoding or "utf-8"
                 return body.decode(encoding, errors="replace"), current
     raise ValueError("Too many redirects.")
@@ -134,14 +205,16 @@ async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
 async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
     """The same hop-by-hop walk, with curl_cffi impersonating Chrome (its
     headers, TLS and HTTP/2 fingerprint; no User-Agent of ours)."""
+    from curl_cffi import CurlOpt
     from curl_cffi.requests import AsyncSession
 
     current = url
-    async with AsyncSession(impersonate="chrome", timeout=timeout) as session:
-        for _ in range(MAX_REDIRECTS + 1):
-            if not is_public_http_url(current):
-                raise UnsafeURL("That address can't be imported — only public web pages are supported.")
-            resp = await session.request("GET", current, allow_redirects=False, stream=True)
+    for _ in range(MAX_REDIRECTS + 1):
+        host, port, ip = _resolve_public(current)
+        # curl connects to the checked address for this name and port, and to nothing else.
+        pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{'[' + ip + ']' if ':' in ip else ip}"]}
+        async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin) as session:
+            resp = await session.request("GET", current, allow_redirects=False, stream=True, accept_encoding="identity")
             try:
                 status = resp.status_code
                 if status in (301, 302, 303, 307, 308):
@@ -152,6 +225,7 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
                     continue
                 if status >= 400:
                     raise ValueError(f"The page answered {status}.")
+                # Asked for identity, so curl does not inflate: what arrives is counted as it came.
                 body = await _read_capped(resp.aiter_content())
                 return body.decode(resp.encoding or "utf-8", errors="replace"), current
             finally:

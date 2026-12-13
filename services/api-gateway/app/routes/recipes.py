@@ -616,14 +616,16 @@ URL_IMPORT_RATE_LIMIT = "10/minute;60/day"   # each call fetches a page from the
 
 
 def _per_caller_key(request: Request) -> str:
-    """Rate-limit by who is asking (their key, session or cookie, hashed), else by address."""
-    import hashlib
+    """Rate-limit by the account authentication resolved (set by _remember_caller), so sending a different or made-up
+    credential does not start a fresh allowance; by address when there is none."""
     from ..gateway_common import get_client_ip
-    cred = (request.headers.get("x-api-key") or request.headers.get("authorization")
-            or request.cookies.get("session_token"))
-    if cred:
-        return "caller:" + hashlib.sha256(cred.encode()).hexdigest()[:32]
-    return "ip:" + get_client_ip(request)
+    user_id = getattr(request.state, "pp_caller", None)
+    return f"user:{user_id}" if user_id else "ip:" + get_client_ip(request)
+
+
+async def _remember_caller(request: Request, current_user: User = Depends(get_current_user)) -> User:
+    request.state.pp_caller = current_user.id
+    return current_user
 
 
 class ImportUrlRequest(BaseModel):
@@ -635,7 +637,7 @@ from ..gateway_common import limiter as _limiter  # noqa: E402  (kept beside the
 
 @router.post("/import-url")
 @_limiter.limit(URL_IMPORT_RATE_LIMIT, key_func=_per_caller_key)
-async def import_recipe_from_url(request: Request, body: ImportUrlRequest, current_user: User = Depends(get_current_user)):
+async def import_recipe_from_url(request: Request, body: ImportUrlRequest, current_user: User = Depends(_remember_caller)):
     """Read a recipe from a web page and return it as a draft to check; nothing is saved until POST /api/recipes.
 
     Only public addresses are fetched, for the link and every redirect (services/url_safety.py). A page the parser
