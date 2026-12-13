@@ -1,5 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// The page font ships with the app (SIL Open Font License), so a page makes no request to a font service.
+import '@fontsource-variable/instrument-sans/wdth.css'
+import '@fontsource-variable/instrument-sans/wdth-italic.css'
 import './index.css'
 import App from './App'
 

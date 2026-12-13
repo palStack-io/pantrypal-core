@@ -1,17 +1,34 @@
-/* Minimal global reset */
+/* Global reset.
+ *
+ * *** THIS FILE WAS VITE'S SCAFFOLD AND IT FOUGHT App.css. ***
+ * Three things it used to do, all wrong for this app:
+ *
+ *  - `color-scheme: light`, unconditionally. That is what tells the browser how
+ *    to paint the things CSS cannot reach: scrollbars, the date and time picker
+ *    panels, native select popups, form-control chrome. It never flipped, so in
+ *    dark mode every one of those stayed light. It is now driven off the same
+ *    `.dark` class on <html> that everything else is.
+ *  - `font-family: Inter`, which is not loaded anywhere -- only Instrument Sans
+ *    is preconnected and linked in index.html -- so :root silently fell back to
+ *    system-ui while body used the real brand face.
+ *  - `body { display: flex; min-width: 100vw }`. 100vw INCLUDES the scrollbar
+ *    gutter, so on any platform with a classic scrollbar the body is wider than
+ *    the viewport and the page gains a horizontal scrollbar it never needed.
+ *
+ * Typography, colour and layout all live in App.css. This file is the reset.
+ */
+
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
   color-scheme: light;
-  color: #1f2937;
-  background-color: #f9fafb;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+:root.dark {
+  color-scheme: dark;
 }
 
 * {
@@ -20,21 +37,38 @@
   box-sizing: border-box;
 }
 
-html, body, #root {
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
+/* House design standard (2026-11-16). Motion tokens every transition uses, and form controls that inherit the
+   page font: without this, buttons, inputs and selects rendered in Arial beside Instrument Sans. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
+/* Sizing is App.css's job (`html, body, #root { height: 100% }` plus
+   `.app { height: 100% }`). Repeating a 100vh minimum here would defeat the
+   bottom padding the demo notice reserves on <body>, because a 100vh child of
+   a padded 100%-height body overflows it. */
 body {
   margin: 0;
-  display: flex;
-  min-width: 100vw;
-  min-height: 100vh;
+  /* Deliberately NOT `min-width: 100vw` -- see the note above. */
 }
 
-#root {
-  width: 100%;
-  min-height: 100vh;
+/* ── Keyboard focus (WCAG 2.4.7) ─────────────────────────────────────────────
+   Audit 2026-09-23: every <select> filter and the recipe search inputs showed
+   no change at all when focused. One ring for every focusable control; it only
+   appears for keyboard focus (:focus-visible), never on mouse click. */
+:root { --pp-focus: #a8590a; }
+:root.dark { --pp-focus: #fcd34d; }
+:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [role="button"]:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--pp-focus) !important;
+  outline-offset: 2px;
 }
