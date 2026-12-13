@@ -4,6 +4,7 @@ import os
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app import db as db_module
 from app.categorize import CATEGORIES_SEED, auto_categorize
 from app.csv_export import escape_csv_field, generate_csv_content
 from app.db import SessionLocal, engine, get_db, run_migrations
@@ -38,9 +39,10 @@ app.include_router(shopping.router)
 
 @app.on_event("startup")
 async def startup_event():
-    Base.metadata.create_all(bind=engine)
+    # Read the engine and session factory from app.db at call time, so there is one place to swap them.
+    Base.metadata.create_all(bind=db_module.engine)
     run_migrations()
-    db = SessionLocal()
+    db = db_module.SessionLocal()
     try:
         seed_categories(db)
         seed_locations(db)
@@ -50,7 +52,7 @@ async def startup_event():
     # Seed demo inventory if DEMO_MODE is enabled
     if DEMO_MODE:
         logger.info("DEMO_MODE enabled - checking inventory...")
-        db = SessionLocal()
+        db = db_module.SessionLocal()
         try:
             seed_demo_inventory(db)
         finally:
