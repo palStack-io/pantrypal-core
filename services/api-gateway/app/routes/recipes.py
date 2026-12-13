@@ -526,6 +526,16 @@ async def rematch_user(db: Session, user_id: str, expiring_days: int = 7) -> dic
     )
 
 
+async def rematch_quietly(db: Session, user_id: str) -> None:
+    """Re-score recipes after a change that moves them: a recipe added or edited, or a cook that took food out.
+    Without it a new recipe showed no pantry matches, and a cooked one still said "Have" for what was used, until
+    someone found "Match with my pantry again". Best effort: the change itself is already saved."""
+    try:
+        await rematch_user(db, user_id)
+    except Exception:
+        logger.exception("Re-matching recipes failed for user %s", user_id)
+
+
 # ============================================
 # Recipe Management Endpoints
 # ============================================
@@ -806,6 +816,8 @@ async def cook_recipe(recipe_id: str, body: CookRequest, current_user: User = De
                         failed += 1
                 except (httpx.HTTPError, ValueError):
                     failed += 1
+    if deducted:
+        await rematch_quietly(db, current_user.id)
     return {"success": True, "times_cooked": pref.times_cooked, "deducted": deducted,
             "failed": failed, "pantry_unreachable": unreachable}
 
@@ -979,7 +991,8 @@ async def create_recipe(body: RecipeCreate, current_user: User = Depends(get_cur
     db.add(recipe)
     db.commit()
     db.refresh(recipe)
-    return recipe.to_dict()
+    await rematch_quietly(db, current_user.id)
+    return recipe.to_dict(user_prefs=get_user_preference(db, current_user.id, recipe.id))
 
 
 @router.patch("/{recipe_id}")
@@ -1001,6 +1014,8 @@ async def update_recipe(recipe_id: str, body: RecipeUpdate, current_user: User =
         recipe.total_time = (recipe.prep_time or 0) + (recipe.cook_time or 0) or None
     recipe.updated_at = datetime.utcnow()
     db.commit()
+    if body.ingredients is not None:
+        await rematch_quietly(db, current_user.id)
     db.refresh(recipe)
     return recipe.to_dict(user_prefs=get_user_preference(db, current_user.id, recipe_id))
 
@@ -1052,7 +1067,8 @@ async def scale_and_save(recipe_id: str, body: ScaleSaveRequest, current_user: U
     db.add(scaled)
     db.commit()
     db.refresh(scaled)
-    return scaled.to_dict()
+    await rematch_quietly(db, current_user.id)
+    return scaled.to_dict(user_prefs=get_user_preference(db, current_user.id, scaled.id))
 
 
 @router.delete("/{recipe_id}")
