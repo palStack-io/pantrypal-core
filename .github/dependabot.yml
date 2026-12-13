@@ -56,6 +56,21 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    # Held while the web app catches up with the hosted edition's code, which is written for these
+    # majors; minor and patch updates keep coming. Remove once both editions are level.
+    ignore:
+      - dependency-name: react-router-dom
+        versions: [">=7"]
+      - dependency-name: react
+        versions: [">=20"]
+      - dependency-name: react-dom
+        versions: [">=20"]
+      - dependency-name: lucide-react
+        versions: [">=2"]
+      - dependency-name: "@vitejs/plugin-react"
+        versions: [">=7"]
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
