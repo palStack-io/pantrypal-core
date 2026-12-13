@@ -43,8 +43,8 @@ export function AddMealModal({ open, date, slot: initialSlot, onClose, onAdd }: 
     getRecipes(200, 0, 'name', 'asc')
       .then((res) => {
         if (cancelled) return;
-        // the list route returns a bare array; tolerate a wrapped shape too
-        const list = Array.isArray(res) ? res : ((res as unknown as { recipes?: PickerRecipe[] }).recipes ?? []);
+        // the list route wraps its recipes; tolerate a bare array too
+        const list = Array.isArray(res) ? res : (res.recipes ?? []);
         setRecipes(list as PickerRecipe[]);
       })
       .catch(() => { if (!cancelled) setLoadFailed(true); });

@@ -133,12 +133,14 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `GET` | `/api/recipes/search` |
 | `GET` | `/api/recipes/suggestions` |
 | `DELETE` | `/api/recipes/{recipe_id}` |
+| `POST` | `/api/recipes/{recipe_id}/add-to-shopping-list` |
 | `GET` | `/api/recipes/{recipe_id}` |
 | `PATCH` | `/api/recipes/{recipe_id}` |
 | `POST` | `/api/recipes/{recipe_id}/cooked` |
 | `POST` | `/api/recipes/{recipe_id}/favorite` |
 | `POST` | `/api/recipes/{recipe_id}/scale-save` |
 | `PATCH` | `/api/recipes/{recipe_id}/notes` |
+| `GET` | `/api/recipes/{recipe_id}/shopping-gaps` |
 | `GET` | `/api/shopping-list` |
 | `POST` | `/api/shopping-list` |
 | `POST` | `/api/shopping-list/add-checked-to-inventory` |

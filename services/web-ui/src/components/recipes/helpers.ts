@@ -1,6 +1,6 @@
 import { CheckCircle2, AlertTriangle, XCircle, CircleSlash } from 'lucide-react';
 import { getColors } from '../../colors';
-import { addShoppingItem } from '../../api';
+import { addShoppingItem, getShoppingList } from '../../api';
 import type { Recipe, IngredientStatus, IngredientMatch } from './types';
 
 export const extractIngredientName = (ingredient: string | Record<string, unknown>): string => {
@@ -53,17 +53,28 @@ export const statusIcon = (status: IngredientStatus) => {
   return XCircle;
 };
 
+/**
+ * Put a recipe's missing ingredients on the shopping list: each name once, and none already waiting there. Returns what
+ * was added; throws when nothing could be added because the list did not answer, so the caller never says "Added".
+ */
 export const addToShoppingList = async (items: { name: string; quantity: number; category: string }[]) => {
+  const key = (n: string) => n.trim().replace(/\s+/g, ' ').toLowerCase();
+  let waiting = new Set<string>();
+  try { waiting = new Set((await getShoppingList()).filter(i => !i.checked).map(i => key(i.name))); } catch { /* add anyway */ }
   const results = [];
+  let failed = 0;
   for (const item of items) {
     const cleanName = extractIngredientName(item.name);
-    if (!cleanName) continue;
+    if (!cleanName.trim() || waiting.has(key(cleanName))) continue;
+    waiting.add(key(cleanName));
     try {
       const result = await addShoppingItem({ name: cleanName, quantity: 1, category: 'Recipe Ingredients' }); // i18n-ignore: stored shopping category (data)
       results.push(result);
     } catch (err) {
+      failed += 1;
       console.error('Failed to add item to shopping list:', err);
     }
   }
+  if (failed && !results.length) throw new Error("We couldn't add those to your shopping list. Try again in a moment.");
   return results;
 };

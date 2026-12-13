@@ -609,6 +609,85 @@ async def mark_cooked(
 
 
 # ============================================
+# What a recipe still needs (catch-up Task 8; ported from pantrypal_premium 6d1214c without the pantry scope)
+# ============================================
+
+def _missing_names(missing) -> List[str]:
+    """The names to put on a list: no blanks, each once (case ignored), in the recipe's order."""
+    out, seen = [], set()
+    for m in missing or []:
+        raw = m if isinstance(m, str) else ((m.get("item") or m.get("name") or "") if isinstance(m, dict) else "")
+        name = " ".join(str(raw).split())[:200]
+        if name and name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out
+
+
+async def _pantry_items_for_match() -> list:
+    """The pantry's items. An unreachable inventory service is a 503: an empty pantry would call everything missing."""
+    from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS
+    try:
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS, timeout=5.0) as client:
+            resp = await client.get(f"{INVENTORY_SERVICE_URL}/items")
+            resp.raise_for_status()
+            raw = resp.json()
+            return raw if isinstance(raw, list) else raw.get("items", [])
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
+
+
+@router.get("/{recipe_id}/shopping-gaps")
+async def get_shopping_gaps(recipe_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """The ingredients the pantry is missing for this recipe: the last match, or a fresh one when there is none."""
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    pref = get_user_preference(db, current_user.id, recipe_id)
+    missing = pref.missing_ingredients if pref else []
+    if not missing and recipe.ingredients and not (pref and pref.match_percentage is not None):
+        result = await get_recipe_matcher(db).match_recipe_async(recipe, current_user.id, await _pantry_items_for_match())
+        missing = result.get("missing_ingredients", [])
+    return {"recipe_id": recipe_id, "missing_ingredients": missing}
+
+
+@router.post("/{recipe_id}/add-to-shopping-list")
+async def add_gaps_to_shopping_list(recipe_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Put what this recipe still needs on the shopping list, noting which recipe it is for."""
+    from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    gaps = await get_shopping_gaps(recipe_id, current_user=current_user, db=db)
+    names = _missing_names(gaps["missing_ingredients"])
+    added, already, failed = 0, 0, 0
+    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS, timeout=5.0) as client:
+        # What is already waiting on the list is not added twice.
+        try:
+            listed = await client.get(f"{INVENTORY_SERVICE_URL}/shopping-list")
+            listed.raise_for_status()
+            on_list = {" ".join(str(i.get("name", "")).split()).lower() for i in listed.json() if not i.get("checked")}
+        except (httpx.HTTPError, ValueError, AttributeError):
+            raise HTTPException(status_code=503, detail="Inventory service unavailable")
+        for name in names:
+            if name.lower() in on_list:
+                already += 1
+                continue
+            try:
+                resp = await client.post(f"{INVENTORY_SERVICE_URL}/shopping-list",
+                                         json={"name": name, "quantity": 1, "notes": f"For recipe: {recipe.name}"[:300]})
+                if resp.status_code in (200, 201):
+                    added += 1
+                else:
+                    failed += 1
+            except httpx.HTTPError:
+                failed += 1
+    if failed and not added:
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
+    return {"added": added, "already_on_list": already, "failed": failed, "recipe_id": recipe_id}
+
+
+# ============================================
 # Recipes by hand (catch-up Task 7; ported from pantrypal_premium 6d1214c without the pantry scope and plan gate)
 # ============================================
 
