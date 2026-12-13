@@ -13,6 +13,7 @@ import math
 import re
 from datetime import datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from sqlalchemy.orm import Session
@@ -28,6 +29,12 @@ class RecipeMatcher:
     def __init__(self, db: Session):
         self.db = db
         self._rules_cache = None
+        # Per-instance memos (ported from pantrypal_premium 6d1214c). The same ingredient lines ("1 onion, chopped",
+        # "salt") were normalised and fuzzy-matched over and over, each building a fresh regex. Both results depend
+        # only on the text, the rules (fixed for this instance) and the pantry's name set, so they are remembered for
+        # the life of this matcher, which is one request (get_recipe_matcher builds a new one each time).
+        self._normalize_memo: Dict[str, str] = {}
+        self._fuzzy_memo: Dict[Tuple[str, frozenset], Optional[str]] = {}
 
     MATCHING_RULES_CONFIG_KEY = "recipe_matching_rules"
 
@@ -423,7 +430,7 @@ class RecipeMatcher:
         expiring_items: Set[str]
     ) -> Dict:
         pantry_index = self._coerce_pantry_index(pantry_ingredients, expiring_items)
-        pantry_names = {p['normalized'] for p in pantry_index}
+        pantry_names = frozenset(p['normalized'] for p in pantry_index)
 
         available_count = 0
         missing_ingredients = []
@@ -749,6 +756,12 @@ class RecipeMatcher:
         return _shared_singularize_word(word)
 
     def _normalize_ingredient_name(self, name: str) -> str:
+        cached = self._normalize_memo.get(name)
+        if cached is None:
+            cached = self._normalize_memo[name] = self._normalize_ingredient_name_uncached(name)
+        return cached
+
+    def _normalize_ingredient_name_uncached(self, name: str) -> str:
         """
         Normalize an ingredient line or pantry item name down to its core
         identity for matching. Scraped ingredient lines are full sentences,
@@ -843,9 +856,20 @@ class RecipeMatcher:
         demonstrated false positives, not hypothetical ones."""
         if not needle:
             return False
-        return re.search(r'\b' + re.escape(needle) + r'\b', haystack) is not None
+        return _word_pattern(needle).search(haystack) is not None
 
     def _fuzzy_match_ingredient(
+        self,
+        ingredient_name: str,
+        pantry_ingredients: Set[str]
+    ) -> Optional[str]:
+        names = pantry_ingredients if isinstance(pantry_ingredients, frozenset) else frozenset(pantry_ingredients)
+        key = ('r:' + ingredient_name, names)
+        if key not in self._fuzzy_memo:
+            self._fuzzy_memo[key] = self._fuzzy_match_ingredient_uncached(ingredient_name, names)
+        return self._fuzzy_memo[key]
+
+    def _fuzzy_match_ingredient_uncached(
         self,
         ingredient_name: str,
         pantry_ingredients: Set[str]
@@ -889,6 +913,17 @@ class RecipeMatcher:
         return None
 
     def _fuzzy_match_normalized(
+        self,
+        normalized_ingredient: str,
+        pantry_ingredients: Set[str]
+    ) -> Optional[str]:
+        names = pantry_ingredients if isinstance(pantry_ingredients, frozenset) else frozenset(pantry_ingredients)
+        key = ('n:' + normalized_ingredient, names)
+        if key not in self._fuzzy_memo:
+            self._fuzzy_memo[key] = self._fuzzy_match_normalized_uncached(normalized_ingredient, names)
+        return self._fuzzy_memo[key]
+
+    def _fuzzy_match_normalized_uncached(
         self,
         normalized_ingredient: str,
         pantry_ingredients: Set[str]
@@ -1045,6 +1080,13 @@ class RecipeMatcher:
         ).filter(
             UserRecipePreference.favorite == True
         ).order_by(UserRecipePreference.updated_at.desc()).all()
+
+
+@lru_cache(maxsize=20000)
+def _word_pattern(needle: str) -> 're.Pattern[str]':
+    """Compiled whole-word pattern for a name. re's own cache holds 512 patterns, far fewer than a match builds (every
+    pantry name and ingredient), so it thrashed and recompiled on nearly every call."""
+    return re.compile(r'\b' + re.escape(needle) + r'\b')
 
 
 def get_recipe_matcher(db: Session) -> RecipeMatcher:
