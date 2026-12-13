@@ -2,7 +2,7 @@
  * Where a signed-out visitor was going, so signing in takes them there instead of to `/`.
  * Kept in sessionStorage (this tab only) and re-checked on the way out, since anything on this origin can write it.
  *
- * Ported from pantrypal_premium 6d1214c: services/web-ui/src/pendingInvite.ts (the intended-path half; Core has
+ * Ported from pantrypal_premium 6d1214c: services/web-ui/src (the intended-path half of the invitation helper; Core has
  * no invitations).
  */
 const PENDING_PATH_KEY = 'pp_intended_path';

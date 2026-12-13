@@ -1,173 +1,63 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { User, Mail, Lock, Users, Shield, Activity, Settings as SettingsIcon } from 'lucide-react';
-import { getColors, spacing, borderRadius, getShadows } from './colors';
+import React, { useState, useEffect } from 'react';
+import { User, Lock, Plug, KeyRound, Tags, Bell, Download, UserCog, BarChart3, Info, Accessibility, Globe } from 'lucide-react';
+import { TabRow, tabPanelProps } from './vendor/palstack-ui-kit';
+import { useDocumentTitle } from './utils/useDocumentTitle';
+import { AccessibilityTab } from './components/settings/AccessibilityTab';
+import { IntegrationsTab } from './components/settings/IntegrationsTab';
+import { ConnectionTab } from './components/settings/ConnectionTab';
+import { getColors, spacing, borderRadius } from './colors';
 import { useToast } from './components/Toast';
 import { useDialog } from './components/DialogProvider';
 import { getDefaultLocations, getDefaultCategories } from './defaults';
-import { getItems, addItemManual, getRecipeIntegration, createRecipeIntegration, deleteRecipeIntegration, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory, setApiKey } from './api';
-import { profileMessageStays, profileUpdateMessage } from './profileUpdateMessage';
+import { getItems, addItemManual, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory } from './api';
 import { useTheme } from './context/ThemeContext';
+import { ApiKeysTab } from './components/settings/ApiKeysTab';
+import { ProfileTab } from './components/settings/ProfileTab';
+import { SecurityTab } from './components/settings/SecurityTab';
+import { NotificationsTab } from './components/settings/NotificationsTab';
+import { UsersTab } from './components/settings/UsersTab';
+import { StatsTab } from './components/settings/StatsTab';
+import { ImportExportTab } from './components/settings/ImportExportTab';
+import { PreferencesTab } from './components/settings/PreferencesTab';
+import { AboutTab } from './components/settings/AboutTab';
 import type { User as UserType } from './types';
-
-// Where users can get this deployment's source (AGPL-3.0 s.13). Forks that change the code must point it at their own source.
-const SOURCE_URL = import.meta.env.VITE_SOURCE_URL || 'https://github.com/palStack-io/pantrypal-core';
+import EmptyState from './components/EmptyState';
+import { withApiDetail } from './utils/apiError';
+import * as format from './utils/format';
+import { crossfade } from './motion/crossfade';
 
 interface SettingsPageProps {
-  onBack: () => void;
   currentUser?: UserType | null;
   onReplayTour?: () => void;
+  initialTab?: string;
+  /** Sign out lives in the side nav, which Settings keeps. */
+  onLogout?: () => void;
 }
 
-const EMOJI_CATEGORIES = [
-  { label: '🍎 Fruits', emojis: ['🍎','🍊','🍋','🍋‍🟩','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🫒','🍈','🍌','🍉','🍏','🍐','🍆','🫑','🥑'] },
-  { label: '🥦 Veggies', emojis: ['🥕','🥦','🥬','🧅','🧄','🥔','🌽','🌶️','🫚','🧅','🍠','🥒','🫛','🍄','🌰','🫘','🥗'] },
-  { label: '🍳 Cooked', emojis: ['🍳','🥘','🫕','🍲','🍜','🍝','🍛','🍱','🥡','🍣','🍤','🦐','🦞','🦀','🐟','🍖','🍗','🥩','🥓','🌮','🌯','🫔','🥙','🍔','🌭','🍟','🍕','🥪'] },
-  { label: '🍞 Bakery', emojis: ['🍞','🥐','🥨','🧀','🥚','🧇','🥞','🧈','🥯','🫓','🧁','🍰','🎂','🍩','🍪','🍫','🍬','🍭','🍮','🍯','🧆','🫔'] },
-  { label: '🥤 Drinks', emojis: ['☕','🍵','🧃','🥛','🧋','🍶','🍺','🍻','🥂','🍷','🍸','🍹','🍾','🧉','🥤','💧','🫖','🧊','🍼'] },
-  { label: '🏠 Home', emojis: ['🏠','🏡','🏘️','🏚️','🛖','🏗️','🏢','🏬','🏪','⛺','🗄️','🗃️','🚪','🪟','🪞','🛁','🚿','🧺','🪣','🚽','📦','🛒'] },
-  { label: '🍽️ Kitchen', emojis: ['🍽️','🥄','🍴','🔪','🫙','🧂','🧰','🔧','💡','🕯️','🪔','🧯','🧹','🧼','🧻','🧴','✂️','📌','📎','📏','📐'] },
-  { label: '📦 Storage', emojis: ['📦','🗃️','🗄️','🗑️','🧺','🪣','📁','📂','🗂️','🔖','🏷️','📍','🛍️','💼','🎒','🧳','👜','📬','📮','🪤'] },
-  { label: '🌿 Nature', emojis: ['🌱','🌿','🍃','🍀','🍁','🍂','🌾','🌵','🌴','🌳','🌲','🪴','🌺','🌸','🌼','🌻','🌹','🌷','💐','🍄','🌰','🌊','🏔️','⛰️','🌋','🏝️','🏜️','🌅','☀️','🌈','❄️','🔥','💨'] },
-  { label: '🐾 Animals', emojis: ['🐄','🐖','🐔','🐟','🦐','🦀','🦞','🐓','🥩','🐑','🐇','🦌','🐗','🦃','🦆','🐠','🦑','🦪','🥚','🧀','🍯','🐝','🌻','🌾'] },
-  { label: '🔧 Tools', emojis: ['🔧','🔨','⚙️','🗝️','🔑','🪝','🧰','🪛','🔩','🪜','🧲','🔦','🛠️','⛏️','🪚','🔬','🔭','⚗️','🧪','🧫','🧬','💊','💉','🩺','🩹','🏥'] },
-  { label: '💛 Symbols', emojis: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💗','💖','⭐','🌟','✨','💫','🔥','🎯','✅','⚠️','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','🔶','🔷','💠','🎁','🎉','🎊','🏆','🥇','🥈','🥉','🎖️','🏅'] },
-];
+const ADMIN_ONLY_TABS = ['users', 'stats'];
 
-function EmojiPickerPopover({ value, onChange }) {
-  const { isDark } = useTheme();
-  const colors = getColors(isDark);
-  const [open, setOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState(0);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
-
-  return (
-    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          width: '52px',
-          height: '44px',
-          fontSize: '22px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: borderRadius.sm,
-          border: `2px solid ${open ? colors.primary : colors.border}`,
-          backgroundColor: colors.card,
-          cursor: 'pointer',
-          marginRight: spacing.sm,
-          flexShrink: 0,
-        }}
-        title="Pick an emoji"
-      >
-        {value || '?'}
-      </button>
-      {open && (
-        <div style={{
-          position: 'absolute',
-          top: '50px',
-          left: 0,
-          zIndex: 1000,
-          backgroundColor: colors.card,
-          border: `1px solid ${colors.border}`,
-          borderRadius: borderRadius.md,
-          boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
-          width: '320px',
-          overflow: 'hidden',
-        }}>
-          {/* Category tabs */}
-          <div style={{
-            display: 'flex',
-            overflowX: 'auto',
-            borderBottom: `1px solid ${colors.border}`,
-            padding: '4px 4px 0',
-            gap: '2px',
-            scrollbarWidth: 'none',
-          }}>
-            {EMOJI_CATEGORIES.map((cat, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setActiveCategory(i)}
-                title={cat.label}
-                style={{
-                  background: activeCategory === i ? colors.primary : 'transparent',
-                  border: 'none',
-                  borderRadius: `${borderRadius.sm} ${borderRadius.sm} 0 0`,
-                  padding: '4px 8px',
-                  fontSize: '16px',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  opacity: activeCategory === i ? 1 : 0.6,
-                }}
-              >
-                {cat.label.split(' ')[0]}
-              </button>
-            ))}
-          </div>
-          {/* Emoji grid */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(8, 1fr)',
-            gap: '2px',
-            padding: '8px',
-            maxHeight: '200px',
-            overflowY: 'auto',
-          }}>
-            {EMOJI_CATEGORIES[activeCategory].emojis.map((emoji, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => { onChange(emoji); setOpen(false); }}
-                style={{
-                  background: value === emoji ? colors.primary : 'transparent',
-                  border: 'none',
-                  borderRadius: borderRadius.sm,
-                  fontSize: '20px',
-                  padding: '4px',
-                  cursor: 'pointer',
-                  lineHeight: 1.3,
-                  transition: 'background 0.1s',
-                }}
-                onMouseEnter={(e) => { if (value !== emoji) e.target.style.background = colors.background; }}
-                onMouseLeave={(e) => { if (value !== emoji) e.target.style.background = 'transparent'; }}
-                title={emoji}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) {
-  const { isDark } = useTheme();
-  const colors = getColors(isDark);
-  const shadows = getShadows(isDark);
+function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: SettingsPageProps) {
+  useDocumentTitle("Settings");
+  const { isDark, highContrast } = useTheme();
+  const colors = getColors(isDark, highContrast);
   const toast = useToast();
   const dialog = useDialog();
-  const [activeTab, setActiveTab] = useState('connection');
-  
-  // Connection settings
-  const [apiUrl, setApiUrl] = useState('');
-  const [savedUrl, setSavedUrl] = useState('');
-  const [testing, setTesting] = useState(false);
-  const [currentApiKey, setCurrentApiKey] = useState('');
-  const [showApiKeyInput, setShowApiKeyInput] = useState(false);
-  
+  const [activeTab, setActiveTab] = useState(initialTab || 'profile');
+  // Inside the shell the page stays mounted when a link elsewhere opens /settings?tab=..., so follow the link.
+  useEffect(() => { if (initialTab) setActiveTab(initialTab); }, [initialTab]);
+  const [timezone, setTimezone] = useState(() => localStorage.getItem('pp_timezone') || Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    if ((currentUser as any).timezone) {
+      setTimezone((currentUser as any).timezone);
+      localStorage.setItem('pp_timezone', (currentUser as any).timezone);
+    }
+  }, [currentUser]);
+
+  // API base URL — always relative ('') in the hosted app; kept for the API Keys fetch calls
+  const [apiUrl] = useState('');
+
   // Profile state
   const [profile, setProfile] = useState({
     username: '',
@@ -176,6 +66,10 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   });
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileMessage, setProfileMessage] = useState('');
+  // Server-truth email + any pending (unconfirmed) email change. Kept separate
+  // from `profile` so the PATCH body is unaffected.
+  const [serverEmail, setServerEmail] = useState('');
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   
   // Password state
   const [passwordData, setPasswordData] = useState({
@@ -214,12 +108,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   const [newKeyDescription, setNewKeyDescription] = useState('');
   const [newKeyReadOnly, setNewKeyReadOnly] = useState(false);
   const [generatedKey, setGeneratedKey] = useState(null);
-  const [authEnabled, setAuthEnabled] = useState(false);
   const [loadingKeys, setLoadingKeys] = useState(false);
   
   // Preferences
-  const [locations, setLocations] = useState(getDefaultLocations());
-  const [categories, setCategories] = useState(getDefaultCategories());
+  const [locations, setLocations] = useState(getDefaultLocations);
+  const [categories, setCategories] = useState(getDefaultCategories);
   const [newLocation, setNewLocation] = useState('');
   const [newLocationEmoji, setNewLocationEmoji] = useState('📍');
   const [newCategory, setNewCategory] = useState('');
@@ -230,7 +123,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   const [editingCategory, setEditingCategory] = useState(null);
   const [editCategoryValue, setEditCategoryValue] = useState('');
   const [editCategoryEmoji, setEditCategoryEmoji] = useState('');
-  
+
   // Import/Export
   const [exportFilter, setExportFilter] = useState('all');
   const [exportValue, setExportValue] = useState('');
@@ -253,16 +146,6 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     warning_threshold: 7,
   });
   const [notifSaving, setNotifSaving] = useState(false);
-
-  // Recipe Integration
-  const [integration, setIntegration] = useState(null);
-  const [integrationProvider, setIntegrationProvider] = useState('mealie');
-  const [integrationServerUrl, setIntegrationServerUrl] = useState('');
-  const [integrationApiToken, setIntegrationApiToken] = useState('');
-  const [integrationImportImages, setIntegrationImportImages] = useState(true);
-  const [integrationLoading, setIntegrationLoading] = useState(false);
-  const [integrationError, setIntegrationError] = useState(null);
-  const [integrationSuccess, setIntegrationSuccess] = useState(null);
 
   const isAdmin = currentUser?.is_admin;
 
@@ -289,21 +172,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   };
 
   useEffect(() => {
-    const stored = localStorage.getItem('API_BASE_URL') || 'http://localhost';
-    setApiUrl(stored);
-    setSavedUrl(stored);
-
-    // An API key is never kept in browser storage; clear any copy an older version left behind.
-    try { localStorage.removeItem('API_KEY'); } catch { /* storage denied */ }
-
     loadLocationsAndCategories();
-
-    checkAuthStatus(stored);
-    loadApiKeys(stored);
+    loadApiKeys('');
 
     if (currentUser) {
       loadProfile();
-      loadIntegration();
       loadNotifPrefs();
       if (isAdmin) {
         loadUsers();
@@ -326,6 +199,8 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
           email: data.email || '',
           full_name: data.full_name || ''
         });
+        setServerEmail(data.email || '');
+        setPendingEmail(data.pending_email || null);
       }
     } catch (error) {
       console.error('Failed to load profile:', error);
@@ -352,16 +227,19 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       const data = await response.json();
 
       if (response.ok) {
-        setProfileMessage(profileUpdateMessage(data, usernameChanged));
+        if (usernameChanged) {
+          setProfileMessage(`✅ ${"Profile updated. Your username has changed, so please refresh the page to see it everywhere."}`);
+        } else {
+          setProfileMessage(`✅ ${"Profile updated successfully"}`);
+        }
         // Reload the profile to get the latest data
         await loadProfile();
-        // A message about the confirmation email (sent or not) stays until the next save; others clear after 5 seconds.
-        if (!profileMessageStays(data)) setTimeout(() => setProfileMessage(''), 5000);
+        setTimeout(() => setProfileMessage(''), 5000);
       } else {
-        setProfileMessage(`❌ ${data.detail || 'Failed to update profile'}`);
+        setProfileMessage(`❌ ${withApiDetail(data, "We couldn't update your profile. Mind trying again?")}`);
       }
     } catch (error) {
-      setProfileMessage('❌ Network error');
+      setProfileMessage(`❌ ${"We couldn't reach the server. Check your connection and try again."}`);
     } finally {
       setProfileLoading(false);
     }
@@ -372,12 +250,12 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     setPasswordMessage('');
 
     if (passwordData.new_password !== passwordData.confirm_password) {
-      setPasswordMessage('❌ New passwords do not match');
+      setPasswordMessage(`❌ ${"Those passwords don't match yet."}`);
       return;
     }
 
     if (passwordData.new_password.length < 8) {
-      setPasswordMessage('❌ Password must be at least 8 characters');
+      setPasswordMessage(`❌ ${"Password must be at least 8 characters"}`);
       return;
     }
 
@@ -399,14 +277,14 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       const data = await response.json();
 
       if (response.ok) {
-        setPasswordMessage('✅ Password changed successfully');
+        setPasswordMessage(`✅ ${"Password changed successfully"}`);
         setPasswordData({ current_password: '', new_password: '', confirm_password: '' });
         setTimeout(() => setPasswordMessage(''), 3000);
       } else {
-        setPasswordMessage(`❌ ${data.detail || 'Failed to change password'}`);
+        setPasswordMessage(`❌ ${withApiDetail(data, "We couldn't change your password. Mind trying again?")}`);
       }
     } catch (error) {
-      setPasswordMessage('❌ Network error');
+      setPasswordMessage(`❌ ${"We couldn't reach the server. Check your connection and try again."}`);
     } finally {
       setPasswordLoading(false);
     }
@@ -435,77 +313,14 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
         body: JSON.stringify(notifPrefs),
       });
       if (response.ok) {
-        toast.success('Notification preferences saved!');
+        toast.success("Notification preferences saved.");
       } else {
-        toast.error('Failed to save notification preferences');
+        toast.error("We couldn't save your notification preferences. Mind trying again?");
       }
     } catch (error) {
-      toast.error('Network error — could not save preferences');
+      toast.error("We couldn't reach the server, so your preferences didn't save. Mind trying again?");
     } finally {
       setNotifSaving(false);
-    }
-  };
-
-  const loadIntegration = async () => {
-    try {
-      const data = await getRecipeIntegration();
-      setIntegration(data);
-      if (data.configured) {
-        setIntegrationProvider(data.provider);
-        setIntegrationServerUrl(data.server_url);
-      }
-    } catch (error) {
-      console.error('Failed to load integration:', error);
-    }
-  };
-
-  const handleSaveIntegration = async (e) => {
-    e.preventDefault();
-    setIntegrationLoading(true);
-    setIntegrationError(null);
-    setIntegrationSuccess(null);
-
-    try {
-      await createRecipeIntegration({
-        provider: integrationProvider,
-        server_url: integrationServerUrl,
-        api_token: integrationApiToken,
-        import_images: integrationImportImages
-      });
-      setIntegrationSuccess('✅ Integration configured successfully!');
-      setIntegrationApiToken(''); // Clear token after saving
-      await loadIntegration();
-      setTimeout(() => setIntegrationSuccess(null), 5000);
-    } catch (error) {
-      setIntegrationError(`❌ ${error.response?.data?.detail || error.message || 'Failed to configure integration'}`);
-    } finally {
-      setIntegrationLoading(false);
-    }
-  };
-
-  const handleDeleteIntegration = async () => {
-    if (!await dialog.confirm('Your imported recipes will remain, but the integration will be disconnected.', {
-      title: 'Remove Integration',
-      confirmLabel: 'Remove',
-      icon: '🗑️',
-    })) {
-      return;
-    }
-
-    setIntegrationLoading(true);
-    setIntegrationError(null);
-
-    try {
-      await deleteRecipeIntegration();
-      setIntegrationSuccess('✅ Integration removed successfully');
-      setIntegration(null);
-      setIntegrationServerUrl('');
-      setIntegrationApiToken('');
-      setTimeout(() => setIntegrationSuccess(null), 3000);
-    } catch (error) {
-      setIntegrationError(`❌ ${error.response?.data?.detail || error.message || 'Failed to remove integration'}`);
-    } finally {
-      setIntegrationLoading(false);
     }
   };
 
@@ -543,7 +358,6 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     }
   };
 
-
   const handleToggleUserStatus = async (userId, currentStatus) => {
     try {
       const response = await fetch(`/api/admin/users/${userId}`, {
@@ -565,9 +379,9 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   };
 
   const handleDeleteUser = async (userId) => {
-    if (!await dialog.confirm('This action cannot be undone.', {
-      title: 'Delete User',
-      confirmLabel: 'Delete',
+    if (!await dialog.confirm("This action cannot be undone.", {
+      title: "Delete user",
+      confirmLabel: "Delete",
       icon: '👤',
     })) {
       return;
@@ -598,10 +412,10 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       if (response.ok) {
         toast.success(`Invite resent to ${userEmail}`);
       } else {
-        toast.error(data.detail || 'Failed to resend invite');
+        toast.error(withApiDetail(data, "We couldn't resend the invite. Mind trying again?"));
       }
     } catch (error) {
-      toast.error('Network error — could not resend invite');
+      toast.error("We couldn't reach the server, so the invite didn't go out. Mind trying again?");
     }
   };
 
@@ -610,7 +424,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     setInviteMessage('');
 
     if (!inviteData.username || !inviteData.email) {
-      setInviteMessage('❌ Please fill in all required fields');
+      setInviteMessage(`❌ ${"A few required fields are still empty."}`);
       return;
     }
 
@@ -630,9 +444,9 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
 
       if (response.ok) {
         if (data.email_sent) {
-          setInviteMessage(`✅ User ${inviteData.username} created! Welcome email sent with password reset link.`);
+          setInviteMessage(`✅ ${`${inviteData.username} is added. We've emailed them a link to set a password.`}`);
         } else {
-          setInviteMessage(`✅ User ${inviteData.username} created successfully!`);
+          setInviteMessage(`✅ ${`${inviteData.username} is added.`}`);
         }
         setInviteData({ username: '', email: '', full_name: '', send_welcome_email: true });
         loadUsers();
@@ -642,25 +456,16 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
           setInviteFormExpanded(false);
         }, 3000);
       } else {
-        setInviteMessage(`❌ ${data.detail || 'Failed to create user'}`);
+        setInviteMessage(`❌ ${withApiDetail(data, "We couldn't create that user. Mind trying again?")}`);
       }
     } catch (error) {
-      setInviteMessage('❌ Network error');
+      setInviteMessage(`❌ ${"We couldn't reach the server. Check your connection and try again."}`);
     } finally {
       setInviteLoading(false);
     }
   };
 
-  // Connection & API Key functions
-  const checkAuthStatus = async (url) => {
-    try {
-      const response = await fetch(`${url}/api/items`);
-      setAuthEnabled(response.status === 401);
-    } catch (error) {
-      console.log('Could not check auth status');
-    }
-  };
-
+  // API Key functions
   const loadApiKeys = async (url) => {
     try {
       setLoadingKeys(true);
@@ -678,7 +483,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
 
   const generateApiKey = async () => {
     if (!newKeyName.trim()) {
-      toast.error('Please enter a name for the API key');
+      toast.error("Please enter a name for the API key");
       return;
     }
 
@@ -702,19 +507,19 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
         setNewKeyReadOnly(false);
         setShowNewKeyForm(false);
         await loadApiKeys(apiUrl);
-        toast.warning('API key generated — copy it now, it won\'t be shown again!');
+        toast.warning("API key generated. Copy it now, because we can't show it again.");
       } else {
-        toast.error('Failed to generate API key');
+        toast.error("We couldn't generate that API key. Mind trying again?");
       }
     } catch (error) {
-      toast.error(`Failed to generate API key: ${error.message}`);
+      toast.error(`We couldn't make that API key: ${error.message} Mind trying again?`);
     }
   };
 
   const deleteApiKey = async (keyId, keyName) => {
     if (!await dialog.confirm(`"${keyName}" will be permanently deleted and any apps using it will lose access.`, {
-      title: 'Delete API Key',
-      confirmLabel: 'Delete',
+      title: "Delete API key",
+      confirmLabel: "Delete",
       icon: '🔑',
     })) {
       return;
@@ -726,64 +531,24 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       });
       if (response.ok) {
         await loadApiKeys(apiUrl);
-        toast.success('API key deleted');
+        toast.success("API key deleted");
       }
     } catch (error) {
-      toast.error('Failed to delete API key');
+      toast.error("We couldn't delete that API key. Mind trying again?");
     }
-  };
-
-  const testConnection = async () => {
-    setTesting(true);
-    try {
-      const testUrl = apiUrl.endsWith('/') ? apiUrl.slice(0, -1) : apiUrl;
-      const response = await fetch(`${testUrl}/health`);
-      const data = await response.json();
-      
-      if (data.status === 'healthy') {
-        toast.success('Connected successfully — backend is healthy and responding.');
-      } else {
-        toast.warning('Backend responded but status is not healthy');
-      }
-    } catch (error) {
-      toast.error('Cannot reach backend. Check the URL and make sure the backend is running.');
-    } finally {
-      setTesting(false);
-    }
-  };
-
-  const saveConnectionSettings = () => {
-    let cleanUrl = apiUrl.trim().replace(/\/+$/, '');
-
-    // Remove any duplicate http:// or https:// prefixes
-    cleanUrl = cleanUrl.replace(/^(https?:\/\/)+(https?:\/\/)+/gi, '$1');
-
-    if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
-      toast.error('URL must start with http:// or https://');
-      return;
-    }
-
-    localStorage.setItem('API_BASE_URL', cleanUrl);
-    setSavedUrl(cleanUrl);
-
-    // The key stays in memory for this tab only: it is never written to browser storage.
-    setApiKey(showApiKeyInput ? currentApiKey.trim() : null);
-    setCurrentApiKey('');
-
-    toast.success('Connection settings saved. Refresh the page for a new server address to take effect; an API key is kept for this tab only and must be entered again after a refresh.');
   };
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text).then(() => {
-      toast.success('Copied to clipboard!');
+      toast.success("Copied.");
     }).catch(() => {
-      toast.error('Failed to copy to clipboard');
+      toast.error("We couldn't copy that. Try selecting it by hand.");
     });
   };
 
   const formatDate = (dateString) => {
-    if (!dateString) return 'Never';
-    return new Date(dateString).toLocaleDateString();
+    if (!dateString) return "Never";
+    return format.date(dateString);
   };
 
   // Preferences functions
@@ -795,9 +560,9 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       setNewLocation('');
       setNewLocationEmoji('📍');
       await loadLocationsAndCategories();
-      toast.success('Location added!');
+      toast.success("Location added.");
     } catch {
-      toast.error('Failed to add location');
+      toast.error("We couldn't add that location. Mind trying again?");
     }
   };
 
@@ -805,9 +570,9 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     try {
       await deleteLocation(location.name);
       await loadLocationsAndCategories();
-      toast.success('Location removed');
+      toast.success("Location removed");
     } catch {
-      toast.error('Failed to remove location');
+      toast.error("We couldn't remove that location. Mind trying again?");
     }
   };
 
@@ -844,23 +609,23 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       setNewCategory('');
       setNewCategoryEmoji('🏷️');
       await loadLocationsAndCategories();
-      toast.success('Category added!');
+      toast.success("Category added.");
     } catch {
-      toast.error('Failed to add category');
+      toast.error("We couldn't add that category. Mind trying again?");
     }
   };
 
   const removeCategory = async (category) => {
     if (!category.user_defined) {
-      toast.error('Built-in categories cannot be deleted');
+      toast.error("Built-in categories cannot be deleted");
       return;
     }
     try {
       await deleteCategory(category.id);
       await loadLocationsAndCategories();
-      toast.success('Category removed');
+      toast.success("Category removed");
     } catch {
-      toast.error('Failed to remove category');
+      toast.error("We couldn't remove that category. Mind trying again?");
     }
   };
 
@@ -890,15 +655,16 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   };
 
   const savePreferences = () => {
-    toast.success('Preferences saved!');
+    toast.success("Preferences saved.");
   };
 
   // Import/Export functions
   const exportToCSV = async () => {
     setExporting(true);
     try {
-      const items = await getItems();
-      
+      const itemsResult = await getItems();
+      const items = Array.isArray(itemsResult) ? itemsResult : itemsResult.items;
+
       let filteredItems = items;
       if (exportFilter === 'location' && exportValue) {
         filteredItems = items.filter(item => item.location === exportValue);
@@ -907,11 +673,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       }
 
       if (filteredItems.length === 0) {
-        toast.warning('No items to export with the selected filter.');
+        toast.warning("No items to export with the selected filter.");
         return;
       }
 
-      const headers = ['ID', 'Name', 'Brand', 'Category', 'Location', 'Quantity', 'Expiry Date', 'Notes', 'Barcode', 'Added Date'];
+      const headers = ['ID', 'Name', 'Brand', 'Category', 'Location', 'Quantity', 'Expiry Date', 'Notes', 'Barcode', 'Added Date']; // i18n-ignore: CSV column names (file format)
       const rows = filteredItems.map(item => [
         item.id,
         `"${(item.name || '').replace(/"/g, '""')}"`,
@@ -922,7 +688,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
         item.expiry_date || '',
         `"${(item.notes || '').replace(/"/g, '""')}"`,
         item.barcode || '',
-        item.added_at || ''
+        item.created_at || ''
       ]);
 
       const csvContent = [
@@ -946,10 +712,10 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       link.click();
       document.body.removeChild(link);
 
-      toast.success(`Exported ${filteredItems.length} items successfully!`);
+      toast.success((filteredItems.length === 1 ? `Exported ${filteredItems.length} item.` : `Exported ${filteredItems.length} items.`));
     } catch (error) {
       console.error('Export failed:', error);
-      toast.error('Export failed. Please try again.');
+      toast.error("We couldn't export that. Mind trying again?");
     } finally {
       setExporting(false);
     }
@@ -960,7 +726,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     if (!file) return;
 
     if (!file.name.endsWith('.csv')) {
-      toast.error('Please select a CSV file');
+      toast.error("Please select a CSV file");
       return;
     }
 
@@ -971,11 +737,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   const parseCSVPreview = (file) => {
     const reader = new FileReader();
     reader.onload = (e) => {
-      const text = e.target.result;
+      const text = String(e.target?.result ?? '');
       const lines = text.split('\n').filter(line => line.trim());
       
       if (lines.length < 2) {
-        toast.error('CSV file is empty or invalid');
+        toast.error("That CSV is empty or in a format we don't recognise.");
         return;
       }
 
@@ -1015,15 +781,16 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
     try {
       const reader = new FileReader();
       reader.onload = async (e) => {
-        const text = e.target.result;
+        const text = String(e.target?.result ?? '');
         const lines = text.split('\n').filter(line => line.trim());
         const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-        
+
         let successCount = 0;
         let skipCount = 0;
         let errorCount = 0;
 
-        const existingItems = await getItems();
+        const existingResult = await getItems();
+        const existingItems = Array.isArray(existingResult) ? existingResult : existingResult.items;
         const existingBarcodes = new Set(existingItems.map(item => item.barcode).filter(Boolean));
 
         for (let i = 1; i < lines.length; i++) {
@@ -1044,7 +811,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
             }
             values.push(current.trim().replace(/^"|"$/g, ''));
 
-            const item = {};
+            const item: Record<string, string> = {};
             headers.forEach((header, index) => {
               item[header.toLowerCase().replace(/ /g, '_')] = values[index] || '';
             });
@@ -1058,7 +825,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
               name: item.name || 'Unknown Item',
               brand: item.brand || null,
               category: item.category || 'Uncategorized',
-              location: item.location || 'Basement Pantry',
+              location: item.location || 'Pantry',
               quantity: parseInt(item.quantity) || 1,
               expiry_date: item.expiry_date || null,
               notes: item.notes || '',
@@ -1074,11 +841,11 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
         }
 
         const details = [
-          `${successCount} items imported`,
-          skipCount > 0 ? `${skipCount} duplicates skipped` : null,
-          errorCount > 0 ? `${errorCount} errors` : null,
+          (successCount === 1 ? `${successCount} item imported` : `${successCount} items imported`),
+          skipCount > 0 ? (skipCount === 1 ? `${skipCount} duplicate skipped` : `${skipCount} duplicates skipped`) : null,
+          errorCount > 0 ? (errorCount === 1 ? `${errorCount} error` : `${errorCount} errors`) : null,
         ].filter(Boolean).join(' · ');
-        toast.success(`Import complete! ${details}`);
+        toast.success(`Import finished. ${details}`);
 
         setImportFile(null);
         setImportPreview(null);
@@ -1086,7 +853,7 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
       reader.readAsText(importFile);
     } catch (error) {
       console.error('Import failed:', error);
-      toast.error('Import failed. Please check the CSV format and try again.');
+      toast.error("We couldn't import that file. Check it's a CSV in the expected format, then try again.");
     } finally {
       setImporting(false);
     }
@@ -1098,2509 +865,231 @@ function SettingsPage({ onBack, currentUser, onReplayTour }: SettingsPageProps) 
   };
 
   // Tabs configuration
-  const tabs = [
-    { id: 'connection', label: '🌐 Connection' },
-    { id: 'apikeys', label: '🔑 API Keys' },
+
+  const tabs: Array<{ id: string; label: string; isHeader?: boolean; icon?: React.ComponentType<{ size?: number }> }> = [
+    { id: '_account', label: "Account", isHeader: true },
     ...(currentUser ? [
-      { id: 'profile', label: '👤 Profile' },
-      { id: 'security', label: '🔒 Security' },
-      { id: 'integrations', label: '🍳 Recipe Integrations' },
+      { id: 'profile', label: "Profile", icon: User },
+      { id: 'security', label: "Security", icon: Lock },
     ] : []),
-    { id: 'preferences', label: '⚙️ Preferences' },
-    { id: 'notifications', label: '🔔 Notifications' },
+    { id: '_integrations', label: "Integrations", isHeader: true },
+    ...(currentUser ? [
+      { id: 'integrations', label: "Recipe integrations", icon: Plug },
+      { id: 'apikeys', label: "API keys", icon: KeyRound },
+    ] : []),
+    { id: '_preferences', label: "Preferences", isHeader: true },
+    { id: 'accessibility', label: "Accessibility", icon: Accessibility },
+    { id: 'preferences', label: "Locations & categories", icon: Tags },
+    { id: 'notifications', label: "Notifications", icon: Bell },
+    { id: 'importexport', label: "Import and export", icon: Download },
     ...(isAdmin ? [
-      { id: 'users', label: '👥 User Management' },
-      { id: 'stats', label: '📊 Server Stats' },
+      { id: '_admin', label: "Admin", isHeader: true },
+      { id: 'users', label: "User management", icon: UserCog },
+      { id: 'stats', label: "Server stats", icon: BarChart3 },
     ] : []),
-    { id: 'importexport', label: '📥 Import/Export' },
-    { id: 'about', label: 'ℹ️ About' },
+    { id: 'connection', label: "Connection", icon: Globe },
+    { id: '_help', label: "Help", isHeader: true },
+    { id: 'about', label: "About", icon: Info },
   ];
 
+  // Design pass 2026-12-03, option B (Harun): Settings lives inside the app shell, so the side nav, its Sign out and
+  // the logo are where they always are. It used to replace the whole app with its own header: a back arrow, a second
+  // Sign out and a second logo. The sections are one row of tabs (palstack-ui-kit TabRow); the group headings
+  // (Account, Household...) do not fit a row and the tabs keep their order instead.
+  const TABS_ID = 'settings'; // i18n-ignore: an id prefix, not copy
+  const sectionTabs = tabs.filter(tab => !tab.isHeader).map(tab => {
+    const Icon = tab.icon;
+    return { id: tab.id, label: tab.label, icon: Icon ? <Icon size={16} /> : undefined };
+  });
+
   return (
-    <div style={{
-      height: '100vh',
-      overflow: 'hidden',
-      backgroundColor: colors.background,
-      display: 'flex',
-      flexDirection: 'column',
-    }}>
-      {/* Top Header Bar */}
-      <div style={{
-        position: 'sticky',
-        top: 0,
-        backgroundColor: colors.background,
-        zIndex: 100,
-        borderBottom: `1px solid ${colors.border}`,
-        padding: `${spacing.md} ${spacing.xl}`,
-        display: 'flex',
-        alignItems: 'center',
-      }}>
-        <div>
-          <h1 style={{ margin: 0, color: colors.textPrimary, fontSize: '22px' }}>⚙️ Settings</h1>
-          {currentUser && (
-            <p style={{ margin: 0, color: colors.textSecondary, fontSize: '13px' }}>
-              {currentUser.username} {isAdmin && <span style={{ color: colors.primary }}>(Admin)</span>}
-            </p>
-          )}
-        </div>
+    <div style={{ padding: spacing.xl, maxWidth: '1100px', margin: '0 auto' }}>
+      <h1 style={{ margin: `0 0 ${spacing.lg}`, fontSize: '28px', fontWeight: 700, color: colors.textPrimary }}>Settings</h1>
+      <div style={{ '--ui-accent': colors.primary, '--ui-ink': colors.textPrimary, '--ui-ink-muted': colors.textSecondary, '--ui-line': colors.border, marginBottom: spacing.xl } as React.CSSProperties}>
+        <TabRow tabs={sectionTabs} value={activeTab} onChange={(id) => crossfade(() => setActiveTab(id))} label="Settings sections" idPrefix={TABS_ID} />
       </div>
-
-      {/* Two-column layout: sidebar + content */}
-      <div style={{ display: 'flex', flex: 1, width: '100%', overflow: 'hidden', minHeight: 0 }}>
-        {/* Vertical Tab Sidebar */}
-        <div style={{
-          width: '220px',
-          flexShrink: 0,
-          borderRight: `1px solid ${colors.border}`,
-          paddingTop: spacing.md,
-          paddingBottom: spacing.xl,
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-        }}>
-          {/* Back button */}
-          <button
-            onClick={onBack}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              margin: `0 ${spacing.md} ${spacing.md}`,
-              padding: `${spacing.sm} ${spacing.md}`,
-              border: `1px solid ${colors.border}`,
-              borderRadius: borderRadius.md,
-              background: colors.card,
-              color: colors.textPrimary,
-              fontSize: '14px',
-              fontWeight: '600',
-              cursor: 'pointer',
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.borderColor = colors.primary; e.currentTarget.style.color = colors.primary; }}
-            onMouseLeave={(e) => { e.currentTarget.style.borderColor = colors.border; e.currentTarget.style.color = colors.textPrimary; }}
-          >
-            ← Back to Home
-          </button>
-
-          <div style={{ borderTop: `1px solid ${colors.border}`, marginBottom: spacing.sm }} />
-
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                display: 'block',
-                width: '100%',
-                textAlign: 'left',
-                padding: `${spacing.md} ${spacing.lg}`,
-                border: 'none',
-                background: activeTab === tab.id ? colors.primary + '22' : 'transparent',
-                // `primary` on its own +22 tint measures 4.28:1; primaryDark is 5.72.
-                color: activeTab === tab.id ? colors.primaryDark : colors.textPrimary,
-                fontWeight: activeTab === tab.id ? '700' : '500',
-                fontSize: '15px',
-                cursor: 'pointer',
-                borderLeft: activeTab === tab.id ? `3px solid ${colors.primary}` : '3px solid transparent',
-                transition: 'all 0.15s',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Tab Content */}
-        <div style={{
-          flex: 1,
-          padding: spacing.xl,
-          paddingBottom: '80px',
-          overflowY: 'auto',
-          minWidth: 0,
-        }}>
-        {/* CONNECTION TAB */}
-        {activeTab === 'connection' && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, color: colors.textPrimary }}>Server Connection</h2>
-            <p style={{ color: colors.textSecondary, lineHeight: 1.6 }}>
-              Configure the backend API URL. The server must be running and accessible.
-            </p>
-
-            <div style={{ marginTop: spacing.lg }}>
-              <label style={{
-                display: 'block',
-                marginBottom: spacing.sm,
-                fontWeight: '600',
-                color: colors.textPrimary,
-                fontSize: '16px',
-              }}>
-                Server URL
-              </label>
-              <input aria-label="Server URL"
-                type="text"
-                value={apiUrl}
-                onChange={(e) => setApiUrl(e.target.value)}
-                placeholder="http://192.168.1.100:8000"
-                style={{
-                  width: '100%',
-                  padding: spacing.md,
-                  borderRadius: borderRadius.md,
-                  border: `2px solid ${colors.border}`,
-                  fontSize: '16px',
-                  marginBottom: spacing.sm,
-                  backgroundColor: colors.card,
-                  color: colors.textPrimary,
-                }}
-              />
-              <p style={{ 
-                fontSize: '14px', 
-                color: colors.textSecondary,
-                margin: `${spacing.sm} 0`,
-              }}>
-                Examples: http://192.168.1.50, http://macmini.local
-              </p>
-            </div>
-
-            {/* API Key Section */}
-            <div style={{
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `2px solid ${colors.border}`,
-            }}>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: spacing.md,
-              }}>
-                <label style={{
-                  fontSize: '16px',
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}>
-                  Use API Key (Optional)
-                </label>
-                <button
-                  onClick={() => setShowApiKeyInput(!showApiKeyInput)}
-                  style={{
-                    padding: `${spacing.sm} ${spacing.md}`,
-                    borderRadius: borderRadius.md,
-                    border: 'none',
-                    backgroundColor: showApiKeyInput ? colors.primary : colors.border,
-                    color: showApiKeyInput ? colors.onPrimary : colors.textPrimary,
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                  }}
-                >
-                  {showApiKeyInput ? '🔒 Enabled' : '🔓 Disabled'}
-                </button>
-              </div>
-
-              {showApiKeyInput && (
-                <div>
-                  <label style={{
-                    display: 'block',
-                    marginBottom: spacing.sm,
-                    fontWeight: '600',
-                    color: colors.textPrimary,
-                    fontSize: '16px',
-                  }}>
-                    API Key
-                  </label>
-                  <input aria-label="API Key"
-                    type="password"
-                    value={currentApiKey}
-                    onChange={(e) => setCurrentApiKey(e.target.value)}
-                    placeholder="pp_xxxxxxxxxxxxxxxxxxxxxxxx"
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      fontSize: '16px',
-                      marginBottom: spacing.sm,
-                      backgroundColor: colors.card,
-                      color: colors.textPrimary,
-                      fontFamily: 'monospace',
-                    }}
-                  />
-                  <p style={{ 
-                    fontSize: '14px', 
-                    color: colors.textSecondary,
-                    margin: `${spacing.sm} 0`,
-                  }}>
-                    💡 Required if server has AUTH_MODE=api_key_only or AUTH_MODE=full<br/>
-                    Generate keys in Settings → API Keys tab
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div style={{ 
-              display: 'flex', 
-              gap: spacing.md, 
-              marginTop: spacing.lg,
-              flexWrap: 'wrap',
-            }}>
-              <button
-                onClick={testConnection}
-                disabled={testing}
-                style={{
-                  flex: 1,
-                  minWidth: '150px',
-                  padding: spacing.md,
-                  borderRadius: borderRadius.md,
-                  border: 'none',
-                  background: colors.primary,
-                  color: colors.onPrimary,
-                  fontWeight: 'bold',
-                  cursor: testing ? 'not-allowed' : 'pointer',
-                  opacity: testing ? 0.6 : 1,
-                }}
-              >
-                {testing ? '🔄 Testing...' : '🔍 Test Connection'}
-              </button>
-
-              <button
-                onClick={() => setApiUrl('http://localhost')}
-                style={{
-                  flex: 1,
-                  minWidth: '150px',
-                  padding: spacing.md,
-                  borderRadius: borderRadius.md,
-                  border: 'none',
-                  background: colors.primary,
-                  color: colors.onPrimary,
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                }}
-              >
-                ↺ Reset to Default
-              </button>
-            </div>
-
-            <button
-              onClick={saveConnectionSettings}
-              style={{
-                width: '100%',
-                padding: spacing.lg,
-                borderRadius: borderRadius.lg,
-                border: 'none',
-                background: colors.primary,
-                color: colors.onPrimary,
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                fontSize: '18px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                marginTop: spacing.lg,
-              }}
-            >
-              💾 Save Connection Settings
-            </button>
-          </div>
-        )}
-
+        <div {...tabPanelProps(activeTab, TABS_ID)} style={{ maxWidth: '840px', outline: 'none' }}>
         {/* API KEYS TAB */}
         {activeTab === 'apikeys' && (
-          <div>
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-              marginBottom: spacing.lg,
-            }}>
-              <h2 style={{ marginTop: 0, color: colors.textPrimary }}>🔐 API Keys Management</h2>
-              <p style={{ color: colors.textSecondary }}>Manage API keys for accessing pantryPal</p>
-              
-              {/* Generated Key Display */}
-              {generatedKey && (
-                <div style={{
-                  backgroundColor: '#FEF3C7',
-                  padding: spacing.xl,
-                  borderRadius: borderRadius.lg,
-                  border: '2px solid #FCD34D',
-                  marginTop: spacing.lg,
-                }}>
-                  <h3 style={{ marginTop: 0, fontSize: '18px', fontWeight: 'bold', color: colors.textPrimary }}>
-                    ⚠️ Save This Key Now!
-                  </h3>
-                  <p style={{ fontSize: '14px', color: '#78350F', lineHeight: 1.5, marginBottom: spacing.md }}>
-                    This is the only time you'll see this key. Copy it and store it securely.
-                  </p>
-                  <div style={{
-                    backgroundColor: colors.card,
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: '1px solid #FCD34D',
-                    fontFamily: 'monospace',
-                    fontSize: '12px',
-                    wordBreak: 'break-all',
-                    marginBottom: spacing.md,
-                  }}>
-                    {generatedKey}
-                  </div>
-                  <button
-                    onClick={() => copyToClipboard(generatedKey)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: 'none',
-                      backgroundColor: '#F59E0B',
-                      color: colors.card,
-                      fontWeight: '600',
-                      fontSize: '16px',
-                      cursor: 'pointer',
-                      marginBottom: spacing.sm,
-                    }}
-                  >
-                    📋 Copy to Clipboard
-                  </button>
-                  <button
-                    onClick={() => setGeneratedKey(null)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: 'none',
-                      backgroundColor: '#E5E7EB',
-                      color: colors.textPrimary,
-                      fontWeight: '600',
-                      fontSize: '16px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    I've Saved It
-                  </button>
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg }}>
-                <h3 style={{ margin: 0 }}>Your API Keys</h3>
-                <button
-                  onClick={() => setShowNewKeyForm(!showNewKeyForm)}
-                  style={{
-                    padding: `${spacing.sm} ${spacing.md}`,
-                    borderRadius: borderRadius.md,
-                    border: 'none',
-                    backgroundColor: colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: '600',
-                    fontSize: '14px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {showNewKeyForm ? '✕ Cancel' : '+ New Key'}
-                </button>
-              </div>
-
-              {showNewKeyForm && (
-                <div style={{
-                  backgroundColor: colors.background,
-                  padding: spacing.md,
-                  borderRadius: borderRadius.md,
-                  marginTop: spacing.md,
-                }}>
-                  <h3 style={{ fontSize: '16px', fontWeight: '600', color: colors.textPrimary, marginBottom: spacing.md, marginTop: 0 }}>
-                    Create New API Key
-                  </h3>
-                  <input
-                    aria-label="API key name"
-                    type="text"
-                    placeholder="Name (e.g., Home Assistant)"
-                    value={newKeyName}
-                    onChange={(e) => setNewKeyName(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      fontSize: '16px',
-                      marginBottom: spacing.sm,
-                      backgroundColor: colors.card,
-                      color: colors.textPrimary,
-                    }}
-                  />
-                  <input
-                    aria-label="API key description"
-                    type="text"
-                    placeholder="Description (optional)"
-                    value={newKeyDescription}
-                    onChange={(e) => setNewKeyDescription(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      fontSize: '16px',
-                      marginBottom: spacing.sm,
-                      backgroundColor: colors.card,
-                      color: colors.textPrimary,
-                    }}
-                  />
-                  <label style={{ display: 'flex', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm, cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={newKeyReadOnly}
-                      onChange={(e) => setNewKeyReadOnly(e.target.checked)}
-                      style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-                    />
-                    <span style={{ fontSize: '14px', color: colors.textPrimary }}>
-                      Read-only (cannot add, edit, or delete items)
-                    </span>
-                  </label>
-                  <button
-                    onClick={generateApiKey}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: 'none',
-                      backgroundColor: '#10B981',
-                      color: colors.card,
-                      fontWeight: '600',
-                      fontSize: '16px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    🔑 Generate Key
-                  </button>
-                </div>
-              )}
-
-              {loadingKeys ? (
-                <div style={{ textAlign: 'center', padding: spacing.xl, color: colors.textSecondary }}>
-                  Loading...
-                </div>
-              ) : apiKeys.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: spacing.xl }}>
-                  <div style={{ fontSize: '18px', fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs }}>
-                    No API keys yet
-                  </div>
-                  <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                    Create your first key to get started
-                  </div>
-                </div>
-              ) : (
-                <div style={{ marginTop: spacing.sm }}>
-                  {apiKeys.map((key) => (
-                    <div key={key.id} style={{
-                      backgroundColor: colors.background,
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      marginBottom: spacing.sm,
-                      border: `1px solid ${colors.border}`,
-                    }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.sm }}>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: '16px', fontWeight: 'bold', color: colors.textPrimary, marginBottom: spacing.xs }}>
-                            {key.name}
-                          </div>
-                          {key.description && (
-                            <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                              {key.description}
-                            </div>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', gap: spacing.sm, alignItems: 'center' }}>
-                          {key.is_read_only && (
-                            <div style={{
-                              padding: `${spacing.sm} ${spacing.md}`,
-                              borderRadius: '999px',
-                              backgroundColor: '#FEF3C7',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              color: '#92400E',
-                            }}>
-                              Read-only
-                            </div>
-                          )}
-                          <div style={{
-                            padding: `${spacing.sm} ${spacing.md}`,
-                            borderRadius: '999px',
-                            backgroundColor: key.is_active ? '#D1FAE5' : '#E5E7EB',
-                            fontSize: '12px',
-                            fontWeight: '600',
-                            color: key.is_active ? '#065F46' : '#6B7280',
-                          }}>
-                            {key.is_active ? 'Active' : 'Revoked'}
-                          </div>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: spacing.sm }}>
-                        <div style={{ fontSize: '12px', color: colors.textSecondary }}>
-                          Created: {formatDate(key.created_at)}
-                        </div>
-                        <div style={{ fontSize: '12px', color: colors.textSecondary }}>
-                          Last used: {formatDate(key.last_used_at)}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => deleteApiKey(key.id, key.name)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: colors.error,
-                          fontSize: '14px',
-                          fontWeight: '600',
-                          cursor: 'pointer',
-                          padding: 0,
-                        }}
-                      >
-                        🗑️ Delete
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <ApiKeysTab
+            generatedKey={generatedKey}
+            setGeneratedKey={setGeneratedKey}
+            copyToClipboard={copyToClipboard}
+            showNewKeyForm={showNewKeyForm}
+            setShowNewKeyForm={setShowNewKeyForm}
+            newKeyName={newKeyName}
+            setNewKeyName={setNewKeyName}
+            newKeyDescription={newKeyDescription}
+            setNewKeyDescription={setNewKeyDescription}
+            newKeyReadOnly={newKeyReadOnly}
+            setNewKeyReadOnly={setNewKeyReadOnly}
+            generateApiKey={generateApiKey}
+            loadingKeys={loadingKeys}
+            apiKeys={apiKeys}
+            formatDate={formatDate}
+            deleteApiKey={deleteApiKey}
+          />
         )}
 
         {/* PROFILE TAB */}
         {activeTab === 'profile' && currentUser && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-              <User size={24} />
-              Profile Information
-            </h2>
-              
-              <form onSubmit={handleUpdateProfile} style={{ marginTop: spacing.lg }}>
-                <div style={{ marginBottom: spacing.md }}>
-                  <label style={{
-                    display: 'block',
-                    marginBottom: spacing.sm,
-                    fontWeight: '600',
-                    color: colors.textPrimary,
-                  }}>
-                    Username
-                  </label>
-                  <input aria-label="Username"
-                    type="text"
-                    value={profile.username}
-                    onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-                    placeholder="username"
-                    minLength="3"
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      backgroundColor: colors.background,
-                      color: colors.textPrimary,
-                    }}
-                  />
-                  <p style={{ marginTop: spacing.xs, fontSize: '0.875rem', color: colors.textSecondary }}>
-                    Minimum 3 characters
-                  </p>
-                </div>
-
-                <div style={{ marginBottom: spacing.md }}>
-                  <label style={{
-                    display: 'block',
-                    marginBottom: spacing.sm,
-                    fontWeight: '600',
-                    color: colors.textPrimary,
-                  }}>
-                    <Mail size={16} style={{ display: 'inline', marginRight: spacing.xs }} />
-                    Email Address
-                  </label>
-                  <input
-                    aria-label="Email Address"
-                    type="email"
-                    value={profile.email}
-                    onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                    placeholder="your.email@example.com"
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      backgroundColor: colors.card,
-                    }}
-                  />
-                </div>
-
-                <div style={{ marginBottom: spacing.md }}>
-                  <label style={{
-                    display: 'block',
-                    marginBottom: spacing.sm,
-                    fontWeight: '600',
-                    color: colors.textPrimary,
-                  }}>
-                    Full Name
-                  </label>
-                  <input aria-label="Full Name"
-                    type="text"
-                    value={profile.full_name}
-                    onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                    placeholder="John Doe"
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      backgroundColor: colors.card,
-                    }}
-                  />
-                </div>
-
-                {profileMessage && (
-                  <div style={{ marginBottom: spacing.md, fontSize: '14px' }}>
-                    {profileMessage}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={profileLoading}
-                  style={{
-                    width: '100%',
-                    padding: spacing.lg,
-                    borderRadius: borderRadius.lg,
-                    border: 'none',
-                    background: colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: 'bold',
-                    cursor: profileLoading ? 'not-allowed' : 'pointer',
-                    opacity: profileLoading ? 0.6 : 1,
-                  }}
-                >
-                  {profileLoading ? 'Updating...' : 'Save Changes'}
-                </button>
-              </form>
-          </div>
+          <ProfileTab
+            profile={profile}
+            setProfile={setProfile}
+            profileMessage={profileMessage}
+            profileLoading={profileLoading}
+            handleUpdateProfile={handleUpdateProfile}
+            serverEmail={serverEmail}
+            pendingEmail={pendingEmail}
+          />
         )}
-
         {/* SECURITY TAB */}
         {activeTab === 'security' && currentUser && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-              <Lock size={24} />
-              Change Password
-            </h2>
-
-            <form onSubmit={handleChangePassword} style={{ marginTop: spacing.lg }}>
-              {[
-                { key: 'current', label: 'Current Password', placeholder: 'Enter current password', field: 'current_password' },
-                { key: 'new', label: 'New Password', placeholder: 'Enter new password (min 8 chars)', field: 'new_password' },
-                { key: 'confirm', label: 'Confirm New Password', placeholder: 'Confirm new password', field: 'confirm_password' },
-              ].map(({ key, label, placeholder, field }) => (
-                <div key={key} style={{ marginBottom: spacing.md }}>
-                  <label style={{
-                    display: 'block',
-                    marginBottom: spacing.sm,
-                    fontWeight: '600',
-                    color: colors.textPrimary,
-                  }}>
-                    {label}
-                  </label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      aria-label={label}
-                      type={showPasswords[key] ? 'text' : 'password'}
-                      value={passwordData[field]}
-                      onChange={(e) => setPasswordData({ ...passwordData, [field]: e.target.value })}
-                      placeholder={placeholder}
-                      autoComplete={key === 'current' ? 'current-password' : 'new-password'}
-                      style={{
-                        width: '100%',
-                        padding: spacing.md,
-                        paddingRight: '48px',
-                        borderRadius: borderRadius.md,
-                        border: `2px solid ${colors.border}`,
-                        backgroundColor: colors.card,
-                        color: colors.textPrimary,
-                        boxSizing: 'border-box',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPasswords(p => ({ ...p, [key]: !p[key] }))}
-                      style={{
-                        position: 'absolute',
-                        right: '12px',
-                        top: '50%',
-                        transform: 'translateY(-50%)',
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontSize: '18px',
-                        color: colors.textSecondary,
-                        padding: 0,
-                      }}
-                    >
-                      {showPasswords[key] ? '🙈' : '👁'}
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {passwordMessage && (
-                <div style={{ marginBottom: spacing.md, fontSize: '14px', color: passwordMessage.includes('success') ? colors.success : colors.error }}>
-                  {passwordMessage}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={passwordLoading}
-                style={{
-                  width: '100%',
-                  padding: spacing.lg,
-                  borderRadius: borderRadius.lg,
-                  border: 'none',
-                  background: colors.primary,
-                  color: colors.onPrimary,
-                  fontWeight: 'bold',
-                  cursor: passwordLoading ? 'not-allowed' : 'pointer',
-                  opacity: passwordLoading ? 0.6 : 1,
-                }}
-              >
-                {passwordLoading ? 'Changing Password...' : 'Change Password'}
-              </button>
-            </form>
-
-            <div style={{
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `1px solid ${colors.border}`,
-            }}>
-              <div style={{
-                padding: spacing.md,
-                background: colors.background,
-                borderRadius: borderRadius.md,
-                color: colors.textSecondary,
-                fontSize: '14px',
-              }}>
-                📱 <strong>Biometric Authentication</strong> is available on the mobile app. Download the pantryPal mobile app to enable Face ID or Touch ID for quick, secure access.
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* INTEGRATIONS TAB */}
-        {activeTab === 'integrations' && currentUser && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-              🍳 Recipe Integrations
-            </h2>
-            <p style={{ color: colors.textSecondary, marginBottom: spacing.xl }}>
-              {isAdmin
-                ? 'Connect to your Mealie or Tandoor recipe manager to import and sync recipes.'
-                : 'Recipe integrations are configured by admins. You can view the current status and import recipes below.'}
-            </p>
-
-            {/* Current Integration Status - visible to all users */}
-            {integration?.configured && (
-              <div style={{
-                padding: spacing.lg,
-                background: colors.background,
-                borderRadius: borderRadius.md,
-                marginBottom: spacing.xl,
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                  <div>
-                    <div style={{ fontWeight: '600', color: colors.textPrimary, marginBottom: spacing.sm }}>
-                      ✅ Connected to {integration.provider === 'mealie' ? 'Mealie' : 'Tandoor'}
-                    </div>
-                    <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                      Server: {integration.server_url}
-                    </div>
-                    <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                      Recipes imported: {integration.total_recipes_imported || 0}
-                    </div>
-                    {integration.last_sync && (
-                      <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                        Last sync: {new Date(integration.last_sync).toLocaleString()}
-                      </div>
-                    )}
-                  </div>
-                  {/* Remove button - admin only */}
-                  {isAdmin && (
-                    <button
-                      onClick={handleDeleteIntegration}
-                      disabled={integrationLoading}
-                      style={{
-                        padding: `${spacing.sm} ${spacing.md}`,
-                        borderRadius: borderRadius.md,
-                        border: `2px solid ${colors.error || '#ef4444'}`,
-                        background: 'transparent',
-                        color: colors.error || '#ef4444',
-                        fontWeight: '600',
-                        cursor: integrationLoading ? 'not-allowed' : 'pointer',
-                        opacity: integrationLoading ? 0.6 : 1,
-                      }}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* No integration configured message for non-admins */}
-            {!integration?.configured && !isAdmin && (
-              <div style={{
-                padding: spacing.lg,
-                background: colors.background,
-                borderRadius: borderRadius.md,
-                marginBottom: spacing.xl,
-                textAlign: 'center',
-              }}>
-                <div style={{ fontSize: '48px', marginBottom: spacing.md }}>🔌</div>
-                <div style={{ fontWeight: '600', color: colors.textPrimary, marginBottom: spacing.sm }}>
-                  No Recipe Integration Configured
-                </div>
-                <div style={{ fontSize: '14px', color: colors.textSecondary }}>
-                  Ask an admin to configure Mealie or Tandoor integration to enable recipe imports.
-                </div>
-              </div>
-            )}
-
-            {/* Integration Setup Form - admin only */}
-            {isAdmin && (
-            <>
-            <form onSubmit={handleSaveIntegration}>
-              <div style={{ marginBottom: spacing.lg }}>
-                <label style={{
-                  display: 'block',
-                  marginBottom: spacing.sm,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}>
-                  Recipe Manager
-                </label>
-                <div style={{ display: 'flex', gap: spacing.md }}>
-                  <button
-                    type="button"
-                    onClick={() => setIntegrationProvider('mealie')}
-                    style={{
-                      flex: 1,
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${integrationProvider === 'mealie' ? colors.primary : colors.border}`,
-                      background: integrationProvider === 'mealie' ? `${colors.primary}20` : 'transparent',
-                      color: colors.textPrimary,
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Mealie
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIntegrationProvider('tandoor')}
-                    style={{
-                      flex: 1,
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${integrationProvider === 'tandoor' ? colors.primary : colors.border}`,
-                      background: integrationProvider === 'tandoor' ? `${colors.primary}20` : 'transparent',
-                      color: colors.textPrimary,
-                      fontWeight: '600',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Tandoor
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: spacing.lg }}>
-                <label style={{
-                  display: 'block',
-                  marginBottom: spacing.sm,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}>
-                  Server URL
-                </label>
-                <input aria-label="Server URL"
-                  type="url"
-                  value={integrationServerUrl}
-                  onChange={(e) => setIntegrationServerUrl(e.target.value)}
-                  placeholder="http://your-server:9000"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.border}`,
-                    backgroundColor: colors.card,
-                    color: colors.textPrimary,
-                  }}
-                />
-              </div>
-
-              <div style={{ marginBottom: spacing.lg }}>
-                <label style={{
-                  display: 'block',
-                  marginBottom: spacing.sm,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                }}>
-                  API Token
-                </label>
-                <input aria-label="API Token"
-                  type="password"
-                  value={integrationApiToken}
-                  onChange={(e) => setIntegrationApiToken(e.target.value)}
-                  placeholder={integration?.configured ? "Enter new token to update" : "Your API token"}
-                  required={!integration?.configured}
-                  style={{
-                    width: '100%',
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.border}`,
-                    backgroundColor: colors.card,
-                    color: colors.textPrimary,
-                  }}
-                />
-                <div style={{ fontSize: '12px', color: colors.textSecondary, marginTop: spacing.xs }}>
-                  {integrationProvider === 'mealie' ? (
-                    <>Go to Profile → API Tokens in Mealie to generate a token</>
-                  ) : (
-                    <>Go to Settings → API Tokens in Tandoor to generate a token</>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ marginBottom: spacing.xl }}>
-                <label style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: spacing.sm,
-                  cursor: 'pointer',
-                }}>
-                  <input
-                    type="checkbox"
-                    checked={integrationImportImages}
-                    onChange={(e) => setIntegrationImportImages(e.target.checked)}
-                    style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                  />
-                  <span style={{ color: colors.textPrimary }}>
-                    Download and store recipe images on this server
-                  </span>
-                </label>
-              </div>
-
-              {integrationError && (
-                <div style={{
-                  padding: spacing.md,
-                  background: 'rgba(239, 68, 68, 0.1)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: borderRadius.md,
-                  color: '#ef4444',
-                  fontSize: '14px',
-                  marginBottom: spacing.lg,
-                }}>
-                  {integrationError}
-                </div>
-              )}
-
-              {integrationSuccess && (
-                <div style={{
-                  padding: spacing.md,
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  border: '1px solid rgba(34, 197, 94, 0.3)',
-                  borderRadius: borderRadius.md,
-                  color: '#22c55e',
-                  fontSize: '14px',
-                  marginBottom: spacing.lg,
-                }}>
-                  {integrationSuccess}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={integrationLoading}
-                style={{
-                  width: '100%',
-                  padding: spacing.lg,
-                  borderRadius: borderRadius.lg,
-                  border: 'none',
-                  background: colors.primary,
-                  color: colors.onPrimary,
-                  fontWeight: 'bold',
-                  cursor: integrationLoading ? 'not-allowed' : 'pointer',
-                  opacity: integrationLoading ? 0.6 : 1,
-                }}
-              >
-                {integrationLoading ? 'Saving...' : integration?.configured ? 'Update Integration' : 'Connect Integration'}
-              </button>
-            </form>
-
-            {/* Help Section - admin only */}
-            <div style={{
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `1px solid ${colors.border}`,
-            }}>
-              <h3 style={{ marginTop: 0, color: colors.textPrimary }}>How to get your API token:</h3>
-              <div style={{ fontSize: '14px', color: colors.textSecondary, lineHeight: '1.6' }}>
-                <p><strong>For Mealie:</strong></p>
-                <ol>
-                  <li>Open your Mealie instance</li>
-                  <li>Click on your profile icon → Profile</li>
-                  <li>Scroll to "API Tokens"</li>
-                  <li>Click "Create API Token"</li>
-                  <li>Give it a name (e.g., "pantryPal")</li>
-                  <li>Copy the generated token</li>
-                </ol>
-
-                <p style={{ marginTop: spacing.md }}><strong>For Tandoor:</strong></p>
-                <ol>
-                  <li>Open your Tandoor instance</li>
-                  <li>Go to Settings → API Tokens</li>
-                  <li>Create a new token</li>
-                  <li>Copy the generated token</li>
-                </ol>
-              </div>
-            </div>
-            </>
-            )}
-          </div>
+          <SecurityTab
+            passwordData={passwordData}
+            setPasswordData={setPasswordData}
+            showPasswords={showPasswords}
+            setShowPasswords={setShowPasswords}
+            passwordMessage={passwordMessage}
+            passwordLoading={passwordLoading}
+            handleChangePassword={handleChangePassword}
+          />
         )}
 
         {/* NOTIFICATIONS TAB */}
         {activeTab === 'notifications' && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, color: colors.textPrimary }}>🔔 Notification Preferences</h2>
-            <p style={{ color: colors.textSecondary, marginBottom: spacing.xl, marginTop: spacing.xs }}>
-              Control which expiry alerts you receive on the mobile app. Changes sync automatically.
-            </p>
-
-            {/* Alert type toggles */}
-            <h3 style={{ color: colors.textPrimary, marginBottom: spacing.md, fontSize: '15px' }}>Alert Types</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm, marginBottom: spacing.xl }}>
-              {[
-                { key: 'notify_expired',  icon: '🚨', label: 'Expired items',       desc: 'Items that have already passed their expiry date' },
-                { key: 'notify_tomorrow', icon: '⏰', label: 'Expiring tomorrow',    desc: 'Items expiring within the next 24 hours' },
-                { key: 'notify_soon',     icon: '⚠️', label: 'Expiring soon',        desc: 'Items expiring within 2–3 days' },
-                { key: 'notify_reminder', icon: '📅', label: 'Upcoming reminders',   desc: `Items expiring within ${notifPrefs.warning_threshold} days` },
-              ].map(({ key, icon, label, desc }) => (
-                <div key={key} style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: `${spacing.md} ${spacing.lg}`,
-                  background: colors.background,
-                  borderRadius: borderRadius.md,
-                  border: `1px solid ${colors.border}`,
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: spacing.md }}>
-                    <span style={{ fontSize: '20px' }}>{icon}</span>
-                    <div>
-                      <div style={{ fontWeight: '600', color: colors.textPrimary, fontSize: '14px' }}>{label}</div>
-                      <div style={{ fontSize: '12px', color: colors.textSecondary, marginTop: '2px' }}>{desc}</div>
-                    </div>
-                  </div>
-                  {/* Was a <label> wrapping the switch. A label around a
-                      role=switch button does not forward clicks and muddles
-                      the accessible name, so the name lives on the button. */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                    <span aria-hidden="true" style={{ fontSize: '12px', color: notifPrefs[key] ? colors.success : colors.textTertiary, fontWeight: '600' }}>
-                      {notifPrefs[key] ? 'On' : 'Off'}
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={notifPrefs[key]}
-                      aria-label={label}
-                      onClick={() => setNotifPrefs(p => ({ ...p, [key]: !p[key] }))}
-                      style={{
-                        width: '44px',
-                        height: '24px',
-                        padding: 0,
-                        border: 'none',
-                        borderRadius: '12px',
-                        background: notifPrefs[key] ? colors.primary : (isDark ? '#44403c' : '#d6d3d1'),
-                        position: 'relative',
-                        cursor: 'pointer',
-                        transition: 'background 0.2s',
-                        flexShrink: 0,
-                      }}
-                    >
-                      <div style={{
-                        position: 'absolute',
-                        top: '3px',
-                        left: notifPrefs[key] ? '23px' : '3px',
-                        width: '18px',
-                        height: '18px',
-                        borderRadius: '50%',
-                        background: '#fff',
-                        transition: 'left 0.2s',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-                      }} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Timing & threshold */}
-            <h3 style={{ color: colors.textPrimary, marginBottom: spacing.md, fontSize: '15px' }}>Schedule</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: spacing.md, marginBottom: spacing.xl }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs }}>
-                  Daily alert time
-                </label>
-                <input aria-label="Daily alert time"
-                  type="time"
-                  value={notifPrefs.notification_time}
-                  onChange={e => setNotifPrefs(p => ({ ...p, notification_time: e.target.value }))}
-                  style={{
-                    width: '100%',
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `1px solid ${colors.border}`,
-                    fontSize: '14px',
-                    background: colors.background,
-                    color: colors.textPrimary,
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: colors.textSecondary, marginBottom: spacing.xs }}>
-                  Look-ahead window (days)
-                </label>
-                <input aria-label="Look-ahead window (days)"
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={notifPrefs.warning_threshold}
-                  onChange={e => setNotifPrefs(p => ({ ...p, warning_threshold: parseInt(e.target.value) || 7 }))}
-                  style={{
-                    width: '100%',
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `1px solid ${colors.border}`,
-                    fontSize: '14px',
-                    background: colors.background,
-                    color: colors.textPrimary,
-                  }}
-                />
-              </div>
-            </div>
-
-            <button
-              onClick={saveNotifPrefs}
-              disabled={notifSaving}
-              style={{
-                padding: `${spacing.md} ${spacing.xl}`,
-                background: colors.primary,
-                color: colors.onPrimary,
-                border: 'none',
-                borderRadius: borderRadius.md,
-                fontWeight: '700',
-                fontSize: '14px',
-                cursor: notifSaving ? 'not-allowed' : 'pointer',
-                opacity: notifSaving ? 0.7 : 1,
-              }}
-            >
-              {notifSaving ? 'Saving…' : 'Save Preferences'}
-            </button>
-
-            <div style={{
-              marginTop: spacing.xl,
-              padding: spacing.md,
-              background: colors.background,
-              borderRadius: borderRadius.md,
-              fontSize: '13px',
-              color: colors.textSecondary,
-            }}>
-              💡 Push notifications are delivered via the mobile app. Changes here sync automatically next time the app refreshes your pantry.
-            </div>
-          </div>
+          <NotificationsTab
+            notifPrefs={notifPrefs}
+            setNotifPrefs={setNotifPrefs}
+            saveNotifPrefs={saveNotifPrefs}
+            notifSaving={notifSaving}
+          />
         )}
 
         {/* USER MANAGEMENT TAB */}
         {activeTab === 'users' && isAdmin && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            {/* User Management Header */}
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-            }}>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: spacing.lg,
-              }}>
-                <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                  <Users size={24} />
-                  User Management
-                </h2>
-                <button
-                  onClick={() => setInviteFormExpanded(!inviteFormExpanded)}
-                  style={{
-                    padding: `${spacing.sm}px ${spacing.md}px`,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.primary}`,
-                    background: inviteFormExpanded ? colors.primary : 'transparent',
-                    color: inviteFormExpanded ? colors.textPrimary : colors.primary,
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: spacing.xs,
-                    fontSize: '14px',
-                  }}
-                >
-                  {inviteFormExpanded ? '✕ Close' : '➕ Invite User'}
-                </button>
-              </div>
-
-              {/* Collapsible Invite User Form */}
-              {inviteFormExpanded && (
-                <div style={{
-                  marginBottom: spacing.lg,
-                  padding: spacing.lg,
-                  background: colors.background,
-                  borderRadius: borderRadius.md,
-                  border: `1px solid ${colors.border}`,
-                }}>
-                  <h3 style={{ marginTop: 0, color: colors.textPrimary }}>Create New User</h3>
-                  <p style={{ color: colors.textSecondary, fontSize: '14px', marginBottom: spacing.md }}>
-                    Create a new user account for your household
-                  </p>
-
-                  <form onSubmit={handleInviteUser}>
-                    <div style={{ marginBottom: spacing.md }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: spacing.sm,
-                        fontWeight: '600',
-                        color: colors.textPrimary,
-                        fontSize: '14px',
-                      }}>
-                        Username *
-                      </label>
-                      <input aria-label="Username"
-                        type="text"
-                        value={inviteData.username}
-                        onChange={(e) => setInviteData({ ...inviteData, username: e.target.value })}
-                        placeholder="username"
-                        autoCapitalize="none"
-                        style={{
-                          width: '100%',
-                          padding: spacing.md,
-                          borderRadius: borderRadius.md,
-                          border: `2px solid ${colors.border}`,
-                          backgroundColor: colors.card,
-                          color: colors.textPrimary,
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ marginBottom: spacing.md }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: spacing.sm,
-                        fontWeight: '600',
-                        color: colors.textPrimary,
-                        fontSize: '14px',
-                      }}>
-                        Email *
-                      </label>
-                      <input aria-label="Email"
-                        type="email"
-                        value={inviteData.email}
-                        onChange={(e) => setInviteData({ ...inviteData, email: e.target.value })}
-                        placeholder="user@example.com"
-                        style={{
-                          width: '100%',
-                          padding: spacing.md,
-                          borderRadius: borderRadius.md,
-                          border: `2px solid ${colors.border}`,
-                          backgroundColor: colors.card,
-                          color: colors.textPrimary,
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ marginBottom: spacing.md }}>
-                      <label style={{
-                        display: 'block',
-                        marginBottom: spacing.sm,
-                        fontWeight: '600',
-                        color: colors.textPrimary,
-                        fontSize: '14px',
-                      }}>
-                        Full Name
-                      </label>
-                      <input aria-label="Full Name"
-                        type="text"
-                        value={inviteData.full_name}
-                        onChange={(e) => setInviteData({ ...inviteData, full_name: e.target.value })}
-                        placeholder="John Doe"
-                        style={{
-                          width: '100%',
-                          padding: spacing.md,
-                          borderRadius: borderRadius.md,
-                          border: `2px solid ${colors.border}`,
-                          backgroundColor: colors.card,
-                          color: colors.textPrimary,
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ marginBottom: spacing.md }}>
-                      <label style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        cursor: 'pointer',
-                        padding: spacing.md,
-                        borderRadius: borderRadius.md,
-                        border: `2px solid ${colors.border}`,
-                        backgroundColor: colors.card,
-                      }}>
-                        <input
-                          type="checkbox"
-                          checked={inviteData.send_welcome_email}
-                          onChange={(e) => setInviteData({ ...inviteData, send_welcome_email: e.target.checked })}
-                          style={{
-                            width: '18px',
-                            height: '18px',
-                            cursor: 'pointer',
-                          }}
-                        />
-                        <div>
-                          <div style={{
-                            fontWeight: '600',
-                            color: colors.textPrimary,
-                            fontSize: '14px',
-                          }}>
-                            Send Welcome Email
-                          </div>
-                          <div style={{
-                            fontSize: '12px',
-                            color: colors.textSecondary,
-                            marginTop: '2px',
-                          }}>
-                            User will receive a welcome email with a link to set their password
-                          </div>
-                        </div>
-                      </label>
-                    </div>
-
-                    {inviteMessage && (
-                      <div style={{
-                        marginBottom: spacing.md,
-                        fontSize: '14px',
-                        padding: spacing.sm,
-                        borderRadius: borderRadius.sm,
-                        background: inviteMessage.includes('✅') ? '#d1fae5' : '#fee2e2',
-                        color: inviteMessage.includes('✅') ? '#065f46' : '#991b1b',
-                      }}>
-                        {inviteMessage}
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', gap: spacing.sm }}>
-                      <button
-                        type="submit"
-                        disabled={inviteLoading}
-                        style={{
-                          flex: 1,
-                          padding: spacing.md,
-                          borderRadius: borderRadius.md,
-                          border: 'none',
-                          background: colors.primary,
-                          color: colors.onPrimary,
-                          fontWeight: 'bold',
-                          cursor: inviteLoading ? 'not-allowed' : 'pointer',
-                          opacity: inviteLoading ? 0.6 : 1,
-                          fontSize: '14px',
-                        }}
-                      >
-                        {inviteLoading ? '⏳ Creating...' : '✉️ Create User'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInviteFormExpanded(false);
-                          setInviteData({ username: '', email: '', full_name: '', password: '' });
-                          setInviteMessage('');
-                        }}
-                        style={{
-                          padding: spacing.md,
-                          borderRadius: borderRadius.md,
-                          border: `2px solid ${colors.border}`,
-                          background: 'transparent',
-                          color: colors.textSecondary,
-                          fontWeight: '600',
-                          cursor: 'pointer',
-                          fontSize: '14px',
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-
-              {adminLoading ? (
-                <div style={{ textAlign: 'center', padding: spacing.xl, color: colors.textSecondary }}>
-                  Loading users...
-                </div>
-              ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: `2px solid ${colors.border}` }}>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Username</th>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Email</th>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Full Name</th>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Role</th>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Status</th>
-                        <th style={{ textAlign: 'left', padding: spacing.md }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {users.map((user) => (
-                        <tr key={user.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
-                          <td style={{ padding: spacing.md, fontWeight: '500' }}>{user.username}</td>
-                          <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.email || '-'}</td>
-                          <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.full_name || '-'}</td>
-                          <td style={{ padding: spacing.md }}>
-                            {user.is_admin ? (
-                              <span style={{
-                                padding: '4px 12px',
-                                background: '#fef3c7',
-                                color: '#92400e',
-                                borderRadius: '9999px',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                              }}>
-                                Admin
-                              </span>
-                            ) : (
-                              <span style={{
-                                padding: '4px 12px',
-                                background: '#f3f4f6',
-                                color: colors.textPrimary,
-                                borderRadius: '9999px',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                              }}>
-                                User
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ padding: spacing.md }}>
-                            {user.is_active ? (
-                              <span style={{
-                                padding: '4px 12px',
-                                background: '#d1fae5',
-                                color: '#065f46',
-                                borderRadius: '9999px',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                              }}>
-                                Active
-                              </span>
-                            ) : (
-                              <span style={{
-                                padding: '4px 12px',
-                                background: '#fee2e2',
-                                color: '#991b1b',
-                                borderRadius: '9999px',
-                                fontSize: '12px',
-                                fontWeight: '600',
-                              }}>
-                                Disabled
-                              </span>
-                            )}
-                          </td>
-                          <td style={{ padding: spacing.md }}>
-                            {user.id !== currentUser?.id && (
-                              <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap' }}>
-                                <button
-                                  onClick={() => handleToggleUserStatus(user.id, user.is_active)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    background: '#3b82f6',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: borderRadius.sm,
-                                    fontSize: '12px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  {user.is_active ? 'Disable' : 'Enable'}
-                                </button>
-                                {(() => {
-                                  const pending = !user.last_login_at;
-                                  return (
-                                    <button
-                                      onClick={() => handleResendInvite(user.id, user.email)}
-                                      title={pending
-                                        ? 'User has not logged in yet — send a fresh password setup link'
-                                        : 'User has already set up their account — resend only if they are locked out'}
-                                      style={{
-                                        padding: '6px 12px',
-                                        background: pending ? '#f59e0b' : isDark ? '#44403c' : '#e7e5e4',
-                                        color: pending ? '#ffffff' : isDark ? '#a8a29e' : '#6b6460',
-                                        border: 'none',
-                                        borderRadius: borderRadius.sm,
-                                        fontSize: '12px',
-                                        fontWeight: '600',
-                                        cursor: 'pointer',
-                                        opacity: pending ? 1 : 0.7,
-                                      }}
-                                    >
-                                      {pending ? 'Resend Invite' : 'Resend Invite ✓'}
-                                    </button>
-                                  );
-                                })()}
-                                <button
-                                  onClick={() => handleDeleteUser(user.id)}
-                                  style={{
-                                    padding: '6px 12px',
-                                    background: '#ef4444',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: borderRadius.sm,
-                                    fontSize: '12px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
+          <UsersTab
+            currentUser={currentUser}
+            users={users}
+            adminLoading={adminLoading}
+            inviteFormExpanded={inviteFormExpanded}
+            setInviteFormExpanded={setInviteFormExpanded}
+            inviteData={inviteData}
+            setInviteData={setInviteData}
+            inviteMessage={inviteMessage}
+            setInviteMessage={setInviteMessage}
+            inviteLoading={inviteLoading}
+            handleInviteUser={handleInviteUser}
+            handleToggleUserStatus={handleToggleUserStatus}
+            handleResendInvite={handleResendInvite}
+            handleDeleteUser={handleDeleteUser}
+          />
         )}
+
+        {/* AI USAGE TAB — pooled quota visibility (read-only) */}
 
         {/* SERVER STATS TAB */}
         {activeTab === 'stats' && isAdmin && (
-          <div>
-            <h2 style={{ marginTop: 0, marginBottom: spacing.lg, color: colors.textPrimary }}>
-              📊 Server Statistics
-            </h2>
+          <StatsTab
+            stats={stats}
+            adminLoading={adminLoading}
+            loadUsers={loadUsers}
+            loadStats={loadStats}
+          />
+        )}
 
-            {/* Statistics Grid */}
-            {stats && (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: spacing.md,
-                marginBottom: spacing.lg,
-              }}>
-                <div style={{
-                  background: colors.card,
-                  padding: spacing.xl,
-                  borderRadius: borderRadius.lg,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary }}>Total Users</p>
-                      <p style={{ margin: '8px 0 0 0', fontSize: '32px', fontWeight: 'bold', color: colors.textPrimary }}>
-                        {stats.total_users}
-                      </p>
-                    </div>
-                    <Users size={48} color={colors.primary} />
-                  </div>
-                </div>
-
-                <div style={{
-                  background: colors.card,
-                  padding: spacing.xl,
-                  borderRadius: borderRadius.lg,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary }}>Active Users</p>
-                      <p style={{ margin: '8px 0 0 0', fontSize: '32px', fontWeight: 'bold', color: '#10b981' }}>
-                        {stats.active_users}
-                      </p>
-                    </div>
-                    <Activity size={48} color="#10b981" />
-                  </div>
-                </div>
-
-                <div style={{
-                  background: colors.card,
-                  padding: spacing.xl,
-                  borderRadius: borderRadius.lg,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary }}>Inactive Users</p>
-                      <p style={{ margin: '8px 0 0 0', fontSize: '32px', fontWeight: 'bold', color: '#ef4444' }}>
-                        {stats.inactive_users}
-                      </p>
-                    </div>
-                    <Activity size={48} color="#ef4444" />
-                  </div>
-                </div>
-
-                <div style={{
-                  background: colors.card,
-                  padding: spacing.xl,
-                  borderRadius: borderRadius.lg,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary }}>Admins</p>
-                      <p style={{ margin: '8px 0 0 0', fontSize: '32px', fontWeight: 'bold', color: colors.primary }}>
-                        {stats.admin_users}
-                      </p>
-                    </div>
-                    <Shield size={48} color={colors.primary} />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Load Stats Button */}
-            {!stats && (
-              <div style={{
-                background: colors.card,
-                padding: spacing.xl,
-                borderRadius: borderRadius.lg,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-                textAlign: 'center',
-              }}>
-                <p style={{ color: colors.textSecondary, marginBottom: spacing.md }}>
-                  No statistics loaded yet
-                </p>
-                <button
-                  onClick={loadAdminData}
-                  disabled={adminLoading}
-                  style={{
-                    padding: `${spacing.md}px ${spacing.lg}px`,
-                    borderRadius: borderRadius.md,
-                    border: 'none',
-                    background: colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: 'bold',
-                    cursor: adminLoading ? 'not-allowed' : 'pointer',
-                    opacity: adminLoading ? 0.6 : 1,
-                  }}
-                >
-                  {adminLoading ? 'Loading...' : 'Load Statistics'}
-                </button>
-              </div>
-            )}
-          </div>
+        {/* Both admin tabs are absent from the nav for a non-admin but remain
+            reachable by URL, and used to render a completely empty pane -- no
+            heading, no explanation. "Gated" and "does not exist" looked
+            identical from the outside. */}
+        {ADMIN_ONLY_TABS.includes(activeTab) && !isAdmin && (
+          <EmptyState
+            icon={Lock}
+            title="That page is for server admins"
+            body="Ask whoever runs this server if you need access to user management or server statistics."
+            action={
+              <button
+                onClick={() => setActiveTab('profile')}
+                style={{ padding: `${spacing.sm} ${spacing.lg}`, borderRadius: borderRadius.md, background: colors.primary, color: colors.onPrimary, border: 'none', fontWeight: 600, fontSize: '14px', minHeight: '44px', cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                Back to your profile
+              </button>
+            }
+          />
         )}
 
         {/* IMPORT/EXPORT TAB */}
         {activeTab === 'importexport' && (
-          <div>
-            {/* Import Section */}
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-              marginBottom: spacing.lg,
-            }}>
-              <h2 style={{ marginTop: 0, color: colors.textPrimary }}>📤 Import from CSV</h2>
-              <p style={{ color: colors.textSecondary, lineHeight: 1.6 }}>
-                Import items in bulk from a CSV file.
-              </p>
-
-              {!importPreview ? (
-                <div>
-                  <input
-                    aria-label="Choose a CSV file to import"
-                    type="file"
-                    accept=".csv"
-                    onChange={handleImportFileSelect}
-                    style={{ display: 'none' }}
-                    id="csv-upload"
-                  />
-                  <label
-                    htmlFor="csv-upload"
-                    style={{
-                      display: 'inline-block',
-                      padding: spacing.lg,
-                      borderRadius: borderRadius.lg,
-                      border: `2px dashed ${colors.border}`,
-                      background: colors.background,
-                      color: colors.textPrimary,
-                      fontWeight: 'bold',
-                      cursor: 'pointer',
-                      textAlign: 'center',
-                      width: '100%',
-                      marginTop: spacing.md,
-                    }}
-                  >
-                    📁 Choose CSV File
-                  </label>
-
-                  <div style={{ marginTop: spacing.lg }}>
-                    <label style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: spacing.sm,
-                      cursor: 'pointer',
-                    }}>
-                      <input
-                        type="checkbox"
-                        checked={importOptions.skipDuplicates}
-                        onChange={(e) => setImportOptions({...importOptions, skipDuplicates: e.target.checked})}
-                      />
-                      <span style={{ color: colors.textPrimary }}>Skip duplicate barcodes</span>
-                    </label>
-                  </div>
-                </div>
-              ) : (
-                <div style={{ marginTop: spacing.lg }}>
-                  <h3 style={{ color: colors.textPrimary }}>Preview ({importPreview.totalRows} items)</h3>
-                  <div style={{
-                    overflowX: 'auto',
-                    marginTop: spacing.md,
-                    marginBottom: spacing.lg,
-                  }}>
-                    <table style={{
-                      width: '100%',
-                      borderCollapse: 'collapse',
-                      fontSize: '14px',
-                    }}>
-                      <thead>
-                        <tr style={{ background: colors.background }}>
-                          {importPreview.headers.map((header, i) => (
-                            <th key={i} style={{
-                              padding: spacing.sm,
-                              textAlign: 'left',
-                              borderBottom: `2px solid ${colors.border}`,
-                              fontWeight: 'bold',
-                            }}>
-                              {header}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {importPreview.rows.map((row, i) => (
-                          <tr key={i}>
-                            {row.map((cell, j) => (
-                              <td key={j} style={{
-                                padding: spacing.sm,
-                                borderBottom: `1px solid ${colors.border}`,
-                              }}>
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: spacing.md }}>
-                    <button
-                      onClick={performImport}
-                      disabled={importing}
-                      style={{
-                        flex: 1,
-                        padding: spacing.lg,
-                        borderRadius: borderRadius.lg,
-                        border: 'none',
-                        background: colors.primary,
-                        color: colors.onPrimary,
-                        fontWeight: 'bold',
-                        cursor: importing ? 'not-allowed' : 'pointer',
-                        opacity: importing ? 0.6 : 1,
-                      }}
-                    >
-                      {importing ? '⏳ Importing...' : `📤 Import ${importPreview.totalRows} Items`}
-                    </button>
-                    <button
-                      onClick={cancelImport}
-                      disabled={importing}
-                      style={{
-                        padding: spacing.lg,
-                        borderRadius: borderRadius.lg,
-                        border: 'none',
-                        background: colors.textSecondary,
-                        color: colors.card,
-                        fontWeight: 'bold',
-                        cursor: importing ? 'not-allowed' : 'pointer',
-                        opacity: importing ? 0.6 : 1,
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Export Section */}
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-            }}>
-              <h2 style={{ marginTop: 0, color: colors.textPrimary }}>📥 Export to CSV</h2>
-              <p style={{ color: colors.textSecondary, lineHeight: 1.6 }}>
-                Export your pantry inventory to a CSV file.
-              </p>
-
-              <div style={{ marginTop: spacing.lg }}>
-                <label style={{
-                  display: 'block',
-                  marginBottom: spacing.sm,
-                  fontWeight: '600',
-                  color: colors.textPrimary,
-                  fontSize: '16px',
-                }}>
-                  Export Filter
-                </label>
-                <select aria-label="Export Filter"
-                  value={exportFilter}
-                  onChange={(e) => {
-                    setExportFilter(e.target.value);
-                    setExportValue('');
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.border}`,
-                    fontSize: '16px',
-                    marginBottom: spacing.md,
-                    backgroundColor: colors.background,
-                  }}
-                >
-                  <option value="all">All Items</option>
-                  <option value="location">Filter by Location</option>
-                  <option value="category">Filter by Category</option>
-                </select>
-
-                {exportFilter === 'location' && (
-                  <select
-                    aria-label="Location to export"
-                    value={exportValue}
-                    onChange={(e) => setExportValue(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      fontSize: '16px',
-                      marginBottom: spacing.md,
-                      backgroundColor: colors.background,
-                    }}
-                  >
-                    <option value="">Select Location</option>
-                    {locations.map(loc => (
-                      <option key={loc.name} value={loc.name}>{loc.emoji} {loc.name}</option>
-                    ))}
-                  </select>
-                )}
-
-                {exportFilter === 'category' && (
-                  <select
-                    aria-label="Category to export"
-                    value={exportValue}
-                    onChange={(e) => setExportValue(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: spacing.md,
-                      borderRadius: borderRadius.md,
-                      border: `2px solid ${colors.border}`,
-                      fontSize: '16px',
-                      marginBottom: spacing.md,
-                      backgroundColor: colors.background,
-                    }}
-                  >
-                    <option value="">Select Category</option>
-                    {categories.map(cat => (
-                      <option key={cat.name} value={cat.name}>{cat.emoji} {cat.name}</option>
-                    ))}
-                  </select>
-                )}
-
-                <button
-                  onClick={exportToCSV}
-                  disabled={exporting || (exportFilter !== 'all' && !exportValue)}
-                  style={{
-                    width: '100%',
-                    padding: spacing.lg,
-                    borderRadius: borderRadius.lg,
-                    border: 'none',
-                    background: exportFilter !== 'all' && !exportValue ? colors.border : colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: 'bold',
-                    cursor: exportFilter !== 'all' && !exportValue ? 'not-allowed' : 'pointer',
-                    fontSize: '18px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                    opacity: exportFilter !== 'all' && !exportValue ? 0.5 : 1,
-                  }}
-                >
-                  {exporting ? '⏳ Exporting...' : '📥 Export to CSV'}
-                </button>
-              </div>
-            </div>
-          </div>
+          <ImportExportTab
+            importPreview={importPreview}
+            handleImportFileSelect={handleImportFileSelect}
+            importOptions={importOptions}
+            setImportOptions={setImportOptions}
+            performImport={performImport}
+            importing={importing}
+            cancelImport={cancelImport}
+            exportFilter={exportFilter}
+            setExportFilter={setExportFilter}
+            exportValue={exportValue}
+            setExportValue={setExportValue}
+            locations={locations}
+            categories={categories}
+            exportToCSV={exportToCSV}
+            exporting={exporting}
+          />
         )}
 
         {/* PREFERENCES TAB */}
         {activeTab === 'preferences' && (
-          <div style={{ paddingBottom: '100px' }}>
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-              marginBottom: spacing.lg,
-            }}>
-              <h2 style={{ marginTop: 0, color: colors.textPrimary }}>📍 Default Locations</h2>
-              <p style={{ color: colors.textSecondary, lineHeight: 1.6 }}>
-                Manage your storage locations.
-              </p>
-
-              {locations.map((location, index) => (
-                <div key={index} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: spacing.md,
-                  backgroundColor: colors.background,
-                  borderRadius: borderRadius.sm,
-                  marginBottom: spacing.xs,
-                }}>
-                  {editingLocation && editingLocation.name === location.name ? (
-                    <>
-                      <EmojiPickerPopover value={editLocationEmoji} onChange={setEditLocationEmoji} />
-                      <input
-                        aria-label="Rename location"
-                        type="text"
-                        value={editLocationValue}
-                        onChange={(e) => setEditLocationValue(e.target.value)}
-                        onKeyPress={(e) => {
-                          if (e.key === 'Enter') saveEditLocation();
-                          if (e.key === 'Escape') cancelEditLocation();
-                        }}
-                        autoFocus
-                        style={{
-                          flex: 1,
-                          padding: spacing.sm,
-                          borderRadius: borderRadius.sm,
-                          border: `2px solid ${colors.primary}`,
-                          fontSize: '16px',
-                          backgroundColor: colors.card,
-                          color: colors.textPrimary,
-                          marginRight: spacing.sm,
-                        }}
-                      />
-                      <div style={{ display: 'flex', gap: spacing.xs }}>
-                        <button
-                          onClick={saveEditLocation}
-                          style={{
-                            background: colors.primary,
-                            border: 'none',
-                            fontSize: '14px',
-                            color: colors.onPrimary,
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            padding: `${spacing.xs} ${spacing.sm}`,
-                            borderRadius: borderRadius.sm,
-                          }}
-                        >
-                          ✓
-                        </button>
-                        <button
-                          onClick={cancelEditLocation}
-                          style={{
-                            background: colors.border,
-                            border: 'none',
-                            fontSize: '14px',
-                            color: colors.textPrimary,
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            padding: `${spacing.xs} ${spacing.sm}`,
-                            borderRadius: borderRadius.sm,
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <span style={{ fontSize: '20px', marginRight: spacing.sm }}>{location.emoji}</span>
-                      <span style={{ flex: 1, fontSize: '16px', color: colors.textPrimary }}>{location.name}</span>
-                      <div style={{ display: 'flex', gap: spacing.xs }}>
-                        <button
-                          onClick={() => startEditLocation(location)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            fontSize: '18px',
-                            color: colors.textSecondary,
-                            cursor: 'pointer',
-                            padding: spacing.xs,
-                          }}
-                          title="Edit location"
-                        >
-                          ✎
-                        </button>
-                        <button
-                          onClick={() => removeLocation(location)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            fontSize: '20px',
-                            color: colors.danger,
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            padding: spacing.xs,
-                          }}
-                          title="Delete location"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-
-              <div style={{ display: 'flex', gap: spacing.sm, marginTop: spacing.md, alignItems: 'center' }}>
-                <EmojiPickerPopover value={newLocationEmoji} onChange={setNewLocationEmoji} />
-                <input
-                  aria-label="New location name"
-                  type="text"
-                  value={newLocation}
-                  onChange={(e) => setNewLocation(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && addLocation()}
-                  placeholder="New location name"
-                  style={{
-                    flex: 1,
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.border}`,
-                    fontSize: '16px',
-                    backgroundColor: colors.card,
-                    color: colors.textPrimary,
-                  }}
-                />
-                <button
-                  onClick={addLocation}
-                  style={{
-                    padding: `${spacing.sm} ${spacing.lg}`,
-                    borderRadius: borderRadius.md,
-                    border: 'none',
-                    background: colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: 'bold',
-                    cursor: 'pointer',
-                  }}
-                >
-                  + Add
-                </button>
-              </div>
-            </div>
-
-            <div style={{
-              background: colors.card,
-              padding: spacing.xl,
-              borderRadius: borderRadius.lg,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-              marginBottom: spacing.lg,
-            }}>
-              <h2 style={{ marginTop: 0, color: colors.textPrimary }}>🏷️ Default Categories</h2>
-              <p style={{ color: colors.textSecondary, lineHeight: 1.6 }}>
-                Manage product categories.
-              </p>
-
-              {categories.map((category, index) => (
-                <div key={index} style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: spacing.md,
-                  backgroundColor: colors.background,
-                  borderRadius: borderRadius.sm,
-                  marginBottom: spacing.xs,
-                }}>
-                  {editingCategory && editingCategory.name === category.name ? (
-                    <>
-                      <EmojiPickerPopover value={editCategoryEmoji} onChange={setEditCategoryEmoji} />
-                      <input
-                        aria-label="Rename category"
-                        type="text"
-                        value={editCategoryValue}
-                        onChange={(e) => setEditCategoryValue(e.target.value)}
-                        onKeyPress={(e) => {
-                          if (e.key === 'Enter') saveEditCategory();
-                          if (e.key === 'Escape') cancelEditCategory();
-                        }}
-                        autoFocus
-                        style={{
-                          flex: 1,
-                          padding: spacing.sm,
-                          borderRadius: borderRadius.sm,
-                          border: `2px solid ${colors.primary}`,
-                          fontSize: '16px',
-                          backgroundColor: colors.card,
-                          color: colors.textPrimary,
-                          marginRight: spacing.sm,
-                        }}
-                      />
-                      <div style={{ display: 'flex', gap: spacing.xs }}>
-                        <button
-                          onClick={saveEditCategory}
-                          style={{
-                            background: colors.primary,
-                            border: 'none',
-                            fontSize: '14px',
-                            color: colors.onPrimary,
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            padding: `${spacing.xs} ${spacing.sm}`,
-                            borderRadius: borderRadius.sm,
-                          }}
-                        >
-                          ✓
-                        </button>
-                        <button
-                          onClick={cancelEditCategory}
-                          style={{
-                            background: colors.border,
-                            border: 'none',
-                            fontSize: '14px',
-                            color: colors.textPrimary,
-                            cursor: 'pointer',
-                            fontWeight: 'bold',
-                            padding: `${spacing.xs} ${spacing.sm}`,
-                            borderRadius: borderRadius.sm,
-                          }}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <span style={{ fontSize: '20px', marginRight: spacing.sm }}>{category.emoji}</span>
-                      <span style={{ flex: 1, fontSize: '16px', color: colors.textPrimary }}>{category.name}</span>
-                      <div style={{ display: 'flex', gap: spacing.xs }}>
-                        <button
-                          onClick={() => startEditCategory(category)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            fontSize: '18px',
-                            color: colors.textSecondary,
-                            cursor: 'pointer',
-                            padding: spacing.xs,
-                          }}
-                          title="Edit category"
-                        >
-                          ✎
-                        </button>
-                        {category.user_defined && (
-                          <button
-                            onClick={() => removeCategory(category)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              fontSize: '20px',
-                              color: colors.danger,
-                              cursor: 'pointer',
-                              fontWeight: 'bold',
-                              padding: spacing.xs,
-                            }}
-                            title="Delete category"
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              ))}
-
-              <div style={{ display: 'flex', gap: spacing.sm, marginTop: spacing.md, alignItems: 'center' }}>
-                <EmojiPickerPopover value={newCategoryEmoji} onChange={setNewCategoryEmoji} />
-                <input
-                  aria-label="New category name"
-                  type="text"
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  onKeyPress={(e) => e.key === 'Enter' && addCategory()}
-                  placeholder="New category name"
-                  style={{
-                    flex: 1,
-                    padding: spacing.md,
-                    borderRadius: borderRadius.md,
-                    border: `2px solid ${colors.border}`,
-                    fontSize: '16px',
-                    backgroundColor: colors.card,
-                    color: colors.textPrimary,
-                  }}
-                />
-                <button
-                  onClick={addCategory}
-                  style={{
-                    padding: `${spacing.sm} ${spacing.lg}`,
-                    borderRadius: borderRadius.md,
-                    border: 'none',
-                    background: colors.primary,
-                    color: colors.onPrimary,
-                    fontWeight: 'bold',
-                    cursor: 'pointer',
-                  }}
-                >
-                  + Add
-                </button>
-              </div>
-            </div>
-
-            <button
-              onClick={savePreferences}
-              style={{
-                width: '100%',
-                padding: spacing.lg,
-                borderRadius: borderRadius.lg,
-                border: 'none',
-                background: colors.primary,
-                color: colors.onPrimary,
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                fontSize: '18px',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-                marginBottom: '50px',
-              }}
-            >
-              💾 Save Preferences
-            </button>
-          </div>
+          <PreferencesTab
+            locations={locations}
+            editingLocation={editingLocation}
+            editLocationValue={editLocationValue}
+            setEditLocationValue={setEditLocationValue}
+            saveEditLocation={saveEditLocation}
+            cancelEditLocation={cancelEditLocation}
+            editLocationEmoji={editLocationEmoji}
+            setEditLocationEmoji={setEditLocationEmoji}
+            startEditLocation={startEditLocation}
+            removeLocation={removeLocation}
+            newLocationEmoji={newLocationEmoji}
+            setNewLocationEmoji={setNewLocationEmoji}
+            newLocation={newLocation}
+            setNewLocation={setNewLocation}
+            addLocation={addLocation}
+            categories={categories}
+            editingCategory={editingCategory}
+            editCategoryValue={editCategoryValue}
+            setEditCategoryValue={setEditCategoryValue}
+            saveEditCategory={saveEditCategory}
+            cancelEditCategory={cancelEditCategory}
+            editCategoryEmoji={editCategoryEmoji}
+            setEditCategoryEmoji={setEditCategoryEmoji}
+            startEditCategory={startEditCategory}
+            removeCategory={removeCategory}
+            newCategoryEmoji={newCategoryEmoji}
+            setNewCategoryEmoji={setNewCategoryEmoji}
+            newCategory={newCategory}
+            setNewCategory={setNewCategory}
+            addCategory={addCategory}
+            savePreferences={savePreferences}
+          />
         )}
+
+        {activeTab === 'accessibility' && <AccessibilityTab />}
 
         {/* ABOUT TAB */}
         {activeTab === 'about' && (
-          <div style={{
-            background: colors.card,
-            padding: spacing.xl,
-            borderRadius: borderRadius.lg,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}>
-            <h2 style={{ marginTop: 0, color: colors.textPrimary }}>About pantryPal</h2>
-            <div style={{ display: 'grid', gap: spacing.md }}>
-              {onReplayTour && (
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  paddingBottom: spacing.sm,
-                  borderBottom: `1px solid ${colors.border}`,
-                }}>
-                  <div>
-                    <span style={{ color: colors.textPrimary, fontWeight: '500' }}>Feature Tour</span>
-                    <div style={{ fontSize: '12px', color: colors.textSecondary, marginTop: '2px' }}>Replay the guided walkthrough</div>
-                  </div>
-                  <button
-                    onClick={onReplayTour}
-                    style={{ padding: '6px 14px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, background: colors.accentBg, color: colors.primary, fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
-                  >
-                    Replay Tour
-                  </button>
-                </div>
-              )}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                paddingBottom: spacing.sm,
-                borderBottom: `1px solid ${colors.border}`,
-              }}>
-                <span style={{ color: colors.textSecondary }}>App Version</span>
-                <span style={{ color: colors.textPrimary, fontWeight: '600' }}>2.0.0</span>
-              </div>
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                paddingBottom: spacing.sm,
-                borderBottom: `1px solid ${colors.border}`,
-              }}>
-                <span style={{ color: colors.textSecondary }}>Current Server</span>
-                <span style={{ 
-                  color: colors.textPrimary, 
-                  fontWeight: '500',
-                  wordBreak: 'break-all',
-                  textAlign: 'right',
-                  maxWidth: '60%',
-                }}>
-                  {savedUrl}
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: colors.textSecondary }}>Platform</span>
-                <span style={{ color: colors.textPrimary, fontWeight: '600' }}>Web Dashboard</span>
-              </div>
-            </div>
-
-            <div style={{
-              textAlign: 'center',
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `1px solid ${colors.border}`,
-            }}>
-              <img src="/pantryPal.png" alt="pantryPal" style={{ width: '48px', height: '48px', marginBottom: spacing.sm }} />
-              <div style={{ fontSize: '20px', fontWeight: 'bold', color: colors.textPrimary }}>
-                pantryPal
-              </div>
-              <div style={{ fontSize: '14px', color: colors.textSecondary, marginTop: spacing.xs }}>
-                Self-hosted pantry management
-              </div>
-              <div style={{ marginTop: spacing.md, display: 'flex', justifyContent: 'center', gap: spacing.md, flexWrap: 'wrap' }}>
-                <a
-                  href="https://github.com/palStack-io/pantrypal-core"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: colors.primary, textDecoration: 'none', fontSize: '14px' }}
-                >
-                  ⭐ GitHub
-                </a>
-                <a
-                  href="https://pantrypal.palstack.io"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: colors.primary, textDecoration: 'none', fontSize: '14px' }}
-                >
-                  🌐 Website
-                </a>
-              </div>
-            </div>
-
-            <div style={{
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `1px solid ${colors.border}`,
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
-                <img src="/palstack.png" alt="palStack" style={{ width: '24px', height: '24px' }} />
-                <h3 style={{
-                  margin: 0,
-                  color: colors.textPrimary,
-                  fontSize: '18px',
-                }}>
-                  Part of palStack
-                </h3>
-              </div>
-              <p style={{
-                color: colors.textSecondary,
-                lineHeight: 1.6,
-                marginBottom: spacing.md,
-              }}>
-                pantryPal is part of the <strong style={{ color: colors.textPrimary }}>palStack</strong> family of self-hosted applications designed to simplify everyday life.
-              </p>
-              <p style={{
-                color: colors.textSecondary,
-                lineHeight: 1.6,
-                fontStyle: 'italic',
-                marginBottom: spacing.md,
-              }}>
-                "That's what pals do – they show up and help with the everyday stuff."
-              </p>
-              <p style={{
-                color: colors.textSecondary,
-                lineHeight: 1.6,
-                fontSize: '14px',
-              }}>
-                palStack is a collection of practical, privacy-focused tools that help you manage your home, track your inventory, and organize your life – all on your own terms, hosted wherever you choose.
-              </p>
-            </div>
-
-            {/* Source code and licence (AGPL-3.0 section 13: users of a network service can get its source) */}
-            <div style={{
-              marginTop: spacing.xl,
-              paddingTop: spacing.xl,
-              borderTop: `1px solid ${colors.border}`,
-            }}>
-              <h3 style={{
-                margin: 0,
-                marginBottom: spacing.sm,
-                color: colors.textPrimary,
-                fontSize: '18px',
-              }}>
-                Source code and licence
-              </h3>
-              <p style={{
-                color: colors.textSecondary,
-                lineHeight: 1.6,
-                fontSize: '14px',
-                margin: 0,
-              }}>
-                pantryPal Core is free software under the GNU Affero General Public License, version 3 only.
-                You can get the source code of the version running here, change it and share it under the same licence.{' '}
-                <a
-                  href={SOURCE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: colors.primary }}
-                >
-                  Get the source code
-                </a>
-              </p>
-            </div>
-          </div>
+          <AboutTab onReplayTour={onReplayTour} userId={currentUser?.id ? String(currentUser.id) : undefined} />
         )}
+
+        {/* CORE: RECIPE INTEGRATIONS (Mealie, Tandoor) */}
+        {activeTab === 'integrations' && currentUser && <IntegrationsTab isAdmin={!!isAdmin} />}
+
+        {/* CORE: CONNECTION */}
+        {activeTab === 'connection' && <ConnectionTab />}
+
         </div>
-      </div>
     </div>
   );
 }

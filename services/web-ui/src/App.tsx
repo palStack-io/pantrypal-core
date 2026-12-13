@@ -204,7 +204,7 @@ function AppContent() {
             <Route path="/recipes" element={<RecipesPage currentUser={currentUser} />} />
             <Route path="/meal-plan" element={<MealPlanPage />} />
             {/* Settings opens inside the shell (it used to replace the whole app). */}
-            <Route path="/settings" element={<SettingsPage currentUser={currentUser} onBack={() => navigate('/')} onReplayTour={() => { tourReplay(); navigate('/'); }} />} />
+            <Route path="/settings" element={<SettingsPage currentUser={currentUser} onReplayTour={() => { tourReplay(); navigate('/'); }} initialTab={urlParams.get('tab') || undefined} onLogout={handleLogout} />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </RouteFade>
