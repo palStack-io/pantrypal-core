@@ -7,13 +7,14 @@ import { UsersTab } from './UsersTab';
 // Found by the stranger walk (catch-up Task 17): with email off, a member the admin added could never sign in.
 const admin = { id: 'a', username: 'admin', is_admin: true, is_active: true };
 const jordan = { id: 'j', username: 'jordan', email: 'jordan@example.com', is_admin: false, is_active: true, last_login_at: null };
+const sam = { id: 's', username: 'sam', email: 'sam@example.com', is_admin: false, is_active: true, last_login_at: null };
 
 function mount(emailConfigured: boolean, handleSetPassword = vi.fn(async () => null as string | null)) {
   render(
     <ThemeProvider><PreferencesProvider>
       <UsersTab
         currentUser={admin as never}
-        users={[admin, jordan]}
+        users={[admin, jordan, sam]}
         adminLoading={false}
         inviteFormExpanded
         setInviteFormExpanded={() => {}}
@@ -47,7 +48,7 @@ describe('Settings, User management', () => {
     mount(true);
     expect(screen.getByText('Send welcome email')).toBeInTheDocument();
     expect(screen.queryByLabelText('First password *')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Resend invite' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Resend invite' })).toHaveLength(2);
   });
 
   it('sets a member password and says to tell them', async () => {
@@ -83,5 +84,21 @@ describe('Settings, User management', () => {
     await waitFor(() => expect(document.activeElement).toBe(open));
     fireEvent.click(open);
     expect((screen.getByLabelText('New password for jordan') as HTMLInputElement).value).toBe('');
+  });
+
+  it("saving one member's password then opening another keeps the new row open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mount(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Set password for jordan' }));
+      fireEvent.change(screen.getByLabelText('New password for jordan'), { target: { value: 'Kitchen-table-7' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
+      await screen.findByText(/jordan can sign in with the new password now/);
+      fireEvent.click(screen.getByRole('button', { name: 'Set password for sam' }));
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(screen.getByLabelText('New password for sam')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

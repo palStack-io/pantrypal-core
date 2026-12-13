@@ -394,7 +394,12 @@ export function UsersTab({
                           </button>
                           <button
                             id={`set-pw-button-${user.id}`}
-                            onClick={() => (settingFor === user.id ? closeSetPassword(user.id) : (setSettingFor(user.id), setNewPassword(''), setSetPwMessage('')))}
+                            onClick={() => {
+                              if (settingFor === user.id) { closeSetPassword(user.id); return; }
+                              // A pending close from saving another member's password must not shut this row.
+                              if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+                              setSettingFor(user.id); setNewPassword(''); setSetPwMessage('');
+                            }}
                             aria-expanded={settingFor === user.id}
                             aria-label={`Set password for ${user.username}`}
                             style={{

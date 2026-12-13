@@ -473,9 +473,10 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
       const data = await response.json();
 
       if (response.ok) {
+        const emailFailed = !data.email_sent && inviteData.send_welcome_email && emailConfigured;
         if (data.email_sent) {
           setInviteMessage(`✅ ${`${inviteData.username} is added. We've emailed them a link to set a password.`}`);
-        } else if (inviteData.send_welcome_email && emailConfigured) {
+        } else if (emailFailed) {
           // Asked for a welcome email and it did not go out: say so, and the way in that still works.
           setInviteMessage(`❌ ${`${inviteData.username} is added, but the welcome email didn't go out. Use Set password on their row and tell them the password.`}`);
         } else if (!emailConfigured) {
@@ -486,10 +487,13 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
         setInviteData({ username: '', email: '', full_name: '', send_welcome_email: true });
         loadUsers();
         loadStats();
-        setTimeout(() => {
-          setInviteMessage('');
-          setInviteFormExpanded(false);
-        }, 3000);
+        // A warning stays until the admin closes the form; a plain success clears itself.
+        if (!emailFailed) {
+          setTimeout(() => {
+            setInviteMessage('');
+            setInviteFormExpanded(false);
+          }, 3000);
+        }
       } else {
         setInviteMessage(`❌ ${withApiDetail(data, "We couldn't create that user. Mind trying again?")}`);
       }
