@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Know what's in your kitchen. Use it before it goes off.</strong><br>
-  Scan what you buy, see what expires soon, keep one shared shopping list, and cook from what you have.
+  Track what you buy, see what expires soon, keep one shopping list for the household, and cook from what you have.
 </p>
 
 <p align="center">
@@ -30,10 +30,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/inventory.png" alt="The inventory: items by location with the days left before each one expires, soonest first" width="900">
+  <img src="docs/screenshots/inventory.png" alt="The inventory: each item with a picture, where it is kept and the days left before it expires, soonest first; a check-in card and the Use these first panel at the top" width="900">
 </p>
 
-pantryPal is a pantry tracker you run on your own server. Scan or type in what you buy, see what is about to expire,
+pantryPal is a pantry tracker you run on your own server. Type in what you buy, see what is about to expire,
 keep one shared shopping list for the household, and find recipes that use what you already have. No analytics, no
 tracking, no AI, and nothing about your kitchen is sent to us.
 
@@ -54,7 +54,8 @@ docker compose up -d
 ```
 
 Open **http://localhost:8888** and sign in as `admin` with the password the script printed. Then change it in
-**Settings**, and add household members under **Admin → Users** (open registration is off by default). Set
+**Settings, Security**, and add household members in **Settings, User management** (open registration is off by
+default). Without email set up, you give each new member a first password there and tell them what it is. Set
 `HTTP_PORT` in `.env` to serve on another port.
 
 pantryPal ships with no secrets and **refuses to start** without them, or on a `CHANGEME` placeholder; that is what
@@ -107,8 +108,10 @@ Everything in Core stays open source and complete. The hosted edition funds this
 ## What you get
 
 - **Inventory by location.** Fridge, freezer, pantry or your own locations, with categories, quantities and notes.
-- **Barcode lookup.** Type a barcode and the product details come from Open Food Facts (with a UPCitemDB fallback),
-  cached for 30 days. Items without a barcode can be added by hand, or several at once as a typed list.
+- **Adding what you buy.** One item at a time with its name, place and date, or several at once as a typed list.
+- **Barcode lookup through the API.** Add an item to `POST /api/items` with a barcode (Home Assistant, a script, the
+  phone app) and the product details come from Open Food Facts, with a UPCitemDB fallback, cached for 30 days. The
+  web app does not look up barcodes.
 - **Item pages.** Each item's dates, where it is kept, what you paid and where, and a photo you take yourself.
 - **Dates you can trust.** The printed date comes first. With none, a name that clearly matches a
   [USDA FoodKeeper](https://catalog.data.gov/dataset/fsis-foodkeeper-data) product gets an "about" date, marked as an
@@ -136,12 +139,12 @@ Everything in Core stays open source and complete. The hosted edition funds this
 - **Installable web app** with dark mode. Your inventory and shopping list stay readable when the connection drops.
 
 <p align="center">
-  <img src="docs/screenshots/recipes.png" alt="Recipes that use what is about to expire, with how much of each recipe you already have" width="49%" />
-  <img src="docs/screenshots/insights-dark.png" alt="Insights in dark mode: items, expiry status and the waste watch" width="49%" />
+  <img src="docs/screenshots/recipes.png" alt="Recipes that use what is about to expire, each with how much of it is in your pantry and which expiring items it uses" width="49%" />
+  <img src="docs/screenshots/meal-plan-dark.png" alt="The meal plan in dark mode: a week of dinners, today's meals by slot, and the items to use first with recipe ideas for them" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/shopping-dark.png" alt="The shared shopping list in dark mode" width="49%" />
-  <img src="docs/screenshots/inventory-dark.png" alt="The inventory in dark mode" width="49%" />
+  <img src="docs/screenshots/shopping-dark.png" alt="The shopping list in dark mode, grouped by aisle, with a store picker at the top" width="49%" />
+  <img src="docs/screenshots/insights-dark.png" alt="Insights in dark mode: how many items need using this week, fresh, soon and expired, and the top categories and locations" width="49%" />
 </p>
 
 ## Your data stays on your server
@@ -161,6 +164,34 @@ A few lookups do leave your server, and you can see each one in the code:
 
 If someone else runs your server, they hold the database, the backups and the mail server. That is true of any app you
 do not host yourself; the difference is that you can read every line of this one.
+
+## Removing pantryPal and all its data
+
+There is no undo, so export first:
+
+- your inventory as CSV, in **Settings, Import and export**;
+- the meal plan as an `.ics` file, with **Export** on the meal plan;
+- everything else (recipes, lists, accounts): make a database backup, see [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
+
+The steps below delete `backups/` and then the whole folder, `.env` included. Copy any backup you want to keep, and
+`.env` (a restore needs its secrets), somewhere outside the folder first.
+
+Then `cd` into the folder you installed pantryPal in, and run:
+
+```bash
+docker compose down -v      # stops pantryPal and deletes its containers and the database volume
+docker run --rm -v "$PWD":/install alpine rm -rf /install/data /install/backups   # photos and backups
+```
+
+`down -v` leaves the `data/` folder (your photos and recipe pictures) and `backups/`. Their files belong to the
+containers' user, so a plain `rm -rf` is refused; the second line removes them from inside a container (or use
+`sudo rm -rf data backups`). Last, delete the folder itself: it still holds `.env` with your secrets.
+
+Installed with `docker-compose-portainer.yml`? It keeps everything in named volumes instead of folders: delete the
+stack in Portainer, then its `postgres_data`, `gateway_data` and `backup_data` volumes (Volumes, or
+`docker volume ls` and `docker volume rm`).
+
+Core has no "delete my account". An admin removes a member in **Settings, User management**.
 
 ## Documentation
 
