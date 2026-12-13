@@ -42,7 +42,12 @@ RUN echo 'server { \
         expires -1; \
         add_header Cache-Control "no-cache, no-store, must-revalidate"; \
     } \
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ { \
+    location ^~ /pictures/ { \
+        try_files $uri =404; \
+        expires 1y; \
+        add_header Cache-Control "public, immutable"; \
+    } \
+    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|webp|woff|woff2|ttf|eot)$ { \
         expires 1y; \
         add_header Cache-Control "public, immutable"; \
     } \
