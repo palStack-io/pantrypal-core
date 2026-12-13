@@ -137,7 +137,24 @@ PantryPal implements a flexible, multi-method authentication system designed for
 - Backend: `/backend/services/api-gateway/app/main.py` (API key validation)
 - Backend: `/backend/services/api-gateway/app/user_db.py` (API key management)
 
-### 4. Biometric Authentication (Mobile Only)
+### 4. Passkeys (web)
+
+Sign in with Touch ID, Face ID, a phone or a security key, with no password typed.
+
+- **Off until set up.** Set `WEBAUTHN_RP_ID` to the domain people use to reach pantryPal (for example
+  `pantry.example.com`) and, if the sign-in page is served from more than one address, `WEBAUTHN_ORIGINS` (comma
+  separated; default `https://<WEBAUTHN_RP_ID>`). `WEBAUTHN_RP_NAME` is the name in the prompt (default `pantryPal`);
+  `WEBAUTHN_SECRET` signs challenges (default `SECRET_KEY`). A passkey is bound to its domain for good, so choose it once.
+- **https only.** Browsers offer passkeys on https and on `http://localhost`; elsewhere the page says why it can't.
+- **Adding one:** Settings, Security, Passkeys. Asks for your password first (an account that signs in with Google or
+  SSO needs a sign-in in the last 10 minutes instead). An email says a passkey was added, when email is set up.
+- **Signing in:** "Sign in with a passkey" on the sign-in page. The same checks as a password: a switched-off account
+  cannot sign in, and email verification applies.
+- **Endpoints:** `GET /api/auth/passkey/status`, `POST /api/auth/passkey/options` and `/verify`, `GET /api/passkeys`,
+  `POST /api/passkeys/register/options` and `/verify`, `PUT` and `DELETE /api/passkeys/{id}`.
+- Each passkey keeps only its public key; it is deleted with the account. Challenges are single use and last two minutes.
+
+### 5. Biometric Authentication (Mobile Only)
 
 **How it works:**
 - User enables biometric auth after first successful login
