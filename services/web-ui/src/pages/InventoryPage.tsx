@@ -156,7 +156,7 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
 
   if (loading) return (
     <div style={{ padding: spacing.xl }}>
-      <div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, flexWrap: 'wrap' }}>
+      <div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', gap: spacing.lg, flexWrap: 'wrap' }}>
         <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1>
         {/* The side nav's Add New Item went with the old nav; this holds the place (and the tour's anchor) until the
             inventory page itself is ported with hosted's add button. */}
@@ -171,7 +171,7 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
 
   return (
     <div style={{ padding: spacing.xl }}>
-<div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, flexWrap: 'wrap' }}>
+<div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', gap: spacing.lg, flexWrap: 'wrap' }}>
         <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1>
         {/* The side nav's Add New Item went with the old nav; this holds the place (and the tour's anchor) until the
             inventory page itself is ported with hosted's add button. */}

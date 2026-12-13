@@ -1,5 +1,5 @@
 import { useState, useEffect, ReactNode } from 'react';
-import { Package, AlertTriangle, XCircle, ShoppingCart, TrendingUp, ChefHat, CalendarDays, Leaf, ChevronDown, ChevronRight, MapPin, Tag, Settings, Moon, Sun, LogOut } from 'lucide-react';
+import { Package, AlertTriangle, XCircle, ShoppingCart, TrendingUp, ChefHat, CalendarDays, ChevronDown, ChevronRight, MapPin, Tag, Settings, Moon, Sun, LogOut } from 'lucide-react';
 import { getColors, borderRadius } from '../colors';
 import { getEmojiForLocation, getEmojiForCategory } from '../defaults';
 import { useLocations } from '../hooks/useLocations';
@@ -148,8 +148,7 @@ export function Sidebar({ isOpen, currentPath, onNavigate, onFilterChange, curre
             active={onPath('/shopping')} onClick={() => go('/shopping', noFilters)} colors={colors} />
           <NavRow id="tour-nav-insights" href="/insights" icon={<TrendingUp size={18} />} label="Insights"
             active={onPath('/insights')} onClick={() => go('/insights', noFilters)} colors={colors} />
-          <NavRow id="nav-make-food-last" href="/make-food-last" icon={<Leaf size={18} />} label="Make food last"
-            active={onPath('/make-food-last')} onClick={() => go('/make-food-last', noFilters)} colors={colors} />
+          {/* Make food last joins with its page (catch-up Task 6). */}
         </div>
 
         {(stats.locations.length > 0 || stats.categories.length > 0) && (
