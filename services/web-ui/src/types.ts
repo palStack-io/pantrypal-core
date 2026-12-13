@@ -119,12 +119,15 @@ export interface ApiKey {
   last_used?: string | null;
 }
 
-/** GET /api/recipes/integration: the household's recipe app connection, as the server sends it. */
+/** GET /api/recipes/integration: the household's recipe app connection, as the server sends it. With none connected
+ *  it sends only `{ configured: false, integrations: [] }`. */
 export interface RecipeIntegration {
   configured: boolean;
-  provider: 'mealie' | 'tandoor' | null;
-  server_url: string | null;
-  enabled: boolean;
+  integrations?: unknown[];
+  provider?: 'mealie' | 'tandoor' | null;
+  server_url?: string | null;
+  enabled?: boolean;
+  auto_sync?: boolean;
   import_images?: boolean;
   last_sync?: string | null;
   total_recipes_imported?: number;

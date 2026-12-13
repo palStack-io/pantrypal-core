@@ -64,6 +64,7 @@ describe('RecipesPage (Core)', () => {
 
   it('an empty page with no recipe app says how to add one, including from a link', async () => {
     const none = { recipes: [], count: 0, total: 0 };
+    api.getRecipeIntegration.mockResolvedValue({ configured: false, integrations: [] });   // what the server sends
     api.getRecipes.mockResolvedValue(none); api.getRecipeSuggestions.mockResolvedValue(none); api.getExpiringRecipes.mockResolvedValue(none);
     show('/recipes');
     expect(await screen.findByText(/Type one in, or add one from a recipe page's link/)).toBeInTheDocument();
