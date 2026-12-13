@@ -52,18 +52,12 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const ingredientsRef = useRef<HTMLDivElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Photos only exist server-side once a recipe has an id, so the picked file
   // is held here — not on the draft — until save succeeds.
-  useEffect(() => {
-    if (!imageFile) { setImagePreview(null); return; }   // Remove: no preview of a revoked file
-    const url = URL.createObjectURL(imageFile);
-    setImagePreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
+  const imagePreview = !!imageFile;
 
   const pickImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -223,13 +217,9 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
           onChange={pickImage}
           style={{ display: 'none' }}
         />
-        {imagePreview && imagePreview.startsWith('blob:') ? (
-          // Only ever a blob: URL the browser made for the picked file (URL.createObjectURL), never text from the page.
-          <img
-            src={imagePreview}
-            alt="Recipe"
-            style={{ width: '72px', height: '72px', borderRadius: borderRadius.lg, objectFit: 'cover', border: `1px solid ${colors.border}` }}
-          />
+        {imageFile ? (
+          // Drawn on a canvas from the picked file: no URL from the page goes into an src attribute.
+          <PhotoPreview file={imageFile} size={72} style={{ borderRadius: borderRadius.lg, border: `1px solid ${colors.border}` }} />
         ) : (
           <button
             onClick={() => imageInputRef.current?.click()}
@@ -516,4 +506,28 @@ function PasteBox({ colors, placeholder, hint, value, onChange, onApply, onCance
       </div>
     </div>
   );
+}
+
+
+/** The picked photo, drawn to fill a square canvas (object-fit: cover). Nothing is drawn where the browser cannot
+ *  decode images (tests); the square stays. */
+function PhotoPreview({ file, size, style }: { file: File; size: number; style?: React.CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const canvas = ref.current;
+    if (!canvas || typeof createImageBitmap !== 'function') return;
+    createImageBitmap(file).then(bmp => {
+      if (cancelled) { bmp.close?.(); return; }
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = size * scale; canvas.height = size * scale;
+      const side = Math.min(bmp.width, bmp.height);
+      ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+      bmp.close?.();
+    }).catch(() => { /* not an image the browser can read: the square stays empty */ });
+    return () => { cancelled = true; };
+  }, [file, size]);
+  return <canvas ref={ref} role="img" aria-label="Recipe photo" width={size} height={size} style={{ width: size, height: size, ...style }} />;
 }
