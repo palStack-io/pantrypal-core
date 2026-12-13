@@ -124,7 +124,7 @@ export function ApiKeysTab({
               cursor: 'pointer',
             }}
           >
-            {showNewKeyForm ? "✕ Cancel" : "New key"}
+            {showNewKeyForm ? "Cancel" : "New key"}
           </button>
         </div>
 

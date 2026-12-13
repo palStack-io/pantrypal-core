@@ -2,7 +2,7 @@ import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
 import { SettingsSection } from './index';
 import { EmojiPickerPopover } from './EmojiPickerPopover';
-import { MapPin, Pencil, Tag, Trash2, X } from 'lucide-react';
+import { Check, MapPin, Pencil, Tag, Trash2, X } from 'lucide-react';
 import { useItems } from '../../hooks/useItems';
 import Glyph from '../ui/Glyph';
 
@@ -124,6 +124,7 @@ export function PreferencesTab({
                 <div style={{ display: 'flex', gap: spacing.xs }}>
                   <button
                     onClick={saveEditLocation}
+                    aria-label="Save"
                     style={{
                       background: colors.primary,
                       border: 'none',
@@ -135,7 +136,7 @@ export function PreferencesTab({
                       borderRadius: borderRadius.sm,
                     }}
                   >
-                    ✓
+                    <Check size={16} aria-hidden="true" />
                   </button>
                   <button
                     onClick={cancelEditLocation}
@@ -273,6 +274,7 @@ export function PreferencesTab({
                 <div style={{ display: 'flex', gap: spacing.xs }}>
                   <button
                     onClick={saveEditCategory}
+                    aria-label="Save"
                     style={{
                       background: colors.primary,
                       border: 'none',
@@ -284,7 +286,7 @@ export function PreferencesTab({
                       borderRadius: borderRadius.sm,
                     }}
                   >
-                    ✓
+                    <Check size={16} aria-hidden="true" />
                   </button>
                   <button
                     onClick={cancelEditCategory}

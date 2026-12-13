@@ -21,7 +21,7 @@ import App from '../App';
 describe('the app shell', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('pantrypal_tour_completed', 'true');
+    localStorage.setItem('pantrypal_tour_done', 'true');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
   });
   afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });
@@ -44,7 +44,7 @@ describe('the app shell', () => {
 describe('inventory', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('pantrypal_tour_completed', 'true');
+    localStorage.setItem('pantrypal_tour_done', 'true');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
   });
   afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });

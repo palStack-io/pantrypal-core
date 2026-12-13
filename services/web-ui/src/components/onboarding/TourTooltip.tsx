@@ -115,10 +115,15 @@ export default function TourTooltip({ step, total, spotRect, onNext, onPrev, onG
         {/* Pip dots */}
         <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
           {Array.from({ length: total }).map((_, i) => (
-            <div
+            <button
+              type="button"
               key={i}
               onClick={() => onGoTo(i)}
+              aria-label={`Step ${i + 1} of ${total}`}
+              aria-current={i === step ? 'step' : undefined}
               style={{
+                border: 0,
+                padding: 0,
                 width: i === step ? '14px' : '5px',
                 height: '5px',
                 borderRadius: '50px',

@@ -76,7 +76,7 @@ export function UsersTab({
               fontSize: '14px',
             }}
           >
-            {inviteFormExpanded ? "✕ Close" : "Invite user"}
+            {inviteFormExpanded ? "Close" : "Invite user"}
           </button>
         </div>
 

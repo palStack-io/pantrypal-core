@@ -12,10 +12,12 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 interface TopBarProps {
   currentUser?: UserType | null;
   onToggleSidebar?: () => void;
+  /** Whether the drawer is open, so the menu button can say so. */
+  sidebarOpen?: boolean;
   onSelectExpiry?: (filter: 'expiring' | 'expired') => void;
 }
 
-export function TopBar({ currentUser, onToggleSidebar, onSelectExpiry }: TopBarProps) {
+export function TopBar({ currentUser, onToggleSidebar, onSelectExpiry, sidebarOpen = false }: TopBarProps) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -86,7 +88,9 @@ export function TopBar({ currentUser, onToggleSidebar, onSelectExpiry }: TopBarP
         onClick={onToggleSidebar}
         style={btnStyle}
         title="Menu"
-        aria-label="Open navigation menu"
+        aria-label={sidebarOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={sidebarOpen}
+        aria-controls="app-sidebar"
         onMouseEnter={hoverIn}
         onMouseLeave={hoverOut}
       >

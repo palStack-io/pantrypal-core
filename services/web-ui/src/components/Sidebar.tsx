@@ -108,6 +108,7 @@ export function Sidebar({ isOpen, currentPath, onNavigate, onFilterChange, curre
 
   return (
     <nav
+      id="app-sidebar"
       className={`sidebar${isOpen ? ' open' : ''}`}
       style={{ background: colors.card }}
       aria-label="Main"

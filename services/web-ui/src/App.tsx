@@ -28,6 +28,7 @@ import type { User } from './types';
 import { PreferencesProvider } from './preferences/PreferencesContext';
 import { MotionKitProvider } from './vendor/palstack-motion-kit';
 import { useReducedMotion } from './motion/useReducedMotion';
+import { X } from 'lucide-react';
 import './App.css';
 
 /**
@@ -37,7 +38,7 @@ import './App.css';
 const KNOWN_ROUTES = ['/', '/inventory', '/add', '/shopping', '/insights', '/recipes', '/meal-plan', '/settings', '/verify-email', '/reset-password'];
 
 function isKnownRoute(pathname: string): boolean {
-  return KNOWN_ROUTES.includes(pathname) || pathname.startsWith('/recipes/');
+  return KNOWN_ROUTES.includes(pathname);   // /recipes/:id joins with the recipe page (catch-up Task 8)
 }
 
 function AppContent() {
@@ -180,6 +181,7 @@ function AppContent() {
       <TopBar
         currentUser={currentUser}
         onToggleSidebar={() => setSidebarOpen(o => !o)}
+        sidebarOpen={sidebarOpen}
         onSelectExpiry={(filter) => { navigate('/inventory'); handleFilterChange({ filter, location: null, category: null }); setSidebarOpen(false); }}
       />
       <div className="main-content-wrapper" style={{ position: 'relative' }}>
@@ -187,7 +189,7 @@ function AppContent() {
           <div role="status" style={{ background: 'var(--bg-accent)', color: 'var(--text-primary)', border: '1px solid var(--border)', padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '14px', fontWeight: 500 }}>
             <span>We couldn't load your account details. Some things may not show until you refresh.</span>
             <button onClick={() => setUserInfoError(false)} aria-label="Dismiss" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', color: 'var(--text-primary)', fontSize: '18px', lineHeight: 1 }}>
-              ×
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         )}

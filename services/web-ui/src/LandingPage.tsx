@@ -305,7 +305,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             </button>
             {showChangeServer && (
               <div style={{ marginTop: spacing.sm, display: 'flex', gap: spacing.sm }}>
-                <input aria-label="Server URL" type="text" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="http://192.168.1.100 or https://yourserver.com" style={{ flex: 1, padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '13px', color: '#000000' }} />
+                <input aria-label="Server URL" type="text" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="http://192.168.1.100 or https://yourserver.com" style={{ flex: 1, padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, fontSize: '13px', color: colors.textPrimary, background: colors.background }} />
                 <button onClick={() => { handleConfigureServer(); setShowChangeServer(false); }} style={{ padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: 'bold', cursor: 'pointer', fontSize: '13px' }}>Save</button>
               </div>
             )}
@@ -343,7 +343,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Password</label>
               <div style={{ position: 'relative' }}>
                 <input aria-label="Password" type={showLoginPassword ? 'text' : 'password'} value={loginPassword} onChange={(e) => { setLoginPassword(e.target.value); setLoginError(null); }} autoComplete="current-password" required style={{ ...inputStyle, paddingRight: '48px', boxSizing: 'border-box' }} />
-                <button type="button" onClick={() => setShowLoginPassword(!showLoginPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: colors.textSecondary, padding: 0 }}>{showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+                <button type="button" aria-label={showLoginPassword ? 'Hide password' : 'Show password'} onClick={() => setShowLoginPassword(!showLoginPassword)} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', color: colors.textSecondary, padding: 0 }}>{showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
               </div>
             </div>
             <button type="button" onClick={() => setView('forgot')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '14px', marginBottom: spacing.lg }}>Forgot password?</button>
@@ -353,7 +353,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                 {loginError}
               </div>
             )}
-            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? '⏳ Signing in...' : 'Sign In'}</button>
+            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Signing in…' : 'Sign In'}</button>
           </form>
           <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
             Don't have an account?{' '}
@@ -387,7 +387,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
                 <input aria-label={label.replace(' *', '')} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} autoFocus={autoFocus} style={inputStyle} />
               </div>
             ))}
-            <button type="submit" disabled={loading} style={{ ...primaryBtnStyle, marginTop: spacing.sm }}>{loading ? '⏳ Creating account...' : 'Create Account'}</button>
+            <button type="submit" disabled={loading} style={{ ...primaryBtnStyle, marginTop: spacing.sm }}>{loading ? 'Creating account…' : 'Create Account'}</button>
           </form>
           <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
             Already have an account?{' '}
@@ -425,7 +425,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Email Address</label>
               <input aria-label="Email Address" type="email" value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} required autoFocus placeholder="your.email@example.com" style={inputStyle} />
             </div>
-            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? '⏳ Sending...' : 'Send Reset Link'}</button>
+            <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Sending…' : 'Send Reset Link'}</button>
           </form>
         </div>
       </div>
