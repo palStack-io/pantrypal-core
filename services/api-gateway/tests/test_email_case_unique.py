@@ -111,3 +111,10 @@ def test_admin_resolves_an_unverified_claim_on_the_address(db, monkeypatch):
     r = _sso(monkeypatch, claims, "true")
     assert r.status_code == 200, r.text
     assert r.json()["user"]["id"] != "u3"
+
+
+def test_a_blank_email_is_stored_as_no_email(db):
+    pg_auth.create_user("dan", "Dan-password-123", email="   ")
+    pg_auth.create_user("eve", "Eve-password-123", email="")
+    db.expire_all()
+    assert db.query(User).filter(User.username.in_(["dan", "eve"])).filter(User.email.isnot(None)).count() == 0

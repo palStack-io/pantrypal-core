@@ -52,9 +52,10 @@ def create_user(
         if existing:
             raise ValueError("Username already exists")
 
+        # A blank address is no address, so it never collides with another blank one.
+        email = (email or "").strip() or None
         # Check if email already exists, ignoring case (the unique index on lower(email) backs this up)
         if email:
-            email = email.strip()
             existing_email = db.query(User).filter(func.lower(User.email) == email.lower()).first()
             if existing_email:
                 raise ValueError("Email already exists")
