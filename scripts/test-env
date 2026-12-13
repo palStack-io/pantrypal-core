@@ -1,0 +1,40 @@
+#!/bin/sh
+# scripts/test-env: start this repo's throwaway test database and run its tests, the same way for a person or an agent.
+# Only the block below is specific to this repository.
+#   scripts/test-env           start the database (if needed) and run the whole suite
+#   scripts/test-env test ARGS run the suite with extra arguments (passed to the test command)
+#   scripts/test-env up        only start the database and print TEST_DATABASE_URL
+#   scripts/test-env down      stop and remove the database (it is --rm: nothing is kept)
+# A TEST_DATABASE_URL already set in the environment wins: no container is started (CI).
+set -e
+# ---- per repo -------------------------------------------------------------------------------------------------------
+NAME=pantrypal-core-test-db                 # container name
+IMAGE=postgres:15-alpine               # postgres image the app runs on
+PORT=5437                 # host port on 127.0.0.1 (change it if something else uses it)
+DB=pantrypal_test                     # database name
+DIR=.                   # where the test command runs, relative to the repo root
+TEST_CMD='sh scripts/pytest-all.sh'       # the suite; "$@" is appended
+# ----------------------------------------------------------------------------------------------------------------------
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+URL="postgresql://postgres:postgres@127.0.0.1:$PORT/$DB"
+
+up() {
+  if [ -n "$TEST_DATABASE_URL" ]; then return; fi
+  command -v docker >/dev/null || { echo "test-env: docker is not installed or not on PATH" >&2; exit 1; }
+  if [ -z "$(docker ps -q -f "name=^${NAME}$")" ]; then
+    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB="$DB" -p "127.0.0.1:$PORT:5432" "$IMAGE" >/dev/null
+  fi
+  i=0
+  until docker exec "$NAME" pg_isready -h 127.0.0.1 -U postgres -d "$DB" -q 2>/dev/null; do
+    i=$((i + 1)); [ "$i" -gt 60 ] && { echo "test-env: $NAME did not become ready in 30 s" >&2; exit 1; }; sleep 0.5
+  done
+  export TEST_DATABASE_URL="$URL"
+}
+
+case "${1:-test}" in
+  up) up; echo "TEST_DATABASE_URL=${TEST_DATABASE_URL}" ;;
+  down) docker rm -f "$NAME" >/dev/null 2>&1 || true; echo "test-env: $NAME stopped" ;;
+  test) [ $# -gt 0 ] && shift; up; cd "$ROOT/$DIR" && eval "$TEST_CMD \"\$@\"" ;;
+  *) echo "usage: scripts/test-env [test [args]|up|down]" >&2; exit 2 ;;
+esac

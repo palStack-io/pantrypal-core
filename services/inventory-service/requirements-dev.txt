@@ -1,0 +1,4 @@
+# Test-only dependencies (the image installs requirements.txt only).
+-r requirements.txt
+pytest==8.4.2
+httpx==0.29.0

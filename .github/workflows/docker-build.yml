@@ -16,9 +16,18 @@ env:
   IMAGE_PREFIX: ghcr.io/palstack-io
 
 jobs:
-  backend-tests:
-    name: Backend Tests (pytest)
+  gateway-tests:
+    name: Gateway tests (pytest + Postgres)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pantrypal_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -26,20 +35,52 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.13'   # the service images run Python 3.13
 
-      # Pure-helper test suite — no live Postgres needed; tests/conftest.py
-      # stubs the DB. `-p no:asyncio` per convention.
+      # tests/conftest.py stubs the database for the unit tests; tests/pg runs against the service
+      # database above (PG_TEST_REQUIRED=1: a missing database fails instead of skipping).
       - name: api-gateway tests
         working-directory: services/api-gateway
         env:
           DATABASE_URL: "postgresql://test:test@localhost:5432/test"
+          PG_TEST_URL: "postgresql://postgres:postgres@localhost:5432/pantrypal_test"
+          PG_TEST_REQUIRED: "1"
         run: |
-          pip install -r requirements.txt pytest
+          pip install -r requirements.txt pytest==8.4.2
           pytest tests/ -q -p no:asyncio
 
-  web-ui-tests:
-    name: Web UI Tests (node --test)
+  inventory-tests:
+    name: Inventory tests (pytest + Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pantrypal_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: inventory-service tests
+        working-directory: services/inventory-service
+        env:
+          PG_TEST_URL: "postgresql://postgres:postgres@localhost:5432/pantrypal_test"
+          PG_TEST_REQUIRED: "1"
+        run: |
+          pip install -r requirements-dev.txt
+          pytest tests/ -q -p no:asyncio
+
+  web-tests:
+    name: Web tests (node --test + vitest) and build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -48,15 +89,25 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '22'   # the web image builds on Node 22
+          cache: npm
+          cache-dependency-path: services/web-ui/package-lock.json
 
-      # The tests import only their own modules (Node 24 runs the .ts one as is): no npm ci needed.
-      - name: web-ui tests
+      - name: Install
+        working-directory: services/web-ui
+        run: npm ci
+
+      - name: Tests
         working-directory: services/web-ui
         run: npm test
 
+      - name: Build
+        working-directory: services/web-ui
+        run: npm run build
+
   build-api-gateway:
     name: Build API Gateway
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -100,6 +151,7 @@ jobs:
 
   build-inventory:
     name: Build Inventory Service
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -143,6 +195,7 @@ jobs:
 
   build-lookup:
     name: Build Lookup Service
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -186,6 +239,7 @@ jobs:
 
   build-web:
     name: Build Web UI
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -229,6 +283,7 @@ jobs:
 
   build-backup:
     name: Build Backup Service
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -272,6 +327,7 @@ jobs:
 
   build-nginx:
     name: Build Nginx
+    needs: [gateway-tests, inventory-tests, web-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
