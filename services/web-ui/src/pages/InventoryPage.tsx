@@ -73,19 +73,14 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   const toast = useToast();
   const navigate = useNavigate();
   const dialog = useDialog();
-  const { items, loading, error, removeItems, editItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
+  const { items, loading, loaded, error, removeItems, editItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
 
   // One calm pulse for the first item that is about to go off, once per session (motion/nudge.ts).
   const [nudgeId, setNudgeId] = useState<Item['id'] | null>(null);
   const nudgeDecided = useRef(false);
-  // The empty-pantry state may only appear after a real answer: `loading` starts false, so without this the
-  // jar would flash on every first paint, before the items have even been asked for.
-  const [everLoaded, setEverLoaded] = useState(false);
-  const wasLoading = useRef(false);
-  useEffect(() => {
-    if (loading) wasLoading.current = true;
-    else if (wasLoading.current) setEverLoaded(true);
-  }, [loading]);
+  // The empty-pantry state may only appear after a real answer, so the page waits for useItems' first answer.
+  // (Watching `loading` flip missed it when the answer came back before React rendered the loading state.)
+  const everLoaded = loaded;
   useEffect(() => {
     if (nudgeDecided.current || items.length === 0) return;
     nudgeDecided.current = true;
@@ -235,7 +230,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   };
 
   // The skeleton only before the first load: a refetch (search, filters) keeps the filter row and its focus.
-  if (loading && !everLoaded) return (
+  if (!everLoaded) return (
     <div style={{ padding: spacing.xl }}>
       <div style={{ marginBottom: spacing.xl }}><h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold' }}>{pageTitle}</h1></div>
       <InventorySkeleton count={6} />
@@ -290,7 +285,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isCollapsed ? colors.background : 'transparent'; }}>
                 <Icon size={20} color={colors.textSecondary} />
                 {groupBy !== 'none' && <Glyph emoji={groupBy === 'category' ? (categoryEmoji[group] ?? getEmojiForCategory(group)) : groupBy === 'location' ? (locationEmoji[group] ?? getEmojiForLocation(group)) : ''} size={18} style={{ color: colors.textSecondary }} />}
-                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: colors.textSecondary }}><span translate={GROUP_SENTINELS[group] ? undefined : 'no'}>{groupLabel(group)}</span> ({groupItems.length})</h2>
+                <span style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: colors.textSecondary }}><span translate={GROUP_SENTINELS[group] ? undefined : 'no'}>{groupLabel(group)}</span> ({groupItems.length})</span>
               </button>
             )}
             {!isCollapsed && (
@@ -366,7 +361,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
         // A pantry with nothing in it yet: the default jar (it sways and steams for 5 s, then rests).
         <EmptyState illustration="shelf" title="Ready for your first item" body="Scan a barcode or add one by hand, and we'll show you what to use first." />
       )}
-      {sortedItems.length === 0 && (!everLoaded || loading || error || effective.search || effective.location || effective.category || expiryParam) && (
+      {sortedItems.length === 0 && !loading && (error || effective.search || effective.location || effective.category || expiryParam) && (
         <EmptyState
           icon={expiryParam === 'expiring' ? undefined : PackageOpen}
           illustration={expiryParam === 'expiring' ? 'nothingExpiring' : undefined}

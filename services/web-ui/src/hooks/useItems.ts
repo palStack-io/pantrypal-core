@@ -17,6 +17,8 @@ export interface ItemFilters {
 export interface UseItemsReturn {
   items: Item[];
   loading: boolean;
+  /** True once the first request has answered (items or an error): until then the page shows its skeleton. */
+  loaded: boolean;
   error: string | null;
   filters: ItemFilters;
   page: number;
@@ -36,6 +38,7 @@ export interface UseItemsReturn {
 export function useItems(initialFilters: ItemFilters = {}): UseItemsReturn {
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<ItemFilters>(initialFilters);
   const [page, setPage] = useState(0);
@@ -81,7 +84,7 @@ export function useItems(initialFilters: ItemFilters = {}): UseItemsReturn {
       const msg = apiErrorMessage(err, "We couldn't load your items. Try again in a moment.");
       setError(msg);
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) { setLoading(false); setLoaded(true); }
     }
   }, [filters, page]);
 
@@ -165,6 +168,7 @@ export function useItems(initialFilters: ItemFilters = {}): UseItemsReturn {
   return {
     items,
     loading,
+    loaded,
     error,
     filters,
     page,
