@@ -13,7 +13,7 @@ pantryPal's phone app is one app for every server, hosted or self-hosted. It rea
   | `ai_generations_remaining`, `quota_limit` | `0` | No AI quota on Core |
   | `quota_contact` | `null` | Hosted plan contact |
   | `recipe_management` | `true` | Make and edit recipes by hand |
-  | `url_import` | `false` for now | Import a recipe from a link; `true` once Core has it |
+  | `url_import` | `true` | Import a recipe from a link (the built-in parser; no AI) |
   | `url_import_ai` | `false` | AI fallback for links the parser can't read (hosted only) |
   | `community_share` | `false` | Sharing to the community library (hosted only) |
 
@@ -125,6 +125,7 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `GET` | `/api/recipes/` |
 | `GET` | `/api/recipes/expiring` |
 | `GET` | `/api/recipes/favorites` |
+| `POST` | `/api/recipes/import-url` |
 | `POST` | `/api/recipes/import` |
 | `DELETE` | `/api/recipes/integration` |
 | `GET` | `/api/recipes/integration` |

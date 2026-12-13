@@ -8,7 +8,7 @@ Shared Household Model:
 - User preferences (favorites, notes, times_cooked) are per-user
 - Recipe matching stores results in UserRecipePreference
 """
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
 from typing import List, Optional
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 from ..database import get_db
 from ..models import User, Recipe, RecipeIntegration, UserRecipePreference
-from ..auth import get_current_user, require_admin
+from ..auth import get_current_auth, get_current_user, require_admin
 from ..local_storage_service import get_local_storage_service, LocalStorageService
 from ..recipe_import_service import get_recipe_import_service, RecipeImportService
 from ..recipe_matcher import get_recipe_matcher, RecipeMatcher
@@ -606,6 +606,62 @@ async def mark_cooked(
         "times_cooked": pref.times_cooked,
         "last_cooked": pref.last_cooked.isoformat()
     }
+
+
+# ============================================
+# Import from a link (catch-up Task 9; ported from pantrypal_premium 6d1214c without AI or the social-post path)
+# ============================================
+
+URL_IMPORT_RATE_LIMIT = "10/minute;60/day"   # each call fetches a page from the internet
+
+
+def _per_caller_key(request: Request) -> str:
+    """Rate-limit by the account authentication resolved (set by _remember_caller), so sending a different or made-up
+    credential does not start a fresh allowance; by address when there is none."""
+    from ..gateway_common import get_client_ip
+    user_id = getattr(request.state, "pp_caller", None)
+    return f"user:{user_id}" if user_id else "ip:" + get_client_ip(request)
+
+
+async def _remember_caller(request: Request, current_user: User = Depends(get_current_user),
+                           auth: dict = Depends(get_current_auth)) -> User:
+    # An API key, a trusted network and sign-in-off all act as one shared default user: key those by the API key's
+    # own id, or by address, so they do not share one allowance.
+    if auth.get("type") == "api_key" and auth.get("id"):
+        request.state.pp_caller = f"key-{auth['id']}"
+    elif auth.get("type") == "session":
+        request.state.pp_caller = current_user.id
+    return current_user
+
+
+class ImportUrlRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+from ..gateway_common import limiter as _limiter  # noqa: E402  (kept beside the one route that uses it)
+
+
+@router.post("/import-url")
+@_limiter.limit(URL_IMPORT_RATE_LIMIT, key_func=_per_caller_key)
+async def import_recipe_from_url(request: Request, body: ImportUrlRequest, current_user: User = Depends(_remember_caller)):
+    """Read a recipe from a web page and return it as a draft to check; nothing is saved until POST /api/recipes.
+
+    Only public addresses are fetched, for the link and every redirect (services/url_safety.py). A page the parser
+    cannot read is a 422 saying to add it by hand: Core never sends a page to an AI service."""
+    from ..services.recipe_crawler import UnreadablePage, import_from_url
+    from ..services.url_safety import UnsafeURL
+    try:
+        draft = await import_from_url(body.url.strip())
+        return {"draft": draft, "confirmed": False}
+    except UnsafeURL:
+        raise HTTPException(status_code=422, detail="That link can't be read from here. Use a public web address.")
+    except UnreadablePage as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="We could not open that page. Check the link and try again.")
+    except Exception as e:
+        logger.error("URL import error: %s", e)
+        raise HTTPException(status_code=500, detail="Failed to import recipe from URL")
 
 
 # ============================================

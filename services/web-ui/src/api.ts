@@ -351,6 +351,12 @@ export const markCooked = async (recipeId: string | number): Promise<unknown> =>
 
 // ── Recipes by hand (catch-up Task 7) ──────────────────────────────────────────
 
+/** Read a recipe from a web page: a draft to check, not saved (POST /api/recipes saves it). */
+export const importRecipeFromUrl = async (url: string): Promise<{ draft: Record<string, unknown>; confirmed: boolean }> => {
+  const api = createApiInstance();
+  return (await api.post('/api/recipes/import-url', { url }, { timeout: 60000 })).data;
+};
+
 export const createRecipe = async (data: Record<string, unknown>): Promise<Recipe> => {
   const api = createApiInstance();
   return (await api.post<Recipe>('/api/recipes', data)).data;
