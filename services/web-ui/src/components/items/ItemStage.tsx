@@ -12,7 +12,7 @@ import type { Item } from '../../types';
 export default function ItemStage({ item, height = 'auto', overlay }: { item: Item; height?: string; overlay?: ReactNode }) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
-  const style: CSSProperties = { position: 'relative', height, minHeight: '160px', background: colors.background, overflow: 'hidden', borderRadius: 'inherit' };
+  const style: CSSProperties = { position: 'relative', height: height === 'auto' ? '100%' : height, minHeight: '160px', background: colors.background, overflow: 'hidden', borderRadius: 'inherit' };
   return (
     <div style={style} data-testid="item-stage">
       {item.image_url ? (

@@ -1,3 +1,5 @@
+import { useToast } from './Toast';
+import { apiErrorMessage } from '../utils/apiError';
 import { useState, useEffect, useId } from 'react';
 import { DialogLayer } from './ui/DialogLayer';
 import { PackageOpen, Snowflake } from 'lucide-react';
@@ -45,6 +47,7 @@ interface EditItemModalProps {
 const unitOptions = ['', 'count', 'dozen', 'oz', 'lb', 'g', 'kg', 'ml', 'l', 'cup'];
 
 export function EditItemModal({ item, onClose, onSave, locations, categories, categoryObjects, onDateChanged, focus }: EditItemModalProps) {
+  const toast = useToast();
   // The picture actions save at once (not with the form), so the sheet shows their result straight away.
   const [shown, setShown] = useState<Item>(item);
   useEffect(() => { setShown(item); }, [item]);
@@ -107,6 +110,8 @@ export function EditItemModal({ item, onClose, onSave, locations, categories, ca
         package_unit: formData.package_unit || null,
       });
       onClose();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "That didn't save. Try again in a moment."));
     } finally {
       setSaving(false);
     }

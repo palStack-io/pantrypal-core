@@ -45,7 +45,8 @@ export function toConfirmItems(items: ReviewItem[]): ConfirmItem[] {
     location: item.location ?? undefined, action: item.action,
     merge_target_id: item.action === 'merge' ? item.duplicate_of : undefined,
     line_total_cents: item.line_total_cents ?? null,
-    price_quantity: item.line_total_cents ? (item.price_quantity ?? 1) : null,
+    // "Paid" is what the whole line cost, so its quantity is the line's unless the list said otherwise.
+    price_quantity: item.line_total_cents ? (item.price_quantity ?? item.quantity ?? 1) : null,
     // A price is "receipt" only when it came off the receipt unchanged; anything typed or changed is "typed".
     price_source: item.line_total_cents ? (item.price_source ?? 'typed') : null,
     date_source: item.expiry_date ? (item.date_source ?? 'typed') : null, date_kind: item.date_kind ?? null,

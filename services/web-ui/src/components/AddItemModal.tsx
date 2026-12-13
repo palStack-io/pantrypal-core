@@ -6,6 +6,7 @@ import { getEmojiForCategory } from '../defaults';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from './Toast';
 import { getItems, getItemStats } from '../api';
+import { apiErrorMessage } from '../utils/apiError';
 import type { Item, CategoryOption, DateKind } from '../types';
 import Select from './Select';
 import ChipPicker from './items/ChipPicker';
@@ -139,7 +140,7 @@ export function AddItemModal({ onClose, onAdd, locations, categories, categoryOb
         onClose();
       }
     } catch (error) {
-      toast.error(`We couldn't add that item: ${(error as Error).message} Mind trying again?`);
+      toast.error(apiErrorMessage(error, "We couldn't add that item. Mind trying again?"));
     } finally {
       setSaving(false);
     }

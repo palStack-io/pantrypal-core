@@ -62,7 +62,7 @@ export function ExpiryField({ value, onChange, invalid, error }: ExpiryFieldProp
     cursor: 'pointer',
     border: `1.5px solid ${selected ? colors.primary : colors.border}`,
     background: selected ? colors.primary : colors.card,
-    color: selected ? '#ffffff' : colors.textPrimary,
+    color: selected ? colors.onPrimary : colors.textPrimary,
   } as const);
 
   return (

@@ -21,7 +21,6 @@ export default function TypedListModal({ isOpen, onClose, onSuccess }: {
   const [items, setItems] = useState<ReviewItem[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [wrong, setWrong] = useState(false);
 
   const close = () => { setText(''); setItems(null); setError(null); onClose(); };
   const lines = parseTypedList(text);
@@ -72,8 +71,7 @@ spinach" style={{ ...inputStyle, fontFamily: 'inherit', resize: 'vertical' }} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
           <ReviewStep items={items} visibleItems={visible} colors={colors} isDark={isDark}
             borderColor={colors.border} inputStyle={inputStyle} selectStyle={inputStyle}
-            updateItem={(idx, patch) => setItems((prev) => (prev ?? []).map((it, i) => (i === idx ? { ...it, ...patch } : it)))}
-            wrongItemsChecked={wrong} setWrongItemsChecked={setWrong} />
+            updateItem={(idx, patch) => setItems((prev) => (prev ?? []).map((it, i) => (i === idx ? { ...it, ...patch } : it)))} />
           <button type="button" disabled={busy || visible.length === 0} onClick={() => void add()}
             style={{ minHeight: '48px', borderRadius: '24px', border: 'none', background: colors.primary, color: colors.onPrimary,
               fontWeight: 700, fontSize: '15px', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>

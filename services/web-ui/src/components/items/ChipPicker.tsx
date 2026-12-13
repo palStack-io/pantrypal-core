@@ -112,7 +112,7 @@ export function ChipPicker({ options, value, onChange, onCreate, createLabel: cr
     cursor: 'pointer',
     border: `1.5px solid ${selected ? colors.primary : colors.border}`,
     background: selected ? colors.primary : colors.card,
-    color: selected ? '#ffffff' : colors.textPrimary,
+    color: selected ? colors.onPrimary : colors.textPrimary,
     transition: 'background 0.12s var(--ease-out), border-color 0.12s var(--ease-out)',
   } as const);
 

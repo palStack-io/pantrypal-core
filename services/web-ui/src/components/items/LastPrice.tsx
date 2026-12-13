@@ -18,6 +18,7 @@ export function LastPrice({ itemId }: { itemId: number | string }) {
   const [value, setValue] = useState('');
   const [store, setStore] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -29,10 +30,13 @@ export function LastPrice({ itemId }: { itemId: number | string }) {
     const v = parseFloat(value);
     if (!Number.isFinite(v) || v <= 0) return;
     setBusy(true);
+    setError(null);
     try {
       await addTypedPrice(itemId, Math.round(v * 100), store.trim() || null);
       setPrice(await getLastPrice({ item_id: itemId }));
       setAdding(false); setValue(''); setStore('');
+    } catch {
+      setError("That price didn't save. Try again.");
     } finally {
       setBusy(false);
     }
@@ -43,6 +47,7 @@ export function LastPrice({ itemId }: { itemId: number | string }) {
   const amount = price ? format.money(price.unit_price_cents / 100, price.currency) : '';
   return (
     <div data-testid="last-price" style={{ marginTop: spacing.md, fontSize: typography.size.sm, color: colors.textSecondary }}>
+      {error && <p role="alert" style={{ margin: `0 0 ${spacing.xs}`, color: colors.danger }}>{error}</p>}
       {price
         ? <span>{price.store
             ? `Last paid ${amount} at ${price.store}, ${formatDate(price.bought_on)}`

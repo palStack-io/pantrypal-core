@@ -7,7 +7,7 @@ import { getColors } from '../../colors';
 import type { ReviewItem } from './types';
 
 const base = { colors: getColors(false, false), isDark: false, borderColor: '#ddd', inputStyle: {},
-  selectStyle: {}, wrongItemsChecked: false, setWrongItemsChecked: () => {} };
+  selectStyle: {} };
 
 const line = (p: Partial<ReviewItem>): ReviewItem => ({ name: 'Eggs', brand: null, category: 'Dairy', quantity: 1,
   expiry_date: null, duplicate_of: null, action: 'add', deleted: false, ...p });

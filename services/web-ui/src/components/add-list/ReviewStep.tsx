@@ -27,8 +27,6 @@ interface ReviewStepProps {
   inputStyle: React.CSSProperties;
   selectStyle: React.CSSProperties;
   updateItem: (idx: number, patch: Partial<ReviewItem>) => void;
-  wrongItemsChecked: boolean;
-  setWrongItemsChecked: (v: boolean) => void;
 }
 
 const DUPLICATE_ACTIONS = ['merge', 'add'] as const;
@@ -42,7 +40,7 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function ReviewStep({
   items, visibleItems, colors, isDark, borderColor,
-  inputStyle, selectStyle, updateItem, wrongItemsChecked, setWrongItemsChecked,
+  inputStyle, selectStyle, updateItem,
 }: ReviewStepProps) {
   const anyGuess = items.some((it) => !it.deleted && (it.date_source === 'estimate' || (it.line_total_cents == null && it.estimate?.price)));
   // Research wave 5: the "about" notes under a line's price and date, each naming where it came from.
@@ -119,6 +117,7 @@ export default function ReviewStep({
                 <input
                   style={inputStyle}
                   value={item.name}
+                  aria-label={`Item ${idx + 1} name`}
                   onChange={e => updateItem(idx, { name: e.target.value })}
                   placeholder="Item name"
                 />
@@ -126,6 +125,7 @@ export default function ReviewStep({
               <input
                 style={inputStyle}
                 value={item.brand ?? ''}
+                aria-label={`Brand for ${item.name || `item ${idx + 1}`}`}
                 onChange={e => updateItem(idx, { brand: e.target.value || null })}
                 placeholder="Brand (optional)"
               />
@@ -217,12 +217,13 @@ export default function ReviewStep({
             {/* Delete row button */}
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button
+                type="button"
                 onClick={() => updateItem(idx, { deleted: true })}
-                title="Remove this item"
+                aria-label={`Remove ${item.name || `item ${idx + 1}`}`}
                 style={{
                   background: 'none', border: 'none', cursor: 'pointer',
-                  color: colors.textTertiary, fontSize: '12px',
-                  padding: '2px 6px', borderRadius: borderRadius.sm,
+                  color: colors.textTertiary, fontSize: '13px',
+                  minHeight: '44px', padding: '0 10px', borderRadius: borderRadius.sm,
                   transition: 'color 0.15s var(--ease-out)',
                 }}
                 onMouseEnter={e => (e.currentTarget.style.color = colors.danger)}
@@ -237,17 +238,9 @@ export default function ReviewStep({
 
       {visibleItems.length === 0 && (
         <p style={{ textAlign: 'center', color: colors.textTertiary, fontSize: '14px', marginTop: spacing.xl }}>
-          All items removed. Click Rescan to try again.
+          All items removed. Close this and type the list again.
         </p>
       )}
-
-      <div style={{ marginTop: spacing.lg }}>
-        <Checkbox
-          checked={wrongItemsChecked}
-          onChange={setWrongItemsChecked}
-          label="Some of these were wrong — help us improve"
-        />
-      </div>
     </>
   );
 }

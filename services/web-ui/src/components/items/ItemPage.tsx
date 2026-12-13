@@ -86,7 +86,7 @@ export default function ItemPage({ item, onClose, onEditAll, onSave, onChanged, 
       await addShoppingItem({ name: item.name, quantity: 1, category: item.category || '' });
       toast.success(`${item.name} is on your shopping list.`);
     } catch {
-      toast.error("We couldn't add those items to your shopping list. Mind trying again?");
+      toast.error("We couldn't add it to your shopping list. Mind trying again?");
     }
   };
 
