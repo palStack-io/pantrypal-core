@@ -499,7 +499,7 @@ class PantryItemsUnavailable(Exception):
     """The inventory service could not be reached for the pantry's items."""
 
 
-async def rematch_user(db: Session, user_id: str, expiring_days: int = 7) -> dict:
+async def rematch_user(db: Session, user_id: str, expiring_days: int = 7, pantry_timeout: float = 10.0) -> dict:
     """Recompute this user's match scores for every recipe against the current pantry."""
     import os
     inventory_url = os.getenv("INVENTORY_SERVICE_URL", "http://inventory-service:8001")
@@ -507,7 +507,7 @@ async def rematch_user(db: Session, user_id: str, expiring_days: int = 7) -> dic
     _internal_headers = {"X-Internal-Token": _internal_token} if _internal_token else {}
 
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=pantry_timeout) as client:
             response = await client.get(
                 f"{inventory_url}/items",
                 headers={"X-User-ID": user_id, **_internal_headers}
@@ -531,8 +531,10 @@ async def rematch_quietly(db: Session, user_id: str) -> None:
     Without it a new recipe showed no pantry matches, and a cooked one still said "Have" for what was used, until
     someone found "Match with my pantry again". Best effort: the change itself is already saved."""
     try:
-        await rematch_user(db, user_id)
+        # A short wait for the pantry: this runs inside a save the person is waiting on, and the save is done.
+        await rematch_user(db, user_id, pantry_timeout=3.0)
     except Exception:
+        db.rollback()     # a failed flush must not leave the session unusable for the rest of the request
         logger.exception("Re-matching recipes failed for user %s", user_id)
 
 
@@ -710,7 +712,7 @@ async def get_shopping_gaps(recipe_id: str, current_user: User = Depends(get_cur
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
     pref = get_user_preference(db, current_user.id, recipe_id)
-    missing = pref.missing_ingredients if pref else []
+    missing = (pref.missing_ingredients or []) if pref else []
     if not missing and recipe.ingredients and not (pref and pref.match_percentage is not None):
         result = await get_recipe_matcher(db).match_recipe_async(recipe, current_user.id, await _pantry_items_for_match())
         missing = result.get("missing_ingredients", [])
@@ -990,8 +992,8 @@ async def create_recipe(body: RecipeCreate, current_user: User = Depends(get_cur
     )
     db.add(recipe)
     db.commit()
-    db.refresh(recipe)
     await rematch_quietly(db, current_user.id)
+    db.refresh(recipe)
     return recipe.to_dict(user_prefs=get_user_preference(db, current_user.id, recipe.id))
 
 
@@ -1066,8 +1068,8 @@ async def scale_and_save(recipe_id: str, body: ScaleSaveRequest, current_user: U
     )
     db.add(scaled)
     db.commit()
-    db.refresh(scaled)
     await rematch_quietly(db, current_user.id)
+    db.refresh(scaled)
     return scaled.to_dict(user_prefs=get_user_preference(db, current_user.id, scaled.id))
 
 

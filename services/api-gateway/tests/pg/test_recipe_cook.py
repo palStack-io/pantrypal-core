@@ -134,7 +134,7 @@ def test_cooking_re_matches_after_taking_food_out(db, make_user, inventory):
     _run(cook_recipe(rid, CookRequest(reduce_inventory=True), current_user=user, db=db))
     db.expire_all()
     matches = get_user_preference(db, user.id, rid).ingredient_matches or []
-    eggs = [m for m in matches if "egg" in (m.get("ingredient") or m.get("recipe_ingredient") or str(m)).lower()]
+    eggs = [m for m in matches if "egg" in (m.get("name") or "").lower()]
     assert eggs and all(m.get("status") != "available" for m in eggs), matches
 
 
@@ -142,4 +142,28 @@ def test_a_recipe_still_saves_when_the_pantry_cannot_be_read(db, make_user, inve
     from app.models import Recipe
     inventory["down"] = True
     user, rid = _recipe(db, make_user)
+    assert db.query(Recipe).filter(Recipe.id == rid).first() is not None
+
+
+def test_editing_ingredients_and_scale_save_re_match(db, make_user, inventory):
+    from app.routes.recipes import (RecipeUpdate, ScaleSaveRequest, get_user_preference, scale_and_save,
+                                    update_recipe)
+    inventory["items"] = [{"id": 11, "name": "Eggs", "quantity": 12}, {"id": 14, "name": "Spinach", "quantity": 1}]
+    user, rid = _recipe(db, make_user)
+    _run(update_recipe(rid, RecipeUpdate(ingredients=[{"item": "spinach", "quantity": 1}]), current_user=user, db=db))
+    matches = get_user_preference(db, user.id, rid).ingredient_matches or []
+    assert [m.get("name") for m in matches] == ["spinach"] and matches[0].get("status") == "available"
+    copy = _run(scale_and_save(rid, ScaleSaveRequest(servings=8), current_user=user, db=db))
+    assert get_user_preference(db, user.id, copy["id"]) is not None
+
+
+def test_a_failing_re_match_leaves_the_session_usable(db, make_user, inventory, monkeypatch):
+    from app.models import Recipe
+    from app.routes import recipes as routes
+
+    async def broken(db_, user_id, **k):
+        db_.add(Recipe(id=None, name=None))        # a flush that fails inside the re-match
+        db_.flush()
+    monkeypatch.setattr(routes, "rematch_user", broken)
+    user, rid = _recipe(db, make_user)              # the save still answers, with the recipe
     assert db.query(Recipe).filter(Recipe.id == rid).first() is not None
