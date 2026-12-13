@@ -74,7 +74,7 @@ def test_links_sent_before_the_change_stop_working(db):
     (None, True, False),
 ])
 def test_auto_link_needs_both_sides_verified(provider_verified, account_verified, linked):
-    account = {"id": "u1", "email_verified": account_verified}
+    account = {"id": "u1", "email_verified": account_verified, "is_active": True}
     assert pg_auth.can_auto_link(account, provider_verified) is linked
     assert pg_auth.can_auto_link(None, True) is False
 

@@ -506,10 +506,24 @@ Handle OIDC callback after authentication.
 3. Fetches user info from provider
 4. Finds or creates user account:
    - If OIDC connection exists → login existing user
-   - If `OIDC_AUTO_LINK=true` and email matches → link to existing user
+   - If `OIDC_AUTO_LINK=true` and email matches → link to existing user, only when the provider verified the
+     address, the account's owner verified it in pantryPal, and the account is not disabled
+   - If an account already uses the address but cannot be linked → refused (see below)
    - If `OIDC_AUTO_CREATE=true` → create new user
    - Otherwise → return error
 5. Creates session and redirects to app
+
+**Email addresses ignore letter case.** `Ann@Example.com` and `ann@example.com` are the same address for sign-up,
+sign-in by email, password reset and SSO linking, and the database holds a unique index on `lower(email)`. An
+install from before this rule that already has two accounts whose addresses differ only in case still starts: the
+log names both account ids, and the index is added on the first start after an admin changes the email of one of
+them (`PATCH /api/admin/users/{id}`) or deletes it.
+
+**When SSO is refused because an account already uses the address.** If someone signed up with a password on an
+address and never confirmed it, a provider-verified sign-in on that address is refused ("Ask your admin"), and the
+server log names that account's id. The admin resolves it: delete that account in Settings > User Management, or
+change its email with `PATCH /api/admin/users/{id}` (`{"email": "..."}`). The next provider sign-in then works. Unconfirmed accounts are not removed automatically, because
+an install without email set up can never confirm an address.
 
 **Success:** Redirects to `/` with session cookie
 

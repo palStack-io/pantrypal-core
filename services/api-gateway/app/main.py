@@ -620,7 +620,8 @@ def _refuse_sso_sign_in(provider: str, existing_user: Optional[dict] = None):
     if existing_user:
         logger.warning(
             "SSO sign-in with %s refused: account %s already uses the address the provider gave, and it cannot "
-            "be joined automatically because the address is not verified on both sides. To resolve it, the "
+            "be joined automatically (the address is not verified on both sides, or the account is disabled). To "
+            "resolve it, the "
             "account's owner confirms the address from a confirmation email, or an admin changes that account's "
             "email or deletes the account.",
             provider, existing_user.get("id"),

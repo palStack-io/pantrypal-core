@@ -157,6 +157,11 @@ def run_migrations():
         # Migration: Releases table
         _create_releases_table_if_missing(conn)
 
+        # Migration: one account per email address, whatever its case (skipped, with a log line for the admin,
+        # while two accounts' addresses differ only in case)
+        from .email_index import ensure_lower_email_index
+        ensure_lower_email_index(conn)
+
 
 def _run_shared_household_migration(conn):
     """
