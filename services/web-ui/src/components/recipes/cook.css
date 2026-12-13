@@ -83,7 +83,10 @@
 }
 @media (min-width: 1000px) { .ck-count { display: none; } }
 
+/* The system's reduce, unless the in-app setting says full motion; and the in-app reduce always (App.css's rule). */
 @media (prefers-reduced-motion: reduce) {
-  .ck-step-in { animation: none; }
-  .ck-progress span, .ck-tbtn, .ck-btn { transition: none; }
+  :root:not([data-motion="full"]) .ck-step-in { animation: none; }
+  :root:not([data-motion="full"]) :is(.ck-progress span, .ck-tbtn, .ck-btn, .ck-close, .ck-mstep) { transition: none; }
 }
+:root[data-motion="reduced"] .ck-step-in { animation: none; }
+:root[data-motion="reduced"] :is(.ck-progress span, .ck-tbtn, .ck-btn, .ck-close, .ck-mstep) { transition: none; }

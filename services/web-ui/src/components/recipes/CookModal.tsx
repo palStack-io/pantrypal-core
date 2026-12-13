@@ -54,7 +54,8 @@ export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
   // pantry still offers it (the server matches when cooked), without a list we cannot vouch for.
   const neverMatched = rows.length > 0 && rows.every(r => r.status === 'unknown');
   // Only what matched outright is taken out (the server leaves a partial or substitute match alone).
-  const inPantry = rows.filter(r => r.pantryItem && r.status === 'have');
+  // An expired item that matched outright shows as "check" on the page, but cooking with it still uses it up.
+  const inPantry = rows.filter(r => r.pantryItem && (r.status === 'have' || (r.status === 'check' && r.expiry === 'expired')));
   const canReduce = neverMatched || inPantry.length > 0;
   const [reduce, setReduce] = useState(canReduce);
 
@@ -221,10 +222,11 @@ export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
           </aside>
 
           <div className="ck-main">
+            {/* One live region that stays, so each step change is read out once. */}
+            <p className="sr-only" aria-live="polite">{total ? `Step ${stepNow + 1} of ${total}` : ''}</p>
             <div key={stepNow} className="ck-stage ck-step-in">
               {stepNow > 0 && <p className="ck-fade" translate="no" aria-hidden="true">{steps[stepNow - 1]}</p>}
               {total > 0 && <p className="ck-stepno">{`Step ${stepNow + 1} of ${total}`}</p>}
-              <p className="sr-only" aria-live="polite">{total ? `Step ${stepNow + 1} of ${total}` : ''}</p>
               <p className="ck-text" translate="no">{total ? renderStep(stepNow) : "This recipe has no steps yet."}</p>
               {uses[stepNow]?.length > 0 && (
                 <ul className="ck-uses ck-need" aria-label="Uses">
