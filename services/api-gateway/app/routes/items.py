@@ -391,7 +391,7 @@ async def get_item(item_id: int, auth = Depends(get_current_auth)):
             response.raise_for_status()
             return response.json()
     except httpx.HTTPError as e:
-        if e.response.status_code == 404:
+        if getattr(getattr(e, "response", None), "status_code", None) == 404:
             raise HTTPException(status_code=404, detail="Item not found")
         logger.error("Inventory service error: %s", e)
         raise HTTPException(status_code=500, detail="Inventory service unavailable")
@@ -404,7 +404,7 @@ async def update_item(item_id: int, request: UpdateItemRequest, auth = Depends(r
             response.raise_for_status()
             return response.json()
     except httpx.HTTPError as e:
-        if e.response.status_code == 404:
+        if getattr(getattr(e, "response", None), "status_code", None) == 404:
             raise HTTPException(status_code=404, detail="Item not found")
         logger.error("Inventory service error: %s", e)
         raise HTTPException(status_code=500, detail="Inventory service unavailable")
@@ -431,9 +431,12 @@ async def delete_item(item_id: int, auth = Depends(require_write_scope)):
             response = await client.delete(f"{INVENTORY_SERVICE_URL}/items/{item_id}", timeout=5.0)
             response.raise_for_status()
         # The item's own photo goes with it (no orphaned file in local storage).
-        from .images import remove_item_photo_file
-        from ..local_storage_service import get_local_storage_service
-        remove_item_photo_file(get_local_storage_service(), item_id)
+        try:
+            from .images import remove_item_photo_file
+            from ..local_storage_service import get_local_storage_service
+            remove_item_photo_file(get_local_storage_service(), item_id)
+        except Exception as e:      # the item is gone either way; a leftover file is only logged
+            logger.warning("Item photo file not removed: %s", e)
         return response.json()
     except httpx.HTTPError as e:
         if getattr(getattr(e, "response", None), "status_code", None) == 404:
