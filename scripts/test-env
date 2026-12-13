@@ -26,7 +26,7 @@ up() {
     docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB="$DB" -p "127.0.0.1:$PORT:5432" "$IMAGE" >/dev/null
   fi
   i=0
-  until docker exec "$NAME" pg_isready -U postgres -d "$DB" -q 2>/dev/null; do
+  until docker exec "$NAME" pg_isready -h 127.0.0.1 -U postgres -d "$DB" -q 2>/dev/null; do
     i=$((i + 1)); [ "$i" -gt 60 ] && { echo "test-env: $NAME did not become ready in 30 s" >&2; exit 1; }; sleep 0.5
   done
   export TEST_DATABASE_URL="$URL"
