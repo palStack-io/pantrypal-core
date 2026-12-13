@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Users } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
@@ -20,6 +21,10 @@ interface UsersTabProps {
   handleToggleUserStatus: (userId: any, currentStatus: any) => void;
   handleResendInvite: (userId: any, userEmail: any) => void;
   handleDeleteUser: (userId: any) => void;
+  /** False when this server sends no email: no invite can go out, so the admin gives a first password instead. */
+  emailConfigured: boolean;
+  /** Set a member's password; resolves to an error to show, or null when it worked. */
+  handleSetPassword: (userId: any, password: string) => Promise<string | null>;
 }
 
 export function UsersTab({
@@ -37,9 +42,31 @@ export function UsersTab({
   handleToggleUserStatus,
   handleResendInvite,
   handleDeleteUser,
+  emailConfigured,
+  handleSetPassword,
 }: UsersTabProps) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
+  // "Set password" for one member at a time, inline under their row.
+  const [settingFor, setSettingFor] = useState<any>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [setPwMessage, setSetPwMessage] = useState('');
+  const [setPwBusy, setSetPwBusy] = useState(false);
+  const inputStyle = {
+    width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`,
+    backgroundColor: colors.card, color: colors.textPrimary,
+  };
+  const submitSetPassword = async (e: React.FormEvent, user: any) => {
+    e.preventDefault();
+    if (setPwBusy) return;
+    setSetPwBusy(true); setSetPwMessage('');
+    const error = await handleSetPassword(user.id, newPassword);
+    setSetPwBusy(false);
+    if (error) { setSetPwMessage(`❌ ${error}`); return; }
+    setSetPwMessage(`✅ ${`${user.username} can sign in with the new password now. Tell them what it is.`}`);
+    setNewPassword('');
+    setTimeout(() => { setSettingFor(null); setSetPwMessage(''); }, 4000);
+  };
   return (
     <div style={{
       background: colors.card,
@@ -174,6 +201,7 @@ export function UsersTab({
                 />
               </div>
 
+              {emailConfigured ? (
               <div style={{ marginBottom: spacing.md }}>
                 <div style={{
                   padding: spacing.md,
@@ -189,6 +217,32 @@ export function UsersTab({
                   />
                 </div>
               </div>
+              ) : (
+              <div style={{ marginBottom: spacing.md }}>
+                <label htmlFor="invite-first-password" style={{
+                  display: 'block',
+                  marginBottom: spacing.sm,
+                  fontWeight: '600',
+                  color: colors.textPrimary,
+                  fontSize: '14px',
+                }}>
+                  First password *
+                </label>
+                <input
+                  id="invite-first-password"
+                  type="text"
+                  autoComplete="off"
+                  value={inviteData.password || ''}
+                  onChange={(e) => setInviteData({ ...inviteData, password: e.target.value })}
+                  aria-describedby="invite-first-password-help"
+                  style={inputStyle}
+                />
+                <p id="invite-first-password-help" style={{ margin: `${spacing.xs} 0 0`, fontSize: '13px', color: colors.textSecondary, lineHeight: 1.5 }}>
+                  Email isn't set up on this server, so no invite goes out. Choose a first password (at least 8
+                  characters, with a number or a symbol) and tell them; they can change it in Settings, Security.
+                </p>
+              </div>
+              )}
 
               {inviteMessage && <StatusLine message={inviteMessage} />}
 
@@ -327,7 +381,24 @@ export function UsersTab({
                           >
                             {user.is_active ? "Disable" : "Enable"}
                           </button>
-                          {(() => {
+                          <button
+                            onClick={() => { setSettingFor(settingFor === user.id ? null : user.id); setNewPassword(''); setSetPwMessage(''); }}
+                            aria-expanded={settingFor === user.id}
+                            aria-label={`Set a password for ${user.username}`}
+                            style={{
+                              padding: '6px 12px',
+                              background: isDark ? '#44403c' : '#e7e5e4',
+                              color: colors.textPrimary,
+                              border: 'none',
+                              borderRadius: borderRadius.sm,
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Set password
+                          </button>
+                          {emailConfigured && (() => {
                             const pending = !user.last_login_at;
                             return (
                               <button
@@ -367,6 +438,26 @@ export function UsersTab({
                             Delete
                           </button>
                         </div>
+                      )}
+                      {settingFor === user.id && (
+                        <form onSubmit={(e) => submitSetPassword(e, user)} style={{ marginTop: spacing.sm, display: 'grid', gap: spacing.sm, minWidth: '220px' }}>
+                          <label htmlFor={`set-pw-${user.id}`} style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary }}>
+                            {`New password for ${user.username}`}
+                          </label>
+                          <input id={`set-pw-${user.id}`} type="text" autoComplete="off" autoFocus value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)} style={inputStyle} />
+                          {setPwMessage && <StatusLine message={setPwMessage} />}
+                          <div style={{ display: 'flex', gap: spacing.sm }}>
+                            <button type="submit" disabled={setPwBusy || newPassword.length === 0} style={{
+                              padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: 'none', background: colors.primary,
+                              color: colors.onPrimary, fontWeight: 600, cursor: setPwBusy ? 'not-allowed' : 'pointer', opacity: setPwBusy || !newPassword ? 0.6 : 1,
+                            }}>{setPwBusy ? "Saving…" : "Save password"}</button>
+                            <button type="button" onClick={() => setSettingFor(null)} style={{
+                              padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: `1px solid ${colors.border}`,
+                              background: 'transparent', color: colors.textSecondary, fontWeight: 600, cursor: 'pointer',
+                            }}>Cancel</button>
+                          </div>
+                        </form>
                       )}
                     </td>
                   </tr>
