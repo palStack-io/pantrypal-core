@@ -8,7 +8,7 @@ Shared Household Model:
 - User preferences (favorites, notes, times_cooked) are per-user
 - Recipe matching stores results in UserRecipePreference
 """
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
 from typing import List, Optional
@@ -606,6 +606,54 @@ async def mark_cooked(
         "times_cooked": pref.times_cooked,
         "last_cooked": pref.last_cooked.isoformat()
     }
+
+
+# ============================================
+# Import from a link (catch-up Task 9; ported from pantrypal_premium 6d1214c without AI or the social-post path)
+# ============================================
+
+URL_IMPORT_RATE_LIMIT = "10/minute;60/day"   # each call fetches a page from the internet
+
+
+def _per_caller_key(request: Request) -> str:
+    """Rate-limit by who is asking (their key, session or cookie, hashed), else by address."""
+    import hashlib
+    from ..gateway_common import get_client_ip
+    cred = (request.headers.get("x-api-key") or request.headers.get("authorization")
+            or request.cookies.get("session_token"))
+    if cred:
+        return "caller:" + hashlib.sha256(cred.encode()).hexdigest()[:32]
+    return "ip:" + get_client_ip(request)
+
+
+class ImportUrlRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+from ..gateway_common import limiter as _limiter  # noqa: E402  (kept beside the one route that uses it)
+
+
+@router.post("/import-url")
+@_limiter.limit(URL_IMPORT_RATE_LIMIT, key_func=_per_caller_key)
+async def import_recipe_from_url(request: Request, body: ImportUrlRequest, current_user: User = Depends(get_current_user)):
+    """Read a recipe from a web page and return it as a draft to check; nothing is saved until POST /api/recipes.
+
+    Only public addresses are fetched, for the link and every redirect (services/url_safety.py). A page the parser
+    cannot read is a 422 saying to add it by hand: Core never sends a page to an AI service."""
+    from ..services.recipe_crawler import UnreadablePage, import_from_url
+    from ..services.url_safety import UnsafeURL
+    try:
+        draft = await import_from_url(body.url.strip())
+        return {"draft": draft, "confirmed": False}
+    except UnsafeURL:
+        raise HTTPException(status_code=422, detail="That link can't be read from here. Use a public web address.")
+    except UnreadablePage as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="We could not open that page. Check the link and try again.")
+    except Exception as e:
+        logger.error("URL import error: %s", e)
+        raise HTTPException(status_code=500, detail="Failed to import recipe from URL")
 
 
 # ============================================

@@ -1,0 +1,248 @@
+"""
+SSRF guard for user-supplied URLs, and the URL-import LLM gate.
+
+No network: address checks use literal IPs, and fetches go through an
+httpx.MockTransport.
+
+Run with:
+    cd services/api-gateway
+    python -m pytest tests/test_url_safety.py -v -p no:asyncio
+"""
+import asyncio
+import os
+import sys
+
+import httpx
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+
+
+def _mods():
+    # Imported per test, not at module load: other suites purge/reload app.*
+    # modules, and a monkeypatch on a stale module object silently misses.
+    from app.services import recipe_crawler, url_safety
+    return recipe_crawler, url_safety
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1/",
+    "http://localhost/",
+    "http://10.0.0.5/",
+    "http://192.168.1.10:8888/",
+    "http://100.101.102.103/",        # CGNAT (some VPNs) — is_private misses this
+    "http://169.254.169.254/latest/",  # cloud metadata
+    "http://[::1]/",
+    "http://[::ffff:127.0.0.1]/",      # IPv6-mapped loopback
+    "http://[::ffff:10.0.0.5]/",       # IPv6-mapped private
+    "http://[fe80::1]/",               # IPv6 link-local
+    "http://0.0.0.0/",
+    "ftp://93.184.216.34/",
+    "file:///etc/passwd",
+    "not a url",
+])
+def test_rejects_non_public(url):
+    recipe_crawler, url_safety = _mods()
+    assert url_safety.is_public_http_url(url) is False
+
+
+def test_accepts_public_ip():
+    recipe_crawler, url_safety = _mods()
+    assert url_safety.is_public_http_url("https://93.184.216.34/recipe") is True
+
+
+def _patch_client(monkeypatch, handler):
+    recipe_crawler, url_safety = _mods()
+    real = httpx.AsyncClient
+
+    def factory(*a, **kw):
+        kw["transport"] = httpx.MockTransport(handler)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(url_safety.httpx, "AsyncClient", factory)
+
+
+def test_redirect_to_private_address_is_refused(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    def handler(request):
+        return httpx.Response(302, headers={"location": "http://127.0.0.1:8000/admin"})
+
+    _patch_client(monkeypatch, handler)
+    with pytest.raises(url_safety.UnsafeURL):
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+
+
+def test_follows_public_redirect(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    def handler(request):
+        if request.url.path == "/r":
+            return httpx.Response(301, headers={"location": "/final"})
+        return httpx.Response(200, text="<html>ok</html>")
+
+    _patch_client(monkeypatch, handler)
+    html, final = asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+    assert "ok" in html and final.endswith("/final")
+
+
+NOT_A_RECIPE = "<html><body><h1>Ten best soups</h1><p>A listicle.</p></body></html>"
+
+
+def _fake_fetch(html):
+    async def fetch(url, timeout=10.0):
+        return html, url
+    return fetch
+
+
+JSONLD_RECIPE = """<html><head><title>Tomato soup</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Recipe",
+ "name": "Tomato soup", "recipeYield": "4",
+ "recipeIngredient": ["4 tomatoes", "1 onion"],
+ "recipeInstructions": [{"@type": "HowToStep", "text": "Chop."}, {"@type": "HowToStep", "text": "Simmer."}]}
+</script></head><body></body></html>"""
+
+
+def test_structured_recipe_pages_are_read(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    monkeypatch.setattr(url_safety, "fetch_public_html", _fake_fetch(JSONLD_RECIPE))
+    draft = asyncio.run(recipe_crawler.import_from_url("https://example.com/soup"))
+    assert draft["via"] == "scraper"
+    assert draft["name"] == "Tomato soup"
+    assert len(draft["ingredients"]) == 2
+
+
+def test_unsafe_url_is_refused_before_any_parsing():
+    recipe_crawler, url_safety = _mods()
+    with pytest.raises(url_safety.UnsafeURL):
+        asyncio.run(recipe_crawler.import_from_url("http://127.0.0.1:8001/items"))
+
+
+def test_structured_page_parses_without_deprecated_recipe_scrapers_options(monkeypatch):
+    # recipe-scrapers 15 deprecated wild_mode (DeprecationWarning, to be removed).
+    # The parser's exceptions are swallowed into "add it by hand", so a removed
+    # option would silently turn every import of an unlisted site into that
+    # answer. Fail here instead.
+    import warnings
+    recipe_crawler, url_safety = _mods()
+    monkeypatch.setattr(url_safety, "fetch_public_html", _fake_fetch(JSONLD_RECIPE))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        draft = asyncio.run(recipe_crawler.import_from_url("https://example.com/soup"))
+    assert draft["via"] == "scraper" and len(draft["instructions"]) == 2
+
+
+# ── Chrome-like retry when the plain fetch is blocked ──────────────────────
+
+def _status_handler(status):
+    def handler(request):
+        return httpx.Response(status, text="no")
+    return handler
+
+
+def test_blocked_fetch_is_retried_like_chrome(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, _status_handler(403))
+    seen = {}
+
+    async def chrome(url, timeout):
+        seen["url"] = url
+        return "<html>recipe</html>", url + "/final"
+
+    monkeypatch.setattr(url_safety, "_fetch_like_chrome", chrome)
+    html, final = asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+    assert html == "<html>recipe</html>" and final.endswith("/final")
+    assert seen["url"] == "https://93.184.216.34/r"  # retried from the start, every hop re-checked
+
+
+@pytest.mark.parametrize("status", [404, 500])
+def test_a_real_error_is_not_retried(monkeypatch, status):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, _status_handler(status))
+
+    async def chrome(url, timeout):
+        raise AssertionError("must not retry a page's real answer")
+
+    monkeypatch.setattr(url_safety, "_fetch_like_chrome", chrome)
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+
+
+def test_failed_retry_raises_the_plain_error(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, _status_handler(429))
+
+    async def chrome(url, timeout):
+        raise ValueError("The page answered 403.")
+
+    monkeypatch.setattr(url_safety, "_fetch_like_chrome", chrome)
+    with pytest.raises(httpx.HTTPStatusError) as err:
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+    assert err.value.response.status_code == 429
+
+
+class _FakeCurlResponse:
+    def __init__(self, status, headers=None, body=b""):
+        self.status_code = status
+        self.headers = headers or {}
+        self.encoding = "utf-8"
+        self._body = body
+
+    async def aiter_content(self):
+        yield self._body
+
+    async def aclose(self):
+        pass
+
+
+def _patch_curl(monkeypatch, answers):
+    """answers: {url: _FakeCurlResponse}. Records every URL requested."""
+    import curl_cffi.requests as cr
+    asked = []
+
+    class FakeSession:
+        def __init__(self, impersonate=None, timeout=None):
+            assert impersonate == "chrome"
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def request(self, method, url, allow_redirects=None, stream=None):
+            assert allow_redirects is False  # we follow redirects ourselves
+            asked.append(url)
+            return answers[url]
+
+    monkeypatch.setattr(cr, "AsyncSession", FakeSession)
+    return asked
+
+
+def test_chrome_fetch_follows_a_public_redirect(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    asked = _patch_curl(monkeypatch, {
+        "https://93.184.216.34/r": _FakeCurlResponse(301, {"location": "/final"}),
+        "https://93.184.216.34/final": _FakeCurlResponse(200, body=b"<html>ok</html>"),
+    })
+    html, final = asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 10.0))
+    assert "ok" in html and final.endswith("/final") and len(asked) == 2
+
+
+def test_chrome_retry_refuses_a_redirect_to_a_private_address(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, _status_handler(403))
+    asked = _patch_curl(monkeypatch, {
+        "https://93.184.216.34/r": _FakeCurlResponse(302, {"location": "http://127.0.0.1:8000/admin"}),
+    })
+    with pytest.raises(url_safety.UnsafeURL):
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+    assert asked == ["https://93.184.216.34/r"]  # the private address was never requested
+
+
+def test_chrome_fetch_keeps_the_size_cap(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    _patch_curl(monkeypatch, {
+        "https://93.184.216.34/r": _FakeCurlResponse(200, body=b"x" * (url_safety.MAX_BYTES + 1)),
+    })
+    with pytest.raises(ValueError, match="too large"):
+        asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 10.0))
