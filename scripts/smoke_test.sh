@@ -220,6 +220,7 @@ info "7. User Profile"
 http GET "$BASE_URL/api/users/me"
 check "GET /api/users/me → 200" 200
 
+ORIGINAL_FULL_NAME=$(json "$RESP" ".full_name")
 http PATCH "$BASE_URL/api/users/me" \
   "{\"full_name\":\"Smoke Tester\"}"
 check "PATCH /api/users/me → 200" 200
@@ -249,7 +250,27 @@ if [[ -n "$API_KEY" ]]; then
   API_KEY_HEADER=""
 fi
 
-# ── 9. auth logout ───────────────────────────────────────────────────────────
+# ── 9. tidy up what this run made (while still signed in) ────────────────────
+info "9. Tidy up"
+
+for id in "${ITEM_ID:-}" "${EXTRA_ITEM_ID:-}"; do
+  if [[ -n "$id" ]]; then
+    http DELETE "$BASE_URL/api/items/$id"
+    check "DELETE /api/items/$id (test item) → 200" 200
+  fi
+done
+if [[ -n "${KEY_ID:-}" ]]; then
+  http DELETE "$BASE_URL/api/auth/keys/$KEY_ID"
+  check "DELETE /api/auth/keys/:id (test key) → 200" 200
+fi
+if [[ "$USING_ADMIN_ACCOUNT" == "1" ]]; then
+  # put the admin's own name back: json() prints nothing for a null name, which clears it again
+  NAME_JSON=$(python3 -c 'import json,sys; print(json.dumps({"full_name": sys.argv[1] or None}))' "${ORIGINAL_FULL_NAME:-}")
+  http PATCH "$BASE_URL/api/users/me" "$NAME_JSON"
+  check "PATCH /api/users/me restores the admin's name → 200" 200
+fi
+
+# ── 10. auth logout ───────────────────────────────────────────────────────────
 info "9. Logout"
 
 http POST "$BASE_URL/api/auth/logout"

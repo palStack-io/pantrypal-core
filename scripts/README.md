@@ -29,7 +29,8 @@ Release images are built and published to `ghcr.io/palstack-io/pantrypal-*` by t
 Run against a running stack (default `http://localhost:8888`):
 
 ```bash
-./scripts/smoke_test.sh http://localhost:8888                        # health, auth, API keys, items, shopping, stats, profile
+SMOKE_ADMIN_PASS=... ./scripts/smoke_test.sh http://localhost:8888   # health, auth, API keys, items, shopping, stats, profile;
+# registration is off by default, so give the admin password; the run deletes what it creates
 BASE_URL=http://localhost:8888 ./scripts/test_shared_household.sh   # shared household: accounts, inventory, recipes
 ./scripts/test_backend.sh                                            # older recipe and image checks
 ```
