@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import auth, main, pg_auth
+from app.routes import users as users_routes
 from app.models import Base, User
 
 
@@ -27,7 +28,7 @@ def client(monkeypatch):
     monkeypatch.setattr(auth, "validate_session",
                         lambda t: {"id": "u1", "username": "ann", "is_admin": False, "is_demo": False}
                         if t == "ann-token" else None)
-    monkeypatch.setattr(main, "is_email_configured", lambda: True)
+    monkeypatch.setattr(users_routes, "is_email_configured", lambda: True)
     return TestClient(main.app)
 
 
@@ -38,7 +39,7 @@ def _change(client):
 
 def test_a_sent_confirmation_is_reported(client, monkeypatch):
     sent = []
-    monkeypatch.setattr(main, "send_verification_email", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(users_routes, "send_verification_email", lambda *a, **k: sent.append(a))
     r = _change(client)
     assert r.status_code == 200, r.text
     assert r.json()["email_verification_sent"] is True
@@ -49,7 +50,7 @@ def test_a_failed_send_is_reported_as_not_sent(client, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("smtp down")
 
-    monkeypatch.setattr(main, "send_verification_email", boom)
+    monkeypatch.setattr(users_routes, "send_verification_email", boom)
     r = _change(client)
     assert r.status_code == 200, r.text
     assert r.json()["email_verification_sent"] is False

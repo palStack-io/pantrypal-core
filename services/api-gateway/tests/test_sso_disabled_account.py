@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import main, pg_auth
+from app.routes import auth as auth_routes
 from app.models import Base, OIDCConnection, User
 
 
@@ -44,7 +45,7 @@ def _sso(monkeypatch, claims, registration="false"):
     async def fake_verify(provider, token):
         return claims
 
-    monkeypatch.setattr(main, "verify_id_token", fake_verify)
+    monkeypatch.setattr(auth_routes, "verify_id_token", fake_verify)
     monkeypatch.setenv("ALLOW_REGISTRATION", registration)
     return TestClient(main.app).post("/api/auth/oidc", json={"provider": "apple", "id_token": "t"})
 
@@ -52,6 +53,6 @@ def _sso(monkeypatch, claims, registration="false"):
 def test_provider_sign_in_never_joins_a_disabled_account(db, monkeypatch):
     r = _sso(monkeypatch, {"sub": "d1", "email": "ann@example.com", "email_verified": True}, "true")
     assert r.status_code == 403
-    assert r.json()["detail"] == main.SSO_REFUSED_DETAIL
+    assert r.json()["detail"] == auth_routes.SSO_REFUSED_DETAIL
     assert db.query(OIDCConnection).count() == 0
     assert db.query(User).count() == 1
