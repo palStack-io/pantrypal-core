@@ -1,0 +1,313 @@
+/*
+ * Item form kit (form-kit wave, 2026-11-18): the Add and Edit item dialogs.
+ *
+ * Colours come in as CSS variables set from getColors() on the dialog (see kitVars in ItemFormKit.tsx), so light,
+ * dark and high contrast all follow the same tokens as the rest of the app. One filled button per dialog (the
+ * footer's primary); everything else is outline or ghost. Motion: colour and border only, 150ms, --ease-out.
+ */
+
+.ik-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  background: var(--ik-card);
+  color: var(--ik-text);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.28);
+  overflow: hidden;
+}
+.ik-dialog.ik-narrow { width: min(560px, calc(100vw - 32px)); }
+
+.ik-form {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.ik-narrow .ik-form { grid-template-columns: minmax(0, 1fr); }
+
+/* Left: the live preview of the card this item will become. */
+.ik-aside {
+  background: var(--ik-accent-bg);
+  border-right: 1px solid var(--ik-border);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+.ik-aside-label { font-size: 13px; font-weight: 500; color: var(--ik-text2); }
+.ik-aside-note { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; color: var(--ik-text2); }
+.ik-aside-note svg { flex-shrink: 0; margin-top: 2px; color: var(--ik-primary); }
+
+.ik-preview {
+  background: var(--ik-card);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px rgba(28, 25, 23, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ik-preview-pic {
+  position: relative; height: 132px; border-radius: 12px; overflow: visible;
+  background: var(--ik-accent-bg); display: flex; align-items: center; justify-content: center;
+}
+.ik-preview-pic img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
+.ik-preview-pic-empty { color: var(--ik-primary-ink); opacity: 0.6; display: inline-flex; }
+/* The card's days pill, on the picture's bottom edge. */
+.ik-days-pill {
+  position: absolute; left: 10px; bottom: -12px;
+  height: 24px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--ik-days-bg); color: var(--ik-days-fg); box-shadow: 0 0 0 2px var(--ik-card);
+}
+.ik-preview-name { font-size: 18px; font-weight: 700; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; margin-top: 8px; }
+.ik-preview-name.ik-empty { color: var(--ik-text3); font-weight: 600; }
+.ik-preview-meta { font-size: 13px; color: var(--ik-text2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ik-preview-date { font-size: 13px; font-weight: 600; color: var(--ik-days-fg); margin-top: 6px; }
+
+/* Right: header, the fields (scrolls), the footer. */
+.ik-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ik-head { display: flex; align-items: center; gap: 12px; padding: 22px 24px 6px; }
+.ik-head h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 600; color: var(--ik-text); text-wrap: balance; }
+.ik-close {
+  width: 44px; height: 44px; border-radius: 22px; border: none; padding: 0; /* 44px target (polish wave 2, S2) */
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--ik-ground); color: var(--ik-text2); cursor: pointer;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.ik-close:hover { color: var(--ik-text); }
+.ik-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 22px; display: flex; flex-direction: column; gap: 20px; }
+
+.ik-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ik-label { font-size: 13px; font-weight: 500; color: var(--ik-text2); }
+.ik-error { margin: 2px 0 0; font-size: 12px; color: var(--ik-danger); }
+.ik-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.ik-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ik-row.ik-qty-kind { grid-template-columns: 160px minmax(0, 1fr); }
+
+.ik-input {
+  box-sizing: border-box; width: 100%; height: 44px; padding: 0 14px;
+  border: 1px solid var(--ik-border-strong); border-radius: 12px;
+  background: var(--ik-card); color: var(--ik-text);
+  font: inherit; font-size: 15px;
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+textarea.ik-input { height: auto; min-height: 80px; padding: 10px 14px; resize: vertical; line-height: 1.5; }
+.ik-input:focus { outline: none; border-color: var(--ik-primary); box-shadow: 0 0 0 4px var(--ik-ring); }
+.ik-input[aria-invalid='true'] { border-color: var(--ik-danger); }
+.ik-input.ik-hero { height: 48px; font-size: 16px; font-weight: 500; }
+
+/* Name suggestions ("already in your pantry"). */
+.ik-suggest { position: relative; }
+.ik-suggest-list {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 5;
+  background: var(--ik-card); border: 1px solid var(--ik-border); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.12); overflow: hidden;
+}
+.ik-suggest-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px;
+  border: none; border-bottom: 1px solid var(--ik-border); background: transparent;
+  font: inherit; text-align: left; color: var(--ik-text); cursor: pointer;
+  transition: background-color 150ms var(--ease-out);
+}
+.ik-suggest-item:last-child { border-bottom: none; }
+.ik-suggest-item:hover, .ik-suggest-item:focus-visible { background: var(--ik-ground); outline: none; }
+.ik-suggest-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ik-suggest-meta { font-size: 12px; color: var(--ik-text2); }
+.ik-suggest-count {
+  font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 12px; white-space: nowrap;
+  background: var(--ik-accent-bg); color: var(--ik-primary-ink);
+}
+
+/* Where it lives: big tiles for a household's few locations. */
+.ik-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.ik-tiles.ik-invalid { padding: 8px; border-radius: 16px; background: var(--ik-danger-bg); }
+.ik-tile {
+  min-height: 64px; border-radius: 14px; border: 1px solid var(--ik-border-strong);
+  background: var(--ik-card); color: var(--ik-text2); font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 8px; min-width: 0;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+/* A long place name ("Basement Pantry", "Kitchen Cabinet") wraps to a second line instead of being cut to "Basement Pa..."
+   (Harun 2026-12-08); a third line is still clipped. */
+.ik-tile span { font-size: 13px; font-weight: 600; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ik-tile:hover { border-color: var(--ik-primary); }
+.ik-tile[aria-checked='true'] {
+  border: 1.5px solid var(--ik-primary); background: var(--ik-accent-bg); color: var(--ik-primary-ink);
+}
+.ik-tile.ik-tile-new { border-style: dashed; color: var(--ik-text2); }
+.ik-tile-input { height: 64px; border-radius: 14px; }
+/* The add dialog's places (design pass 2026-12-03): the most used few as pills, the rest behind "N more places". */
+.ik-tiles.ik-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ik-pills .ik-tile { height: 40px; flex-direction: row; gap: 6px; padding: 0 14px; border-radius: 20px; flex: 0 0 auto; }
+.ik-pills .ik-tile svg { width: 16px; height: 16px; }
+.ik-pills .ik-tile, .ik-pills .ik-tile span { min-height: 0; white-space: nowrap; }
+.ik-pills .ik-tile-input { height: 40px; border-radius: 20px; flex: 1 1 160px; }
+.ik-tile.ik-tile-more { border-style: dashed; color: var(--ik-primary-ink); }
+/* On a phone nine 64px tiles filled the screen before "how many" (polish 2026-11-30): places become a wrap of
+   44px chips, icon beside the name. */
+@media (max-width: 639px) {
+  .ik-tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ik-tile { height: 44px; flex-direction: row; gap: 6px; padding: 0 14px; border-radius: 22px; flex: 0 0 auto; }
+  .ik-tile svg { width: 16px; height: 16px; }
+  .ik-tile { min-height: 0; padding-block: 0; }
+  .ik-tile span { white-space: nowrap; }
+  .ik-tile-input { height: 44px; border-radius: 22px; flex: 1 1 160px; }
+}
+
+/* How many: one control, minus | number | plus. */
+.ik-stepper {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center;
+  height: 44px; border: 1px solid var(--ik-border-strong); border-radius: 12px; overflow: hidden;
+  background: var(--ik-card);
+}
+.ik-stepper[aria-invalid='true'] { border-color: var(--ik-danger); }
+.ik-stepper button {
+  height: 42px; border: none; background: none; color: var(--ik-text2); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.ik-stepper button:hover:not(:disabled) { background: var(--ik-ground); color: var(--ik-text); }
+.ik-stepper button:disabled { opacity: 0.4; cursor: default; }
+.ik-stepper input {
+  width: 100%; min-width: 0; height: 42px; border: none; background: transparent; color: var(--ik-text);
+  font: inherit; font-size: 16px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.ik-stepper input::-webkit-inner-spin-button, .ik-stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ik-stepper input:focus { outline: none; }
+.ik-stepper:focus-within { border-color: var(--ik-primary); box-shadow: 0 0 0 4px var(--ik-ring); }
+
+/* The "when" block keeps the existing date helpers; it only gets the kit's label. */
+.ik-when { display: flex; flex-direction: column; gap: 4px; }
+
+/* One-tap date actions on Edit (Opened it / Moved to the freezer). */
+.ik-actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ik-pill {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: 20px; border: 1px solid var(--ik-border-strong); background: var(--ik-card);
+  color: var(--ik-text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.ik-pill:hover:not(:disabled) { border-color: var(--ik-primary); }
+.ik-pill:disabled { opacity: 0.5; cursor: default; }
+.ik-pill.ik-ghost { border-color: transparent; background: transparent; color: var(--ik-text2); }
+
+/* Everything most items never use, behind one line. */
+.ik-more {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 2px;
+  border: none; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--ik-primary-ink);
+}
+.ik-more-title { font-size: 14px; font-weight: 600; }
+.ik-more-summary { flex: 1; font-size: 13px; color: var(--ik-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ik-more svg { flex-shrink: 0; transition: transform 200ms var(--ease-out); }
+.ik-more[aria-expanded='true'] svg.ik-chev { transform: rotate(180deg); }
+.ik-more-panel { display: flex; flex-direction: column; gap: 16px; padding-top: 4px; }
+
+.ik-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ik-text2); cursor: pointer; }
+.ik-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ik-primary); }
+
+.ik-foot {
+  display: flex; align-items: center; gap: 10px; padding: 16px 24px;
+  border-top: 1px solid var(--ik-border); background: var(--ik-foot-bg);
+}
+.ik-spacer { flex: 1; }
+.ik-btn {
+  height: 42px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--ik-border-strong);
+  background: var(--ik-card); color: var(--ik-text); font: inherit; font-size: 14px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.ik-btn:active:not(:disabled) { transform: scale(0.97); }
+.ik-btn.ik-primary { border: none; padding: 0 20px; background: var(--ik-primary); color: var(--ik-on-primary); font-weight: 600; }
+.ik-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+@media (max-width: 760px) {
+  .ik-form { grid-template-columns: minmax(0, 1fr); }
+  .ik-aside { display: none; }
+}
+@media (max-width: 480px) {
+  .ik-head { padding: 18px 16px 4px; }
+  .ik-body { padding: 12px 16px 18px; }
+  .ik-foot { padding: 12px 16px; flex-wrap: wrap; }
+  .ik-row, .ik-row3, .ik-row.ik-qty-kind { grid-template-columns: minmax(0, 1fr); }
+  .ik-foot .ik-check { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ik-more svg, .ik-btn { transition: none; }
+}
+
+/* The edit sheet is one column (polish wave 2, S5): a little wider than the narrow sheet so the picture leads well. */
+.ik-dialog.ik-edit { width: min(620px, calc(100vw - 32px)); }
+
+/* The item's page (option B, 2026-12-08): picture left, words right; picture on top under 760px. */
+.ik-dialog.ip-dialog { position: relative; width: min(900px, calc(100vw - 32px)); display: grid; grid-template-columns: 380px minmax(0, 1fr); }
+.ip-pic { background: var(--ik-accent-bg); border-right: 1px solid var(--ik-border); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
+/* On a wide screen the picture fills its column, so no empty band sits under it. */
+.ip-pic > [data-testid='item-picture'] { flex: 1; }
+.ip-pic > [data-testid='item-picture'] > div:first-child { flex: 1; min-height: 260px; }
+.ip-words { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding-bottom: 0; }
+.ip-words .ik-head { padding: 22px 24px 0; align-items: flex-start; }
+.ip-words .ik-head h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.3px; line-height: 1.15; }
+.ip-voice { margin: 6px 24px 0; font-size: 14px; font-weight: 500; line-height: 1.4; }
+.ip-acts { display: flex; gap: 10px; padding: 18px 24px 4px; }
+.ip-act {
+  flex: 1 1 0; min-width: 0; min-height: 68px; padding: 8px; border-radius: 14px; border: 1px solid var(--ik-border-strong);
+  background: var(--ik-card); color: var(--ik-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; text-wrap: balance;
+  transition: border-color 150ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.ip-act:hover:not(:disabled) { border-color: var(--ik-primary); }
+.ip-act:active:not(:disabled) { transform: scale(0.97); }
+.ip-act:disabled { opacity: 0.6; cursor: default; }
+.ip-act.ip-act-main { background: var(--ik-primary); border-color: var(--ik-primary); color: var(--ik-on-primary); }
+.ip-undo { align-self: flex-start; margin: 4px 18px 0; }
+.ip-facts { margin: 10px 24px 0; padding: 0; }
+.ip-fact { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--ik-border); }
+.ip-fact dt { font-size: 14px; color: var(--ik-text2); }
+.ip-fact dd { margin: 0; display: flex; justify-content: flex-end; min-width: 0; }
+.ip-fact-select { width: min(220px, 60%); }
+/* The inline selects read as values like the other rows (bold, right-aligned); the border shows on hover and focus.
+   The Select component sets its look inline, hence !important, scoped to these rows. */
+.ip-fact-select select {
+  border-color: transparent !important; background: transparent !important; font-size: 16px !important; font-weight: 600;
+  text-align: right; text-align-last: right; transition: border-color 150ms var(--ease-out);
+}
+.ip-fact-select select:hover, .ip-fact-select select:focus-visible { border-color: var(--ik-border-strong) !important; }
+.ip-fact-qty .ik-stepper { width: 150px; height: 44px; }
+.ip-val {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; border: none; background: none;
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--ik-text); cursor: pointer; text-align: right;
+}
+.ip-val.ip-add { color: var(--ik-primary-ink); }
+.ip-chev { color: var(--ik-text3); font-size: 18px; font-weight: 400; }
+.ip-price { margin: 12px 24px 0; }
+.ip-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 18px 24px 20px; }
+.ip-edit { display: inline-flex; align-items: center; gap: 8px; }
+.ip-tag {
+  position: absolute; left: 12px; bottom: 12px; display: flex; align-items: baseline; gap: 5px; padding: 6px 10px 5px;
+  border-radius: 10px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.ip-tag-num { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ip-tag-unit { font-size: 12px; font-weight: 600; }
+@media (max-width: 760px) {
+  .ik-dialog.ip-dialog { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .ip-pic { border-right: none; padding: 12px 12px 0; overflow: visible; background: transparent; }
+  .ip-pic > [data-testid='item-picture'] > div:first-child { flex: none; min-height: 0; }
+  .ip-words { overflow: visible; }
+  .ip-words .ik-head { padding: 14px 16px 0; }
+  .ip-words .ik-head h2 { font-size: 24px; }
+  .ip-voice, .ip-facts, .ip-price { margin-left: 16px; margin-right: 16px; }
+  .ip-acts { padding: 14px 16px 4px; gap: 8px; }
+  .ip-foot { padding: 14px 16px 18px; flex-wrap: wrap; }
+  .ip-foot .ip-edit { flex: 1 1 100%; justify-content: center; order: -1; }
+  .ip-foot .ik-spacer { display: none; }
+  /* The close button sits on the picture, as in the mock-up, so the name gets the full width. */
+  .ip-words .ik-close { position: absolute; top: 20px; right: 20px; z-index: 2; background: var(--ik-card); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+}
+@media (prefers-reduced-motion: reduce) { .ip-act, .ip-fact-select select { transition: none; } }

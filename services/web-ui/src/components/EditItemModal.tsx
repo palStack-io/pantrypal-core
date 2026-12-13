@@ -1,11 +1,19 @@
-import { useState, useEffect } from 'react';
-import { X, Plus, Minus } from 'lucide-react';
-import { getColors, spacing, borderRadius } from '../colors';
+import { useState, useEffect, useId } from 'react';
+import { DialogLayer } from './ui/DialogLayer';
+import { PackageOpen, Snowflake } from 'lucide-react';
+import { getColors } from '../colors';
 import { formatDateForInput } from '../utils/dateUtils';
 import { validateItem } from '../utils/validators';
 import { useTheme } from '../context/ThemeContext';
-import { useModalBehavior } from '../hooks/useModalBehavior';
-import type { Item, CategoryOption } from '../types';
+import type { Item, CategoryOption, DateKind } from '../types';
+import DateKindPicker from './items/DateKindPicker';
+import { isEstimated } from './items/dateEstimateText';
+import Select from './Select';
+import ChipPicker from './items/ChipPicker';
+import ExpiryField from './items/ExpiryField';
+import LastPrice from './items/LastPrice';
+import { useDateAction } from './items/useDateAction';
+import { AsideNote, KitField, KitHead, LocationTiles, MoreToggle, QtyStepper, kitVars } from './items/ItemFormKit';
 
 interface FormData {
   name: string;
@@ -13,116 +21,202 @@ interface FormData {
   category: string;
   location: string;
   quantity: number;
+  unit: string;
+  package_quantity: string;
+  package_unit: string;
   expiry_date: string;
   notes: string;
 }
 
 interface EditItemModalProps {
   item: Item;
+  /** Shared with the card's picture so it moves into the sheet (polish wave 2, M3). */
   onClose: () => void;
-  onSave: (id: number | string, data: Partial<Item>) => Promise<void>;
+  onSave: (id: number | string, data: Partial<Item>) => Promise<unknown>;
   locations: string[];
   categories: string[];
   categoryObjects?: CategoryOption[];
+  /** "Opened it" / "Moved to the freezer" saved straight away (research wave 4, 5f): reload the list. */
+  onDateChanged?: () => void;
+  /** Open at this field: the item page's date and brand rows send the person here (2026-12-08). */
+  focus?: 'expiry' | 'brand';
 }
 
-const errorStyle = { color: '#dc2626', fontSize: '12px', marginTop: '4px' };
+const unitOptions = ['', 'count', 'dozen', 'oz', 'lb', 'g', 'kg', 'ml', 'l', 'cup'];
 
-export function EditItemModal({ item, onClose, onSave, locations, categories, categoryObjects }: EditItemModalProps) {
-  const modal = useModalBehavior(onClose);
-  const { isDark } = useTheme();
-  const colors = getColors(isDark);
-  const [formData, setFormData] = useState<FormData>({ name: '', brand: '', category: '', location: '', quantity: 1, expiry_date: '', notes: '' });
+export function EditItemModal({ item, onClose, onSave, locations, categories, categoryObjects, onDateChanged, focus }: EditItemModalProps) {
+  // The picture actions save at once (not with the form), so the sheet shows their result straight away.
+  const [shown, setShown] = useState<Item>(item);
+  useEffect(() => { setShown(item); }, [item]);
+  const { isDark, highContrast } = useTheme();
+  const fid = useId();
+  const colors = getColors(isDark, highContrast);
+  const [formData, setFormData] = useState<FormData>({ name: '', brand: '', category: '', location: '', quantity: 1, unit: '', package_quantity: '', package_unit: '', expiry_date: '', notes: '' });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [dateKind, setDateKind] = useState<DateKind | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(focus === 'brand');
+  const set = <K extends keyof FormData>(key: K, value: FormData[K]) => setFormData(prev => ({ ...prev, [key]: value }));
+  const { busy, run: dateAction, inFreezer } = useDateAction(item, () => { onDateChanged?.(); onClose(); });
 
   useEffect(() => {
     if (item) {
-      setFormData({ name: item.name || '', brand: item.brand || '', category: item.category || '', location: item.location || '', quantity: item.quantity || 1, expiry_date: formatDateForInput(item.expiry_date), notes: item.notes || '' });
+      setFormData({
+        name: item.name || '',
+        brand: item.brand || '',
+        category: item.category || '',
+        location: item.location || '',
+        quantity: item.quantity || 1,
+        unit: item.unit || '',
+        package_quantity: item.package_quantity != null ? String(item.package_quantity) : '',
+        package_unit: item.package_unit || '',
+        expiry_date: formatDateForInput(item.expiry_date),
+        notes: item.notes || '',
+      });
+      setDateKind(item.date_kind ?? null);
       setFieldErrors({});
     }
   }, [item]);
 
+  // Bring the field the item page asked for into view, once.
+  useEffect(() => {
+    if (!focus) return;
+    const raf = requestAnimationFrame(() => {
+      const el = focus === 'brand' ? document.getElementById(`${fid}-brand`) : document.querySelector<HTMLElement>('[data-testid="edit-when"] button, [data-testid="edit-when"] input');
+      el?.scrollIntoView?.({ block: 'center' });
+      el?.focus();
+    });
+    return () => cancelAnimationFrame(raf);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const { isValid, errors } = validateItem(formData);
-    if (!isValid) { setFieldErrors(errors); return; }
+    if (!isValid) { setFieldErrors(errors); if (errors.notes) setMoreOpen(true); return; }
     setFieldErrors({});
-    await onSave(item.id, formData);
-    onClose();
+    const dateEdited = formData.expiry_date !== formatDateForInput(item.expiry_date);
+    setSaving(true);
+    try {
+      await onSave(item.id, {
+        ...formData,
+        date_kind: dateKind,
+        ...(dateEdited ? { date_source: formData.expiry_date ? 'typed' : null } : {}),
+        unit: formData.unit || null,
+        package_quantity: formData.package_quantity ? parseFloat(formData.package_quantity) : null,
+        package_unit: formData.package_unit || null,
+      });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!item) return null;
 
-  const borderFor = (field: string) => `2px solid ${fieldErrors[field] ? '#dc2626' : colors.border}`;
-  const inputStyle = (field: string) => ({ width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: borderFor(field), backgroundColor: colors.background, color: colors.textPrimary });
+
+  // Preserve a stored value that is no longer in the pantry's list -- the old
+  // selects injected an extra <option> for exactly this, and without it editing
+  // a legacy item would quietly clear the field.
+  const locationOptions = formData.location && !locations.includes(formData.location) ? [formData.location, ...locations] : locations;
+  const baseCategories = categoryObjects ?? categories.map(c => ({ name: c, emoji: '📦' }));
+  const categoryOptions = formData.category && !baseCategories.some(o => o.name === formData.category) ? [{ name: formData.category }, ...baseCategories] : baseCategories;
+  const extras = [formData.brand.trim(), formData.notes.trim() && "Notes", (formData.unit || formData.package_quantity) && "Packaging"].filter(Boolean) as string[];
 
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }} onClick={onClose}>
-      <div {...modal.panelProps} style={{ background: colors.card, borderRadius: borderRadius.xl, padding: spacing.xl, maxWidth: '500px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg }}>
-          <h2 id={modal.titleId} style={{ margin: 0, fontSize: '20px', fontWeight: '700', color: colors.textPrimary }}>Edit Item</h2>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.textSecondary, padding: spacing.xs }}><X size={24} /></button>
-        </div>
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: spacing.md }}>
-            <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Name *</label>
-            <input aria-label="Name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} style={inputStyle('name')} />
-            {fieldErrors.name && <p style={errorStyle}>{fieldErrors.name}</p>}
-          </div>
-          <div style={{ marginBottom: spacing.md }}>
-            <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Brand</label>
-            <input aria-label="Brand" type="text" value={formData.brand} onChange={(e) => setFormData({ ...formData, brand: e.target.value })} style={{ width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, backgroundColor: colors.background, color: colors.textPrimary }} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: spacing.md, marginBottom: spacing.md }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Location</label>
-              <select aria-label="Location" value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} style={inputStyle('location')}>
-                <option value="">Select...</option>
-                {formData.location && !locations.includes(formData.location) && <option key={formData.location} value={formData.location}>{formData.location}</option>}
-                {locations.map(loc => <option key={loc} value={loc}>{loc}</option>)}
-              </select>
-              {fieldErrors.location && <p style={errorStyle}>{fieldErrors.location}</p>}
-            </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Category</label>
-              <select aria-label="Category" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} style={inputStyle('category')}>
-                <option value="">Select...</option>
-                {formData.category && !categories.includes(formData.category) && <option key={formData.category} value={formData.category}>{formData.category}</option>}
-                {(categoryObjects ?? categories.map(c => ({ name: c, emoji: '📦' }))).map(cat => (
-                  <option key={cat.name} value={cat.name}>{cat.emoji} {cat.name}</option>
-                ))}
-              </select>
-              {fieldErrors.category && <p style={errorStyle}>{fieldErrors.category}</p>}
-            </div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: spacing.md, marginBottom: spacing.md }}>
-            <div>
-              <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Quantity</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                <button type="button" onClick={() => setFormData(prev => ({ ...prev, quantity: Math.max(1, prev.quantity - 1) }))} style={{ padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, background: colors.background, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textPrimary }}><Minus size={16} /></button>
-                <input aria-label="Quantity" type="number" value={formData.quantity} onChange={(e) => setFormData({ ...formData, quantity: Math.max(1, parseInt(e.target.value) || 1) })} min="1" style={{ flex: 1, padding: spacing.md, borderRadius: borderRadius.md, border: borderFor('quantity'), backgroundColor: colors.background, color: colors.textPrimary, textAlign: 'center' }} />
-                <button type="button" onClick={() => setFormData(prev => ({ ...prev, quantity: prev.quantity + 1 }))} style={{ padding: spacing.sm, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, background: colors.background, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: colors.textPrimary }}><Plus size={16} /></button>
+    <DialogLayer
+      onClose={onClose}
+      overlayStyle={{ position: 'fixed', inset: 0, background: 'rgba(28,25,23,0.42)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 1000 }}
+      style={{ outline: 'none', maxWidth: '100%' }}
+    >
+      <div className="ik-dialog ik-narrow ik-edit" style={kitVars(colors, isDark)}>
+        <form className="ik-form" onSubmit={handleSubmit} noValidate>
+          {/* One column for editing (polish wave 2, S5): the live preview card repeated the form beside it, and under 760px
+              the whole side column was hidden, so a phone-width edit never showed the picture actions or the last price.
+              The picture leads with its own actions; the add sheet keeps its preview, where it shows the card being made. */}
+          <div className="ik-main">
+            <KitHead title="Edit item" onClose={onClose} />
+
+            <div className="ik-body">
+              {/* The item's picture (add your own, or say ours is wrong) arrives with catch-up Task 5. */}
+              {isEstimated(item) && formData.expiry_date === formatDateForInput(item.expiry_date) && <AsideNote>About: estimated from USDA FoodKeeper. Change it if the package says otherwise.</AsideNote>}
+              <KitField label="What is it?" htmlFor={`${fid}-name`} error={fieldErrors.name}>
+                <input id={`${fid}-name`} type="text" className="ik-input ik-hero" value={formData.name} aria-invalid={!!fieldErrors.name || undefined} onChange={(e) => set('name', e.target.value)} />
+              </KitField>
+
+              {/* Pills with the rest folded, as on Add (2026-12-08): nine tiles took two rows. The saved place always shows. */}
+              <KitField label="Where does it live?" labelId={`${fid}-where`} error={fieldErrors.location}>
+                <LocationTiles labelId={`${fid}-where`} options={locationOptions} limit={4} value={formData.location} onChange={(v) => set('location', v)} invalid={!!fieldErrors.location} />
+              </KitField>
+
+              <div className="ik-row ik-qty-kind">
+                <KitField label="How many" htmlFor={`${fid}-qty`} error={fieldErrors.quantity}>
+                  <QtyStepper id={`${fid}-qty`} value={formData.quantity} onChange={(n) => set('quantity', n)} invalid={!!fieldErrors.quantity} />
+                </KitField>
+                <KitField label="Kind of food" error={fieldErrors.category}>
+                  <ChipPicker ariaLabel="Kind of food" options={categoryOptions} value={formData.category} maxChips={0} onChange={(v) => set('category', v)} invalid={!!fieldErrors.category} />
+                </KitField>
               </div>
-              {fieldErrors.quantity && <p style={errorStyle}>{fieldErrors.quantity}</p>}
+
+              <div className="ik-when" data-testid="edit-when">
+                <span className="ik-label">How long you've got</span>
+                {(!item.opened_on || !inFreezer || item.undo_action) && (
+                  <div data-testid="date-actions" className="ik-actions-row" style={{ margin: '4px 0 8px' }}>
+                    {!item.opened_on && <button type="button" className="ik-pill" disabled={busy} onClick={() => dateAction('opened')}><PackageOpen size={16} aria-hidden="true" /> I opened it</button>}
+                    {!inFreezer && <button type="button" className="ik-pill" disabled={busy} onClick={() => dateAction('frozen')}><Snowflake size={16} aria-hidden="true" /> Moved to the freezer</button>}
+                    {item.undo_action && <button type="button" className="ik-pill ik-ghost" disabled={busy} onClick={() => dateAction('undo-date')}>{(({"frozen": "Undo freezer", "opened": "Undo opened"}) as Record<string, string>)[String(item.undo_action)] ?? ''}</button>}
+                  </div>
+                )}
+                <ExpiryField
+                  value={formData.expiry_date}
+                  onChange={(iso) => set('expiry_date', iso)}
+                  invalid={!!fieldErrors.expiry_date}
+                  error={fieldErrors.expiry_date}
+                />
+                {formData.expiry_date && <DateKindPicker value={dateKind} onChange={setDateKind} />}
+              </div>
+
+              <div>
+                <MoreToggle open={moreOpen} onToggle={() => setMoreOpen(o => !o)} panelId={`${fid}-more`} summary={extras.length ? extras.join(' · ') : "Brand, packaging, notes"} />
+                {moreOpen && (
+                  <div className="ik-more-panel" id={`${fid}-more`}>
+                    <KitField label="Brand" htmlFor={`${fid}-brand`}>
+                      <input id={`${fid}-brand`} type="text" className="ik-input" value={formData.brand} onChange={(e) => set('brand', e.target.value)} placeholder="Optional" />
+                    </KitField>
+                    <div className="ik-row3">
+                      <KitField label="Item unit" htmlFor={`${fid}-unit`}>
+                        <Select id={`${fid}-unit`} value={formData.unit} onChange={(e) => set('unit', e.target.value)}>
+                          {unitOptions.map(unit => <option key={unit || 'none'} value={unit}>{unit || "None"}</option>)}
+                        </Select>
+                      </KitField>
+                      <KitField label="Package qty" htmlFor={`${fid}-packageqty`}>
+                        <input id={`${fid}-packageqty`} type="number" step="0.01" min="0" className="ik-input" value={formData.package_quantity} onChange={(e) => set('package_quantity', e.target.value)} />
+                      </KitField>
+                      <KitField label="Package unit" htmlFor={`${fid}-packageunit`}>
+                        <Select id={`${fid}-packageunit`} value={formData.package_unit} onChange={(e) => set('package_unit', e.target.value)}>
+                          {unitOptions.map(unit => <option key={unit || 'none'} value={unit}>{unit || "None"}</option>)}
+                        </Select>
+                      </KitField>
+                    </div>
+                    <KitField label="Notes" htmlFor={`${fid}-notes`} error={fieldErrors.notes}>
+                      <textarea id={`${fid}-notes`} className="ik-input" rows={3} value={formData.notes} aria-invalid={!!fieldErrors.notes || undefined} onChange={(e) => set('notes', e.target.value)} />
+                    </KitField>
+                  </div>
+                )}
+              </div>
+              {/* Research wave 4 (5f part B): what you paid last time, after the fields (polish wave 2, S5). */}
+              <LastPrice itemId={item.id} />
             </div>
-            <div>
-              <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Expiry Date</label>
-              <input aria-label="Expiry Date" type="date" value={formData.expiry_date} onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })} style={inputStyle('expiry_date')} />
-              {fieldErrors.expiry_date && <p style={errorStyle}>{fieldErrors.expiry_date}</p>}
+
+            <div className="ik-foot">
+              <span className="ik-spacer" />
+              <button type="button" className="ik-btn" onClick={onClose}>Cancel</button>
+              <button type="submit" className="ik-btn ik-primary" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
             </div>
-          </div>
-          <div style={{ marginBottom: spacing.lg }}>
-            <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Notes</label>
-            <textarea aria-label="Notes" value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={3} style={{ width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: borderFor('notes'), backgroundColor: colors.background, color: colors.textPrimary, resize: 'vertical' }} />
-            {fieldErrors.notes && <p style={errorStyle}>{fieldErrors.notes}</p>}
-          </div>
-          <div style={{ display: 'flex', gap: spacing.md }}>
-            <button type="button" onClick={onClose} style={{ flex: 1, padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`, background: 'transparent', color: colors.textPrimary, fontWeight: '600', cursor: 'pointer' }}>Cancel</button>
-            <button type="submit" style={{ flex: 1, padding: spacing.md, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: '600', cursor: 'pointer' }}>Save Changes</button>
           </div>
         </form>
       </div>
-    </div>
+    </DialogLayer>
   );
 }
 

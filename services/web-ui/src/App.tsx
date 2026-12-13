@@ -1,9 +1,8 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import InventoryPage from './pages/InventoryPage';
-import AddItemPage from './pages/AddItemPage';
 import { ShoppingListPage } from './pages/ShoppingListPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { RecipesPage } from './pages/RecipesPage';
@@ -199,7 +198,7 @@ function AppContent() {
           <Routes>
             <Route path="/" element={<InventoryPage sidebarFilters={filters} />} />
             <Route path="/inventory" element={<InventoryPage sidebarFilters={filters} />} />
-            <Route path="/add" element={<AddItemPage onBack={() => navigate('/inventory')} />} />
+            <Route path="/add" element={<Navigate to="/inventory?add=1" replace />} />
             <Route path="/shopping" element={<ShoppingListPage />} />
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/recipes" element={<RecipesPage currentUser={currentUser} />} />
