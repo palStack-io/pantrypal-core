@@ -20,6 +20,7 @@ from app.categorize import CATEGORIES_SEED, auto_categorize
 from app.seed import seed_categories, seed_locations, seed_demo_inventory, DEMO_MODE, DEMO_INVENTORY_ITEMS, LOCATIONS_SEED
 from app.csv_export import escape_csv_field, generate_csv_content
 from app.scheduler import BACKUP_ENABLED, BACKUP_SCHEDULE, BACKUP_RETENTION_DAYS, BACKUP_PATH, save_backup, cleanup_old_backups, scheduled_backup, start_backup_scheduler
+from app.routes import misc
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -37,10 +38,9 @@ async def verify_internal_token(request: Request, call_next):
             return JSONResponse(status_code=403, content={"detail": "Forbidden"})
     return await call_next(request)
 
+# Route order inside each router is kept; no two routers share a path.
+app.include_router(misc.router)
 
-@app.get("/health")
-async def health_check():
-    return {"status": "healthy", "service": "inventory-service", "timestamp": datetime.utcnow().isoformat()}
 
 @app.post("/items", response_model=ItemResponse)
 async def create_item(item: ItemCreate, db: Session = Depends(get_db)):
@@ -180,42 +180,6 @@ async def delete_category(category_id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Category deleted", "id": category_id}
 
-@app.get("/stats")
-async def get_stats(db: Session = Depends(get_db)):
-    total_items = db.query(ItemDB).count()
-    locations = db.query(ItemDB.location).distinct().count()
-    categories = db.query(ItemDB.category).distinct().count()
-    total_quantity = db.query(ItemDB).with_entities(ItemDB.quantity).all()
-    
-    # Count expiring items (within 7 days)
-    from datetime import timedelta
-    cutoff_date = date.today() + timedelta(days=7)
-    expiring_soon = db.query(ItemDB).filter(
-        ItemDB.expiry_date.isnot(None),
-        ItemDB.expiry_date <= cutoff_date
-    ).count()
-    
-    return {
-        "total_items": total_items,
-        "total_quantity": sum(q[0] for q in total_quantity),
-        "locations_count": locations,
-        "categories_count": categories,
-        "expiring_soon": expiring_soon,
-        "manually_added_count": db.query(ItemDB).filter(ItemDB.manually_added == True).count()
-    }
-
-
-@app.get("/export/csv")
-async def export_csv(db: Session = Depends(get_db)):
-    csv_content = generate_csv_content(db)
-
-    filename = f"pantrypal_export_{datetime.now().strftime('%Y-%m-%d_%H%M%S')}.csv"
-
-    return StreamingResponse(
-        io.StringIO(csv_content),
-        media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
-    )
 
 # ============================================================================
 # SHOPPING LIST ENDPOINTS
