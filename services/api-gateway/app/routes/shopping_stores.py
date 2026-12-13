@@ -26,7 +26,8 @@ async def _call(method: str, path: str, auth: dict, json: Optional[dict] = None)
         raise HTTPException(status_code=503, detail="Shopping list service unavailable")
     if r.status_code in (404, 409, 422):
         try:
-            detail = r.json().get("detail")
+            body = r.json()
+            detail = body.get("detail") if isinstance(body, dict) else None
         except ValueError:
             detail = None
         raise HTTPException(status_code=r.status_code, detail=detail or "Request refused")

@@ -291,7 +291,10 @@ async def get_prices_by_store(name: str = Query("", max_length=200), auth = Depe
             r = await client.get(f"{INVENTORY_SERVICE_URL}/prices/by-store", params={"name": name}, timeout=5.0)
         except httpx.HTTPError:
             return {"stores": []}
-    return r.json() if r.status_code == 200 else {"stores": []}
+    try:
+        return r.json() if r.status_code == 200 else {"stores": []}
+    except ValueError:
+        return {"stores": []}
 
 
 class TypedPrice(BaseModel):

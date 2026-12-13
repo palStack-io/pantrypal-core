@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 class ItemCreate(BaseModel):
     barcode: Optional[str] = None
@@ -83,6 +83,12 @@ class ShoppingListCreate(BaseModel):
     aisle: Optional[str] = None
     # Offline adds: the browser's id for this item; sending the same one again returns the first row.
     client_id: Optional[str] = Field(None, max_length=64)
+
+    @field_validator("client_id")
+    @classmethod
+    def _blank_client_id_is_none(cls, v):
+        # "" would be one shared id under the unique index: two adds sending it would clash (500).
+        return (v or "").strip() or None
 
 class ShoppingListUpdate(BaseModel):
     name: Optional[str] = None

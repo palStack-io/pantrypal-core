@@ -42,6 +42,12 @@ def test_different_client_ids_make_two_rows(db):
     assert db.query(ShoppingListDB).count() == 2
 
 
+def test_a_blank_client_id_is_no_client_id(db):
+    add(db, name="Milk", client_id="")
+    add(db, name="Milk", client_id="  ")
+    assert db.query(ShoppingListDB).count() == 2
+
+
 def test_adds_without_client_id_are_never_merged(db):
     add(db, name="Milk")
     add(db, name="Milk")

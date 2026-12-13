@@ -85,7 +85,7 @@ def test_an_offline_add_passes_its_client_id(fake):
     assert calls[-1][2] == {"name": "Milk", "client_id": "c-1", "store_id": 2}
 
 
-def test_a_lost_connection_on_an_item_is_503_not_a_crash(fake):
+def test_a_lost_connection_on_an_item_is_an_error_answer_not_a_crash(fake):
     calls, answers, client = fake
     answers[("PUT", "/shopping-list/3")] = httpx.ConnectError("down")
     assert client.put("/api/shopping-list/3", json={"checked": True}, headers=H).status_code == 500
