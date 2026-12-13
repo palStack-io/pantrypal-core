@@ -3,6 +3,7 @@ PostgreSQL-based authentication module
 Replaces SQLite user_db.py with PostgreSQL + SQLAlchemy
 """
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 from datetime import datetime, timedelta
@@ -51,9 +52,10 @@ def create_user(
         if existing:
             raise ValueError("Username already exists")
 
-        # Check if email already exists
+        # Check if email already exists, ignoring case (the unique index on lower(email) backs this up)
         if email:
-            existing_email = db.query(User).filter(User.email == email).first()
+            email = email.strip()
+            existing_email = db.query(User).filter(func.lower(User.email) == email.lower()).first()
             if existing_email:
                 raise ValueError("Email already exists")
 
@@ -74,7 +76,12 @@ def create_user(
             created_at=datetime.utcnow()
         )
         db.add(user)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request took the username or address between the check and the insert.
+            db.rollback()
+            raise ValueError("Username or email already exists")
         db.refresh(user)
 
         return {
@@ -114,7 +121,7 @@ def authenticate_user(username: str, password: str) -> Optional[Dict]:
         # Allow login with either username or email
         user = db.query(User).filter(User.username == username).first()
         if not user:
-            user = db.query(User).filter(User.email == username).first()
+            user = db.query(User).filter(func.lower(User.email) == username.strip().lower()).first()
 
         if not user:
             return None
@@ -319,7 +326,9 @@ def create_password_reset_token(email: str) -> Optional[str]:
     """
     db = SessionLocal()
     try:
-        user = db.query(User).filter(User.email == email).first()
+        if not email or not email.strip():
+            return None
+        user = db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
         if not user:
             return None
 
