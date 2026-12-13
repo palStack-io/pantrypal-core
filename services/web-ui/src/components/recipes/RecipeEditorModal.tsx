@@ -223,7 +223,8 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
           onChange={pickImage}
           style={{ display: 'none' }}
         />
-        {imagePreview ? (
+        {imagePreview && imagePreview.startsWith('blob:') ? (
+          // Only ever a blob: URL the browser made for the picked file (URL.createObjectURL), never text from the page.
           <img
             src={imagePreview}
             alt="Recipe"
