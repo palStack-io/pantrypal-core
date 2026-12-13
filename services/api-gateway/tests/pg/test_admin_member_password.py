@@ -68,3 +68,17 @@ def test_the_temporary_password_always_passes_the_rule():
     from app.routes.user_admin import _temporary_password
     for _ in range(2000):            # 16 letters-and-digits miss a digit about 6% of the time: 2000 draws would catch it
         pg_auth._validate_password_strength(_temporary_password())
+
+
+def test_set_password_ends_the_member_sessions_and_never_your_own(client):
+    from app import pg_auth
+    name = _name()
+    uid = client.post("/api/admin/users", json={"username": name, "email": f"{name}@example.com",
+                                                "send_welcome_email": False, "password": PW}).json()["user"]["id"]
+    token = pg_auth.create_session(user_id=uid)
+    assert pg_auth.validate_session(token)
+    assert client.post(f"/api/admin/users/{uid}/reset-password", json={"new_password": "Another-shelf-8"}).status_code == 200
+    assert not pg_auth.validate_session(token)
+    own = client.post("/api/admin/users/admin-under-test/reset-password", json={"new_password": "Another-shelf-8"})
+    assert own.status_code == 400 and "Settings, Security" in own.json()["detail"]
+    assert client.post(f"/api/admin/users/{uuid.uuid4()}/reset-password", json={"new_password": PW}).status_code == 404

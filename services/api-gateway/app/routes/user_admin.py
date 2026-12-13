@@ -166,7 +166,9 @@ async def admin_reset_password(
     password_data: AdminResetPasswordRequest,
     auth = Depends(require_admin)
 ):
-    """Reset user's password (admin only)"""
+    """Set a member's password (admin only). Their other sessions end, so an old sign-in cannot outlive it."""
+    if user_id == auth["id"]:
+        raise HTTPException(status_code=400, detail="Change your own password in Settings, Security")
     try:
         success = pg_auth.update_user_password(user_id, password_data.new_password)
     except ValueError as exc:   # the password rule: say which, instead of a 500
@@ -174,7 +176,9 @@ async def admin_reset_password(
 
     if not success:
         raise HTTPException(status_code=404, detail="User not found")
-    
+    ended = pg_auth.delete_user_sessions(user_id)
+    logger.info("AUDIT admin_set_password admin_id=%s user_id=%s sessions_ended=%s", auth["id"], user_id, ended)
+
     return {"message": "Password reset successfully"}
 
 @router.post("/api/admin/users")
