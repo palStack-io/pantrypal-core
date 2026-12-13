@@ -98,7 +98,7 @@ export function DayPanel(p: Props) {
               )}
               {meals.length > 0 && (
                 <button type="button" onClick={() => p.onAdd(p.iso, slot)} aria-label={addLabel} title={addLabel} style={{ ...link, fontSize: 12 }}>
-                  {`Add another ${(({"breakfast": "Breakfast", "dinner": "Dinner", "lunch": "Lunch", "snack": "Snack"}) as Record<string, string>)[String(slot)] ?? ''.toLowerCase()}`}
+                  {`Add another ${(({"breakfast": "breakfast", "dinner": "dinner", "lunch": "lunch", "snack": "snack"}) as Record<string, string>)[String(slot)] ?? ''}`}
                 </button>
               )}
             </div>

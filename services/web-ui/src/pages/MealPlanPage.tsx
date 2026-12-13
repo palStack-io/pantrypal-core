@@ -267,7 +267,7 @@ export function MealPlanPage({ currentUser }: Props) {
                       justCooked={plan.justCooked}
                       onAdd={(date, slot) => setAdding({ date, slot })}
                       onDrop={onDrop}
-                      onCook={(e) => (e.recipe_id ? setAskCook(e) : void plan.cook(e))}
+                      onCook={(e) => (e.recipe_id && !e.leftover_of ? setAskCook(e) : void plan.cook(e))}  /* leftovers were taken out with their meal */
                       onMove={(e) => setPlacing({ kind: 'move', entry: e })}
                       onRemove={(e) => void plan.remove(e)}
                       onLeftovers={(e) => void plan.leftovers(e)}

@@ -34,10 +34,10 @@ describe('Settings (Core)', () => {
   it('has no plan, AI usage, language, members or report-a-problem tab', () => {
     open();
     const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
-    for (const hosted of [/plan/i, /billing/i, /AI usage/i, /language/i, /members/i, /report/i, /cooking/i]) {
+    for (const hosted of [/\bplan\b/i, /billing/i, /AI usage/i, /language/i, /members/i, /report/i, /cooking/i]) {
       expect(tabs.some((t) => hosted.test(t ?? ''))).toBe(false);
     }
-    for (const core of ['Recipe integrations', 'Connection', 'Accessibility', 'User management']) {
+    for (const core of ['Recipe integrations', 'Connection', 'Accessibility', 'User management', 'Meal planning']) {
       expect(tabs).toContain(core);
     }
   });

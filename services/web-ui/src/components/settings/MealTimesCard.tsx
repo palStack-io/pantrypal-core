@@ -38,7 +38,7 @@ export function MealTimesCard() {
   };
 
   return (
-    <section aria-labelledby="meal-times-title" style={{ marginTop: spacing.xl, padding: spacing.lg, borderRadius: borderRadius.xl, background: colors.card, border: `1px solid ${colors.border}`, display: 'flex', flexDirection: 'column', gap: spacing.md }}>
+    <section aria-labelledby="meal-times-title" style={{ marginTop: spacing.lg, padding: spacing.lg, borderRadius: borderRadius.xl, background: colors.card, border: `1px solid ${colors.border}`, display: 'flex', flexDirection: 'column', gap: spacing.md }}>
       <div>
         <h3 id="meal-times-title" style={{ margin: 0, fontSize: 18, color: colors.textPrimary }}>Meal times</h3>
         <p style={{ margin: '4px 0 0', fontSize: 14, color: colors.textSecondary }}>When breakfast, lunch, dinner and a snack happen in your household. It sets the times in your calendar download.</p>

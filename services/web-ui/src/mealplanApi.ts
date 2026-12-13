@@ -1,6 +1,7 @@
 // The meal plan's calls and types (catch-up Task 12; ported from pantrypal_premium 6d1214c without AI fill or the
 // live calendar feed: Core offers the one-off download).
 import { createApiInstance } from './api';
+import { emitInventoryChanged } from './utils/inventoryEvents';
 
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export const MEAL_SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -119,7 +120,9 @@ export const deleteMealEntry = async (id: string): Promise<void> => {
 /** `deducted`: what cooking took out of the pantry (each counts as used in time this week). */
 export const markMealCooked = async (id: string, reduceInventory = false): Promise<MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }> }> => {
   const api = createApiInstance();
-  return (await api.post<MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }> }>(`/api/meal-plan/entries/${id}/cooked`, { reduce_inventory: reduceInventory })).data;
+  const out = (await api.post<MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }> }>(`/api/meal-plan/entries/${id}/cooked`, { reduce_inventory: reduceInventory })).data;
+  if (reduceInventory) emitInventoryChanged();   // the pantry views and counts refresh
+  return out;
 };
 
 /** Ranks the household's own recipes. Persists nothing and calls no model. */

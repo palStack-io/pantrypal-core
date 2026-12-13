@@ -84,7 +84,7 @@ export const tourSteps: TourStep[] = [
     arrow: 'left',
     label: "Allergies and diet",
     title: "Anything to avoid?",
-    body: "Meal plan ideas leave out recipes with anyone's allergen in your household. Tap any that apply; you can change them in Settings, Preferences.",
+    body: "Meal plan ideas leave out recipes with anyone's allergen in your household. Tap any that apply; you can change them in Settings, Meal planning.",
     ask: 'diet',
   },
   {

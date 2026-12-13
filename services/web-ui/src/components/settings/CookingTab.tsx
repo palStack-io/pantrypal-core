@@ -6,6 +6,7 @@ import { getCookingPreferences, updateCookingPreferences } from '../../api';
 import { useToast } from '../Toast';
 import { SettingsSection, useSettingsStyles } from './index';
 import { ALLERGEN_CHOICES, DIET_CHOICES } from '../../utils/cookingOptions';
+import { apiErrorMessage } from '../../utils/apiError';
 
 /**
  * Your allergens and diet (catch-up Task 12; hosted's Cooking tab without its AI-only parts). The meal planner leaves out
@@ -23,15 +24,23 @@ export function CookingTab() {
   const [allergens, setAllergens] = useState<string[] | null>(null);
   const [dietary, setDietary] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let off = false;
     getCookingPreferences()
       .then(p => { if (!off) { setAllergens(p.allergens || []); setDietary(p.dietary || []); } })
-      .catch(() => { if (!off) setAllergens([]); });
+      .catch(() => { if (!off) setFailed(true); });   // never an empty form: Save would wipe what is kept
     return () => { off = true; };
   }, []);
 
+  if (failed) {
+    return (
+      <SettingsSection icon={ChefHat} title="Allergies and diet" description="We couldn't load your allergies and diet. Reload the page to try again.">
+        <span />
+      </SettingsSection>
+    );
+  }
   if (allergens === null) return null;
 
   const toggle = (list: string[], set: (v: string[]) => void, value: string) =>
@@ -58,8 +67,8 @@ export function CookingTab() {
     try {
       await updateCookingPreferences({ allergens, dietary });
       toast.success("Saved.");
-    } catch {
-      toast.error("That didn't save. Try again.");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "That didn't save. Try again."));
     } finally {
       setSaving(false);
     }

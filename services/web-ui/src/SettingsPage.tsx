@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, Lock, Plug, KeyRound, Tags, Bell, Download, UserCog, BarChart3, Info, Accessibility, Globe } from 'lucide-react';
+import { User, Lock, Plug, KeyRound, Tags, Bell, Download, UserCog, BarChart3, Info, Accessibility, Globe, CalendarDays } from 'lucide-react';
 import { TabRow, tabPanelProps } from './vendor/palstack-ui-kit';
 import { useDocumentTitle } from './utils/useDocumentTitle';
 import { AccessibilityTab } from './components/settings/AccessibilityTab';
@@ -882,6 +882,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
     { id: '_preferences', label: "Preferences", isHeader: true },
     { id: 'accessibility', label: "Accessibility", icon: Accessibility },
     { id: 'preferences', label: "Locations & categories", icon: Tags },
+    { id: 'mealplanning', label: "Meal planning", icon: CalendarDays },
     { id: 'notifications', label: "Notifications", icon: Bell },
     { id: 'importexport', label: "Import and export", icon: Download },
     ...(isAdmin ? [
@@ -1077,9 +1078,14 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
             addCategory={addCategory}
             savePreferences={savePreferences}
           />
-          {/* Meal planning (catch-up Task 12): the household's meal times, and your allergies and diet */}
-          <MealTimesCard />
-          <CookingTab />
+          </>
+        )}
+
+        {/* Meal planning (catch-up Task 12): the household's meal times, and your allergies and diet */}
+        {activeTab === 'mealplanning' && (
+          <>
+            <CookingTab />
+            <MealTimesCard />
           </>
         )}
 

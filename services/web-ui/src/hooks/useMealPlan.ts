@@ -128,7 +128,7 @@ export function useMealPlan() {
   const leftovers = useCallback(async (e: MealPlanEntry) => {
     try {
       await planLeftovers(e.id, { title: `Leftovers: ${e.title}` });
-      toast.success("Leftovers planned for tomorrow's lunch.");
+      toast.success("Leftovers planned for the next day's lunch.");
       await reload(true);
     } catch (err) {
       const status = (err as { response?: { status?: number } })?.response?.status;
