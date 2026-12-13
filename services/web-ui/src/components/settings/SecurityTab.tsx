@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
 import { Toggle, SettingsSection, SettingRow, useSettingsStyles } from './index';
+import { PasskeysSection } from './PasskeysSection';
 import { Eye, EyeOff, KeyRound } from 'lucide-react';
 import StatusLine from './StatusLine';
 
@@ -77,6 +78,7 @@ export function SecurityTab({
 
     </SettingsSection>
 
+    <PasskeysSection />
     </>
   );
 }

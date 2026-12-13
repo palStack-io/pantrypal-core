@@ -6,6 +6,7 @@ import { useTheme } from './context/ThemeContext';
 import { useToast } from './components/Toast';
 import { setSessionToken } from './api';
 import type { User } from './types';
+import { autofillSupported, cancelled, passkeysOnServer, passkeysSupported, passkeysUnavailableReason, signInWithPasskey, stopPasskeyPrompt } from './utils/passkeys';
 
 interface LandingPageProps {
   onLoginSuccess: (user: User) => void;
@@ -197,6 +198,37 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
     finally { setLoading(false); }
   };
 
+  // Passkeys (catch-up Task 14): the same session and checks as a password sign-in.
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyServer, setPasskeyServer] = useState<boolean | null>(null);
+  useEffect(() => { void passkeysOnServer().then(setPasskeyServer); }, []);
+  const handlePasskey = async (autofill = false) => {
+    if (!autofill) setPasskeyBusy(true);
+    try {
+      const response = await signInWithPasskey(autofill);
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        if (data.session_token) setSessionToken(data.session_token);
+        showSuccess('Login successful!');
+        onLoginSuccess(data.user);
+      } else if (!autofill) {
+        // The autofill path starts by itself on page load: its failures stay quiet.
+        setLoginError(typeof data.detail === 'string' ? data.detail : "That passkey didn't work. Try again, or use your password.");
+      }
+    } catch (err) {
+      if (!autofill && !cancelled(err)) setLoginError("That passkey didn't work. Try again, or use your password.");
+    } finally {
+      if (!autofill) setPasskeyBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (demoMode || !passkeyServer || !passkeysSupported()) return undefined;
+    let live = true;
+    void autofillSupported().then((ok) => { if (ok && live) void handlePasskey(true); });
+    return () => { live = false; stopPasskeyPrompt(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoMode, passkeyServer]);
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (signupPassword !== signupConfirmPassword) { showError('Passwords do not match'); return; }
@@ -337,7 +369,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
           <form onSubmit={handleLogin}>
             <div style={{ marginBottom: spacing.md }}>
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Username or Email</label>
-              <input aria-label="Username or Email" type="text" value={loginUsername} onChange={(e) => { setLoginUsername(e.target.value); setLoginError(null); }} required autoFocus autoComplete="username" style={inputStyle} />
+              <input aria-label="Username or Email" type="text" value={loginUsername} onChange={(e) => { setLoginUsername(e.target.value); setLoginError(null); }} required autoFocus autoComplete="username webauthn" style={inputStyle} />
             </div>
             <div style={{ marginBottom: spacing.md }}>
               <label style={{ display: 'block', marginBottom: spacing.sm, fontWeight: '600', color: colors.textPrimary }}>Password</label>
@@ -355,6 +387,16 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             )}
             <button type="submit" disabled={loading} style={primaryBtnStyle}>{loading ? 'Signing in…' : 'Sign In'}</button>
           </form>
+          {!demoMode && passkeyServer && (passkeysSupported() ? (
+            <button type="button" onClick={() => { stopPasskeyPrompt(); void handlePasskey(false); }} disabled={passkeyBusy}
+              style={{ ...primaryBtnStyle, marginTop: spacing.md, background: 'transparent', color: colors.textPrimary, border: `1px solid ${colors.border}` }}>
+              {passkeyBusy ? 'Signing in…' : 'Sign in with a passkey'}
+            </button>
+          ) : (
+            <p style={{ marginTop: spacing.md, fontSize: '13px', color: colors.textSecondary, textAlign: 'center' }}>
+              {passkeysUnavailableReason(true)}
+            </p>
+          ))}
           <div style={{ marginTop: spacing.lg, textAlign: 'center', color: colors.textSecondary }}>
             Don't have an account?{' '}
             <button onClick={() => setView('signup')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '16px', fontWeight: '600' }}>Sign up</button>
