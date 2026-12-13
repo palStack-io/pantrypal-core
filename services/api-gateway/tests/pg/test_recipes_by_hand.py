@@ -77,8 +77,34 @@ def test_scale_save_makes_a_copy_and_keeps_unscalable_amounts(db, make_user):
 def test_bad_input_is_refused(db):
     from app.routes.recipes import RecipeCreate, ScaleSaveRequest
     for bad in ({"name": "   "}, {"name": "x", "source": "ai_generated"}, {"name": "x", "servings": 0},
-                {"name": "x", "ingredients": [{"item": ""}]}):
+                {"name": "x", "ingredients": [{"item": ""}]}, {"name": "x", "ingredients": [{"item": "   "}]},
+                {"name": "x", "ingredients": [{"item": "salt", "quantity": -1}]},
+                {"name": "x", "source_url": "https://e.com/" + "a" * 500},
+                {"name": "x", "instructions": ["a" * 5001]}, {"name": "x", "tags": ["t"] * 31},
+                {"name": "x", "nutrition": {"calories": "lots"}}, {"name": "x", "nutrition": {"vibes": 3}}):
         with pytest.raises(ValidationError):
             RecipeCreate(**bad)
     with pytest.raises(ValidationError):
         ScaleSaveRequest(servings=0)
+    from app.routes.recipes import RecipeUpdate
+    with pytest.raises(ValidationError):
+        RecipeUpdate(name="   ")
+
+
+def test_edit_can_clear_optional_fields_but_not_the_name(db, make_user):
+    from app.routes.recipes import RecipeUpdate, create_recipe, update_recipe
+    user = make_user(db)
+    out = _run(create_recipe(_body(prep_time=5, cook_time=3, description="Crisp"), current_user=user, db=db))
+    edited = _run(update_recipe(out["id"], RecipeUpdate(description=None, cook_time=None, name=None), current_user=user, db=db))
+    assert edited["description"] is None and edited["cook_time"] is None and edited["name"] == "Toast"
+    assert edited["total_time"] == 5
+
+
+def test_scaled_copy_name_fits_and_keeps_its_credit(db, make_user):
+    from app.routes.recipes import ScaleSaveRequest, create_recipe, scale_and_save
+    user = make_user(db)
+    out = _run(create_recipe(_body(name="N" * 255, source="url_import", source_url="https://example.com/r",
+                                   site_name="Example", author="Ann"), current_user=user, db=db))
+    copy = _run(scale_and_save(out["id"], ScaleSaveRequest(servings=10), current_user=user, db=db))
+    assert len(copy["name"]) <= 255 and copy["name"].endswith("(10 servings)")
+    assert copy["external_url"] == "https://example.com/r" and copy["site_name"] == "Example" and copy["author"] == "Ann"

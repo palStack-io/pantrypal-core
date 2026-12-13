@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
 from typing import List, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 import uuid as _uuid
 from datetime import datetime
 import httpx
@@ -613,11 +613,40 @@ async def mark_cooked(
 # ============================================
 
 class IngredientIn(BaseModel):
-    quantity: Optional[float] = None
+    quantity: Optional[float] = Field(None, ge=0, le=1_000_000)
     unit: Optional[str] = Field(None, max_length=40)
     item: str = Field(min_length=1, max_length=300)
     notes: Optional[str] = Field(None, max_length=300)
     scalable: bool = True
+
+    @field_validator("item")
+    @classmethod
+    def _item_not_blank(cls, v):
+        if not v.strip():
+            raise ValueError("An ingredient needs a name")
+        return v.strip()
+
+
+def _check_steps_and_tags(steps, tags):
+    for step in steps or []:
+        if len(step) > 5000:
+            raise ValueError("A step can be up to 5,000 characters")
+    if tags is not None and (len(tags) > 30 or any(len(t) > 50 for t in tags)):
+        raise ValueError("Up to 30 tags of up to 50 characters")
+
+
+NUTRITION_KEYS = {"calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sugar_g", "sodium_mg"}
+
+
+def _check_nutrition(v):
+    if v is None:
+        return v
+    if set(v) - NUTRITION_KEYS:
+        raise ValueError(f"nutrition takes only {', '.join(sorted(NUTRITION_KEYS))}")
+    for k, n in v.items():
+        if n is not None and (isinstance(n, bool) or not isinstance(n, (int, float)) or not 0 <= n <= 100_000):
+            raise ValueError(f"nutrition {k} must be a number from 0 to 100,000")
+    return v
 
 
 RECIPE_SOURCES = ("manual", "url_import")
@@ -636,7 +665,7 @@ class RecipeCreate(BaseModel):
     tags: Optional[List[str]] = None
     nutrition: Optional[dict] = None
     source: str = "manual"
-    source_url: Optional[str] = Field(None, max_length=1000)  # the original page (url_import only)
+    source_url: Optional[str] = Field(None, max_length=500)  # the original page (url_import only); external_url is 500
     author: Optional[str] = Field(None, max_length=255)
     site_name: Optional[str] = Field(None, max_length=255)
 
@@ -654,6 +683,16 @@ class RecipeCreate(BaseModel):
             raise ValueError("A recipe needs a name")
         return v.strip()
 
+    @field_validator("nutrition")
+    @classmethod
+    def _nutrition(cls, v):
+        return _check_nutrition(v)
+
+    @model_validator(mode="after")
+    def _steps_and_tags(self):
+        _check_steps_and_tags(self.instructions, self.tags)
+        return self
+
 
 class RecipeUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
@@ -667,6 +706,32 @@ class RecipeUpdate(BaseModel):
     cuisine: Optional[str] = Field(None, max_length=100)
     tags: Optional[List[str]] = None
     nutrition: Optional[dict] = None
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError("A recipe needs a name")
+        return v.strip() if v is not None else v
+
+    @field_validator("nutrition")
+    @classmethod
+    def _nutrition(cls, v):
+        return _check_nutrition(v)
+
+    @model_validator(mode="after")
+    def _steps_and_tags(self):
+        _check_steps_and_tags(self.instructions, self.tags)
+        return self
+
+
+# Fields an edit may clear by sending null; the rest keep their value when null is sent.
+CLEARABLE = {"description", "prep_time", "cook_time", "difficulty", "cuisine", "nutrition"}
+
+
+def _scaled_name(name: str, servings: int) -> str:
+    suffix = f" ({servings} servings)"
+    return (name or "Recipe")[:255 - len(suffix)] + suffix     # the column holds 255
 
 
 class ScaleSaveRequest(BaseModel):
@@ -722,13 +787,15 @@ async def update_recipe(recipe_id: str, body: RecipeUpdate, current_user: User =
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
-    for field, value in body.model_dump(exclude_none=True).items():
+    for field, value in body.model_dump(exclude_unset=True).items():
+        if value is None and field not in CLEARABLE:
+            continue
         setattr(recipe, field, value)
     if body.ingredients is not None:
         normalized = _normalized_recipe_fields(db, recipe.ingredients or [])
         recipe.normalized_ingredients = normalized["normalized_ingredients"]
         recipe.normalized_ingredient_names = normalized["normalized_ingredient_names"]
-    if body.prep_time is not None or body.cook_time is not None:
+    if {"prep_time", "cook_time"} & body.model_fields_set:
         recipe.total_time = (recipe.prep_time or 0) + (recipe.cook_time or 0) or None
     recipe.updated_at = datetime.utcnow()
     db.commit()
@@ -743,18 +810,23 @@ async def scale_and_save(recipe_id: str, body: ScaleSaveRequest, current_user: U
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
-    scale = body.servings / (recipe.servings or 1)
+    scale = body.servings / max(1, recipe.servings or 1)
     scaled_ingredients = []
     for ing in (recipe.ingredients or []):
+        if not isinstance(ing, dict):          # an imported line kept as plain text: nothing to scale
+            scaled_ingredients.append(ing)
+            continue
         ing_copy = dict(ing)
-        if ing_copy.get("scalable", True) and isinstance(ing_copy.get("quantity"), (int, float)):
-            ing_copy["quantity"] = round(ing_copy["quantity"] * scale, 3)
+        q = ing_copy.get("quantity")
+        if ing_copy.get("scalable", True) and isinstance(q, (int, float)) and not isinstance(q, bool):
+            ing_copy["quantity"] = max(round(q * scale, 3), 0.001) if q > 0 else q
+            ing_copy.pop("display", None)      # an imported "1 1/2 cups" no longer says the amount
         scaled_ingredients.append(ing_copy)
     now = datetime.utcnow()
     scaled = Recipe(
         id=str(_uuid.uuid4()),
         imported_by_user_id=current_user.id,
-        name=f"{recipe.name} ({body.servings} servings)",
+        name=_scaled_name(recipe.name, body.servings),
         description=recipe.description,
         ingredients=scaled_ingredients,
         **_normalized_recipe_fields(db, scaled_ingredients),
@@ -767,7 +839,11 @@ async def scale_and_save(recipe_id: str, body: ScaleSaveRequest, current_user: U
         cuisine=recipe.cuisine,
         tags=recipe.tags,
         nutrition=recipe.nutrition,
+        category=recipe.category,
         source="manual",
+        external_url=recipe.external_url,   # the copy keeps the original's credit
+        author=recipe.author,
+        site_name=recipe.site_name,
         created_at=now,
         updated_at=now,
     )

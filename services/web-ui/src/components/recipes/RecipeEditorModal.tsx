@@ -14,6 +14,7 @@ import {
 } from './ModalShell';
 import Checkbox from '../Checkbox';
 import { apiErrorMessage } from '../../utils/apiError';
+import { useToast } from '../Toast';
 
 type Colors = ReturnType<typeof getColors>;
 
@@ -43,6 +44,7 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
   onClose: () => void;
   onSaved: (recipeId: string | null, draft: RecipeDraft) => void;
 }) {
+  const toast = useToast();
   const [draft, setDraft] = useState<RecipeDraft>(initialDraft);
   const [showDetails, setShowDetails] = useState(false);
   const [pasteTarget, setPasteTarget] = useState<'ingredients' | 'steps' | null>(null);
@@ -138,7 +140,8 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
       if (recipeId && imageFile) {
         // Non-critical: the recipe is already saved, so a failed photo upload
         // must not block finishing the flow.
-        try { await uploadRecipeImage(recipeId, imageFile); } catch { /* ignore */ }
+        try { await uploadRecipeImage(recipeId, imageFile); }
+        catch { toast.warning("The recipe is saved, but its photo didn't upload."); }
       }
       onSaved(recipeId, draft);
     } catch (e: any) {
@@ -474,16 +477,11 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
 
             <div>
               <label style={fieldLabel(colors)} htmlFor="recipe-attribution">
-                {"Credit"} {draft.source === 'photo' && "— required to share this to community"}
+                Credit
               </label>
               <input id="recipe-attribution" style={inputStyle(colors)}
                 placeholder="Book, author or site this came from"
                 value={draft.attribution} onChange={e => set('attribution', e.target.value)} />
-              {draft.source === 'photo' && (
-                <p style={{ margin: `${spacing.xs} 0 0`, fontSize: '12px', color: colors.textTertiary, lineHeight: 1.5 }}>
-                  Keeping it for yourself needs no credit. Sharing a recipe you photographed does.
-                </p>
-              )}
             </div>
           </div>
         )}

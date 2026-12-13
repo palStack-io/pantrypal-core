@@ -28,6 +28,8 @@ import { parseQuantity } from './quantity';
  * (routes/recipes.py:710), so an older client sending the old set is still
  * valid -- the drift is cosmetic, not breaking.
  */
+// Core's server accepts 'manual' and 'url_import'; the other values stay so a draft shared with hosted pantryPal's
+// phone and web code keeps one shape (Core never makes one).
 export type DraftSource = 'manual' | 'url_import' | 'ai_generated' | 'web_search' | 'community' | 'photo';
 
 export interface DraftIngredient {
