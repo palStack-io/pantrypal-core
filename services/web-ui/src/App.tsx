@@ -31,6 +31,7 @@ import { MotionKitProvider } from './vendor/palstack-motion-kit';
 import { useReducedMotion } from './motion/useReducedMotion';
 import { X } from 'lucide-react';
 import './App.css';
+import { clearAllQueues } from './hooks/shopSync';
 
 /**
  * Paths the app serves, kept beside the <Routes> block below. A signed-out visitor on any other path sees Not Found;
@@ -113,6 +114,7 @@ function AppContent() {
   // The one signed-in exit: the server session ends first, then this browser forgets it.
   const handleLogout = async () => {
     try { await logout(); } catch { /* clear the client either way */ }
+    clearAllQueues(); // shopping changes waiting for a signal belong to whoever was signed in
     setCurrentUser(null);
     setShowLanding(true);
     navigate('/');

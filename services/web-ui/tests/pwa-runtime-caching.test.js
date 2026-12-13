@@ -36,12 +36,17 @@ test('mutation routes match the paths the app writes to', () => {
   const paths = [
     '/api/items/manual',
     '/api/items/42',
-    '/api/shopping-list',
-    '/api/shopping-list/7',
-    '/api/shopping-list/clear-checked',
   ];
   for (const route of mutationRoutes) {
     for (const p of paths) assert.ok(route.urlPattern(at(p)), `${route.method} ${p}`);
+  }
+});
+
+test('shopping list writes are left to the page\'s own queue (shopSync), never sent twice', () => {
+  for (const route of mutationRoutes) {
+    for (const p of ['/api/shopping-list', '/api/shopping-list/7', '/api/shopping-list/clear-checked', '/api/shopping-stores/1']) {
+      assert.ok(!route.urlPattern(at(p)), `${route.method} ${p}`);
+    }
   }
 });
 

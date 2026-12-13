@@ -58,12 +58,14 @@ export const apiGetRoute = {
   },
 };
 
-// Changes to items and the shopping list made while offline are queued and
-// sent again when the browser is back online.
+// Changes to items made while offline are queued and sent again when the
+// browser is back online. The shopping list is left out on purpose: it has
+// its own queue (src/hooks/shopSync.ts) that knows each change's end state
+// and dedupes adds, and a replay from here as well would send them twice.
 export const mutationRoutes = MUTATION_METHODS.map((method) => ({
   urlPattern: ({ url }) =>
     url.origin === self.location.origin &&
-    /^\/api\/(items|shopping-list)(\/.*)?$/.test(url.pathname),
+    /^\/api\/items(\/.*)?$/.test(url.pathname),
   method,
   handler: 'NetworkOnly',
   options: {

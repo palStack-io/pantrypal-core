@@ -3,7 +3,7 @@ import { clearOfflineData } from './offlineData';
 import { notifySessionExpired } from './authEvents';
 // Every item write tells the side nav and the top bar (they listen for ITEMS_CHANGED_EVENT), as hosted's API does.
 import { emitInventoryChanged } from './utils/inventoryEvents';
-import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats, DateEstimate, LastPrice, LineEstimate, ConfirmItem } from './types';
+import type { Item, ShoppingItem, ShopStore, ShoppingActionResult, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats, DateEstimate, LastPrice, LineEstimate, ConfirmItem } from './types';
 
 const DEFAULT_API_URL = '';
 
@@ -333,9 +333,10 @@ export const deleteRecipe = async (recipeId: string | number): Promise<unknown> 
   return response.data;
 };
 
+// Ticked items come too: the page shows them in the basket and acts on them (put in the pantry, clear).
 export const getShoppingList = async (signal: AbortSignal | null = null): Promise<ShoppingItem[]> => {
   const api = createApiInstance();
-  const response = await api.get<ShoppingItem[]>('/api/shopping-list', { signal: signal ?? undefined });
+  const response = await api.get<ShoppingItem[]>('/api/shopping-list', { params: { include_checked: true }, signal: signal ?? undefined });
   return response.data;
 };
 
@@ -362,17 +363,45 @@ export const clearCheckedShoppingItems = async (): Promise<unknown> => {
   return response.data;
 };
 
-export const importCheckedToInventory = async (): Promise<unknown> => {
+export const importCheckedToInventory = async (location?: string): Promise<ShoppingActionResult> => {
   const api = createApiInstance();
-  const response = await api.post('/api/shopping-list/add-checked-to-inventory');
+  const response = await api.post<ShoppingActionResult>('/api/shopping-list/add-checked-to-inventory', location ? { location } : {});
   emitInventoryChanged();
   return response.data;
 };
 
-export const suggestLowStock = async (): Promise<unknown> => {
+export const suggestLowStock = async (): Promise<ShoppingActionResult> => {
   const api = createApiInstance();
-  const response = await api.post('/api/shopping-list/suggest-low-stock');
+  const response = await api.post<ShoppingActionResult>('/api/shopping-list/suggest-low-stock');
   return response.data;
+};
+
+// ── Stores and aisles ─────────────────────────────────────────────────────────
+
+export interface ShopStoresResponse {
+  stores: ShopStore[];
+  /** Every aisle key in the default walking order. */
+  aisles: string[];
+}
+
+export const getShopStores = async (): Promise<ShopStoresResponse> => {
+  const api = createApiInstance();
+  return (await api.get<ShopStoresResponse>('/api/shopping-stores')).data;
+};
+
+export const createShopStore = async (name: string): Promise<ShopStore> => {
+  const api = createApiInstance();
+  return (await api.post<ShopStore>('/api/shopping-stores', { name })).data;
+};
+
+export const updateShopStore = async (id: number, changes: { name?: string; aisle_order?: string[] }): Promise<ShopStore> => {
+  const api = createApiInstance();
+  return (await api.patch<ShopStore>(`/api/shopping-stores/${id}`, changes)).data;
+};
+
+export const deleteShopStore = async (id: number): Promise<void> => {
+  const api = createApiInstance();
+  await api.delete(`/api/shopping-stores/${id}`);
 };
 
 export const getApiKeys = async (): Promise<ApiKey[]> => {
