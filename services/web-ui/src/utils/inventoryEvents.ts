@@ -16,6 +16,8 @@ const listeners = new Set<Listener>();
 
 /** Call after any create/update/delete that could move a count. */
 export function emitInventoryChanged(): void {
+  // The ported side nav and top bar listen for the window event hosted pantryPal uses (ITEMS_CHANGED_EVENT in api.ts).
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('pantrypal:items-changed'));
   listeners.forEach(fn => {
     try {
       fn();
