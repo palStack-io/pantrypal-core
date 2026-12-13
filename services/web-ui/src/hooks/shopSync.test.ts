@@ -84,6 +84,17 @@ describe('overlay after the server row arrived', () => {
   });
 });
 
+describe('more corners', () => {
+  it('a hidden server row whose add is still queued stays hidden', () => {
+    const server: ShoppingItem[] = [{ id: 9, name: 'Eggs', quantity: 1, checked: false, client_id: 'c1' }];
+    expect(overlay(server, [{ kind: 'add', cid: 'c1', data: { name: 'Eggs' } }], new Set([9]))).toEqual([]);
+  });
+  it('deleting a waiting add drops the changes queued behind it too', () => {
+    const ops: Op[] = [{ kind: 'add', cid: 'c1', data: { name: 'Eggs' } }, { kind: 'update', id: 'c1', changes: { checked: true } }];
+    expect(enqueue(ops, { kind: 'delete', id: 'c1' })).toEqual([]);
+  });
+});
+
 describe('saved queue', () => {
   beforeEach(() => localStorage.clear());
   it('is kept per key, and an add that was on its way is sent again', () => {

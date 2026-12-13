@@ -282,6 +282,8 @@ export function useShoppingItems(): UseShoppingItemsReturn {
     const timeoutId = setTimeout(async () => {
       if (cancelled) return;
       const id = realId(itemId); // a queued add may have reached the server during the undo
+      // A queued add that the server refused meanwhile never existed: nothing to delete.
+      if (typeof id === 'string' && !opsRef.current.some(o => o.kind === 'add' && o.cid === id)) { unhide([itemId]); return; }
       try {
         await change({ kind: 'delete', id }, () => deleteShoppingItem(id));
         setServer(prev => prev.filter(i => i.id !== id));

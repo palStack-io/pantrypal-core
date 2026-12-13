@@ -23,7 +23,7 @@ export function enqueue(ops: Op[], op: Op): Op[] {
   const add = ops.findIndex(o => o.kind === 'add' && o.cid === op.id && !o.sending);
   if (add >= 0) {
     const a = ops[add] as Extract<Op, { kind: 'add' }>;
-    if (op.kind === 'delete') return ops.filter((_, i) => i !== add);
+    if (op.kind === 'delete') return ops.filter((o, i) => i !== add && !(o.kind === 'update' && o.id === op.id));
     return ops.map((o, i) => (i === add ? { ...a, data: { ...a.data, ...op.changes } } : o));
   }
   // A change already on its way is never folded into or dropped: it leaves the queue when its answer comes.
@@ -45,7 +45,8 @@ export function resolveTemp(ops: Op[], cid: string, realId: number): Op[] {
 
 /** What the person sees: the server's list, minus anything waiting out an undo, with the queue laid over it. */
 export function overlay(server: ShoppingItem[], ops: Op[], hidden: ReadonlySet<ItemId>): ShoppingItem[] {
-  let out = server.filter(i => !hidden.has(i.id));
+  // Hidden rows are taken out at the end: an add whose server row is hidden must still see that row, or it comes back.
+  let out = server;
   for (const o of ops) {
     if (o.kind === 'add') {
       if (out.some(i => i.client_id === o.cid)) continue;
