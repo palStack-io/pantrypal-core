@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Users } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
@@ -309,7 +309,8 @@ export function UsersTab({
               </thead>
               <tbody>
                 {users.map((user) => (
-                  <tr key={user.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
+                  <Fragment key={user.id}>
+                  <tr style={{ borderBottom: settingFor === user.id ? 'none' : `1px solid ${colors.border}` }}>
                     <td style={{ padding: spacing.md, fontWeight: '500' }}>{user.username}</td>
                     <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.email || '-'}</td>
                     <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.full_name || '-'}</td>
@@ -439,8 +440,12 @@ export function UsersTab({
                           </button>
                         </div>
                       )}
-                      {settingFor === user.id && (
-                        <form onSubmit={(e) => submitSetPassword(e, user)} style={{ marginTop: spacing.sm, display: 'grid', gap: spacing.sm, minWidth: '220px' }}>
+                    </td>
+                  </tr>
+                  {settingFor === user.id && (
+                    <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
+                      <td colSpan={6} style={{ padding: `0 ${spacing.md} ${spacing.md}` }}>
+                        <form onSubmit={(e) => submitSetPassword(e, user)} style={{ display: 'grid', gap: spacing.sm, maxWidth: '420px' }}>
                           <label htmlFor={`set-pw-${user.id}`} style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary }}>
                             {`New password for ${user.username}`}
                           </label>
@@ -458,9 +463,10 @@ export function UsersTab({
                             }}>Cancel</button>
                           </div>
                         </form>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
