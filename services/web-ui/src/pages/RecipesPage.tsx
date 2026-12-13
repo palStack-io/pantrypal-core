@@ -53,7 +53,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   // 'list': the list's copy is showing; 'full': the recipe's own fetch landed; 'missing': not in this pantry (404).
-  const [detailState, setDetailState] = useState<'list' | 'full' | 'missing'>('list');
+  const [detailState, setDetailState] = useState<'list' | 'full' | 'missing' | 'failed'>('list');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [integrationProviders, setIntegrationProviders] = useState<string[]>([]);
@@ -73,7 +73,6 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
   const [showAddRecipe, setShowAddRecipe] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const stagger = useStagger(recipes.length > 0);
-  const [showCookModal, setShowCookModal] = useState(false);
 
   useEffect(() => {
     loadIntegration();
@@ -152,7 +151,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
     try {
       const outcome = importOutcome(await importRecipes(500));
       await loadRecipes(); await loadFilterCounts();
-      if ('failed' in outcome) setError(`${outcome.count} imported, but ${outcome.failed} didn't make it. Try again, or check the connection in Settings → Services.`);
+      if ('failed' in outcome) setError(`${outcome.count} imported, but ${outcome.failed} didn't make it. Try again, or check the connection in Settings, Recipe integrations.`);
       else showSuccess(((outcome.count) === 1 ? `Imported ${outcome.count} recipe.` : `Imported ${outcome.count} recipes.`));
     } catch (err) { setError((err as any)?.response?.data?.detail || (err as Error).message); }
     finally { setImporting(false); }
@@ -178,8 +177,9 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
 
   const handleToggleFavorite = async (recipeId: string | number, e: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    try { await toggleFavorite(recipeId); await loadRecipes(); await loadFilterCounts(); }
-    catch (err) { console.error('Failed to toggle favorite:', err); }
+    try { await toggleFavorite(recipeId); }
+    catch (err) { toast.error("That didn't save. Try again."); throw err; }   // the recipe page puts its heart back
+    loadRecipes(); loadFilterCounts();
   };
 
   const handleSearch = () => {
@@ -208,7 +208,9 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
       .catch((err) => {
         // A 404 is a recipe that was deleted (or never existed): say so, instead of the skeleton forever (2026-12-03).
         // Anything else keeps whatever the list gave us.
-        if (!cancelled && (err as { response?: { status?: number } })?.response?.status === 404) setDetailState('missing');
+        if (cancelled) return;
+        if ((err as { response?: { status?: number } })?.response?.status === 404) setDetailState('missing');
+        else setDetailState('failed');   // with no copy from the list, say so rather than a skeleton forever
       });
     return () => { cancelled = true; };
   }, [recipeId]);
@@ -218,9 +220,9 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
     const missingIngredients = missingMatches(recipe);
     if (missingIngredients.length === 0) return;
     try {
-      await addToShoppingList(missingIngredients.map(ing => ({ name: matchDisplayName(ing), quantity: 1, category: 'Recipe Ingredients' }))); // i18n-ignore: stored shopping category (data)
-      showSuccess(((missingIngredients.length) === 1 ? `Added ${missingIngredients.length} item to your shopping list.` : `Added ${missingIngredients.length} items to your shopping list.`));
-    } catch (err) { console.error('Failed to add items to shopping list:', err); }
+      const added = (await addToShoppingList(missingIngredients.map(ing => ({ name: matchDisplayName(ing), quantity: 1, category: 'Recipe Ingredients' })))).length; // i18n-ignore: stored shopping category (data)
+      showSuccess(added === 0 ? "They're already on your shopping list." : added === 1 ? `Added ${added} item to your shopping list.` : `Added ${added} items to your shopping list.`);
+    } catch (err) { toast.error((err as Error).message); }
   };
 
   // The app toast (announced to screen readers); this page used to draw its own fixed banner.
@@ -230,7 +232,15 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
   if (recipeId) {
     // Deep-linked straight to a recipe: nothing to show until the fetch lands.
     if (detailState === 'missing') return <RecipeNotFound colors={colors} onBack={() => navigate('/recipes')} />;
-    if (!selectedRecipe || String(selectedRecipe.id) !== recipeId) return <div style={{ padding: spacing.xl }}><RecipeSkeleton count={1} /></div>;
+    if (!selectedRecipe || String(selectedRecipe.id) !== recipeId) {
+      if (detailState === 'failed') return (
+        <div role="alert" style={{ padding: spacing.xl, color: colors.textPrimary }}>
+          <p style={{ margin: `0 0 ${spacing.md}` }}>We couldn't load this recipe. Check your connection and try again.</p>
+          <button type="button" onClick={() => navigate(0)} style={{ minHeight: 44, padding: '0 18px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+        </div>
+      );
+      return <div style={{ padding: spacing.xl }}><RecipeSkeleton count={1} /></div>;
+    }
     // Keyed on the fetch landing: the view keeps its own state (notes, favourite), seeded from the full recipe.
     return <RecipeDetailView key={`${recipeId}-${detailState}`} recipe={selectedRecipe} colors={colors} onBack={() => navigate('/recipes')} onToggleFavorite={handleToggleFavorite} showSuccess={showSuccess} />;
   }
@@ -247,7 +257,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg, gap: spacing.md, flexWrap: 'wrap' }}>
         <div style={{ flex: '1', maxWidth: '400px', minWidth: '200px', height: '44px', background: colors.card, border: `1px solid ${colors.border}`, borderRadius: borderRadius.md, padding: '0 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Search size={16} color={colors.textSecondary} />
-          <input aria-label="Search recipes" placeholder="Search recipes..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSearch()} style={{ flex: 1, border: 'none', background: 'none', fontSize: '14px', outline: 'none', fontFamily: 'inherit', color: colors.textPrimary }} />
+          <input aria-label="Search recipes" placeholder="Search recipes..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSearch()} style={{ flex: 1, border: 'none', background: 'none', fontSize: '14px', outline: 'none', fontFamily: 'inherit', color: colors.textPrimary }} />
         </div>
         {/* One filled button (New recipe), and the rarer actions (match again, sync from a recipe app, recipe app
             settings) behind More. */}
@@ -290,15 +300,15 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
       </div>}
 
       {error && (
-        <div style={{ padding: spacing.md, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: borderRadius.md, color: '#ef4444', fontSize: '14px', marginBottom: spacing.lg, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div role="alert" style={{ padding: spacing.md, background: colors.card, border: `1px solid ${colors.danger}`, borderRadius: borderRadius.md, color: colors.expiredText, fontSize: '14px', marginBottom: spacing.lg, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>{error}</span>
-          <button onClick={() => setError(null)} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: spacing.xs }}><X size={16} /></button>
+          <button onClick={() => setError(null)} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: colors.expiredText, cursor: 'pointer', padding: spacing.xs, minWidth: 44, minHeight: 44 }}><X size={16} aria-hidden="true" /></button>
         </div>
       )}
 
       {loading && <RecipeSkeleton count={4} />}
 
-      {!loading && recipes.length === 0 && (
+      {!loading && !error && recipes.length === 0 && (
         <div style={{ background: colors.card, border: `1px solid ${colors.border}`, borderRadius: borderRadius.lg }}>
           <EmptyState
             icon={filterCounts.all === 0 ? undefined : EMPTY_ICON[filterMode] ?? Search}
@@ -308,7 +318,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
                 ? "No recipes yet"
                 : filterMode === 'expiring' ? "Nothing expiring needs a recipe"
                 : filterMode === 'canMake' ? "Nothing you can cook right now"
-                : filterMode === 'favorites' ? "No favourites yet"
+                : filterMode === 'favorites' ? "No favorites yet"
                 : "No recipes match that search"
             }
             body={

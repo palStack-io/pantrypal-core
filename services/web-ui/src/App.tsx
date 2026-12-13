@@ -41,7 +41,8 @@ const KNOWN_ROUTES = ['/', '/inventory', '/add', '/check-in', '/make-food-last',
 
 function isKnownRoute(pathname: string): boolean {
   // A recipe has its own address: /recipes/<id> (one segment; RecipeNotFound answers an unknown id).
-  return KNOWN_ROUTES.includes(pathname) || /^\/recipes\/[^/]+$/.test(pathname);
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;   // /recipes/ is /recipes
+  return KNOWN_ROUTES.includes(path) || /^\/recipes\/[^/]+$/.test(path);
 }
 
 function AppContent() {

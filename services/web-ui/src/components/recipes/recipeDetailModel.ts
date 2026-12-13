@@ -118,5 +118,5 @@ export function readiness(recipe: Recipe, rows: IngredientRow[]): number | null 
 
 /** "Cooked 4 times" only when it is true; "last made" only when there is a date. Never "never" beside a count. */
 export function cookedFacts(recipe: Recipe): { times: number; lastMade: string | null } {
-  return { times: recipe.times_cooked || 0, lastMade: recipe.last_made || null };
+  return { times: recipe.times_cooked || 0, lastMade: recipe.last_cooked || null };   // the server calls it last_cooked
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChefHat } from 'lucide-react';
 import { getColors } from '../../colors';
+import { useToast } from '../Toast';
 import { useTheme } from '../../context/ThemeContext';
 import { scaleSaveRecipe, markCooked } from '../../api';
 import type { Recipe } from './types';
@@ -25,6 +26,7 @@ interface RecipeDetailViewProps {
  */
 export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, showSuccess }: RecipeDetailViewProps) {
   const { isDark } = useTheme();
+  const toast = useToast();
   const original = recipe.servings || 1;
   const [servings, setServings] = useState(original);
   const [savingScale, setSavingScale] = useState(false);
@@ -37,7 +39,7 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
     if (cooking) return;
     setCooking(true);
     try { await markCooked(recipe.id); showSuccess("Marked as cooked."); }
-    catch (err) { console.error('Mark cooked failed:', err); }
+    catch { toast.error("That didn't save. Try again."); }
     finally { setCooking(false); }
   };
 
@@ -57,7 +59,7 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
   const saveScaled = async () => {
     setSavingScale(true);
     try { await scaleSaveRecipe(recipe.id, servings); showSuccess(((servings) === 1 ? `Scaled copy (${servings} serving) saved.` : `Scaled copy (${servings} servings) saved.`)); }
-    catch (err) { console.error('Scale save failed:', err); }
+    catch { toast.error("We couldn't save the scaled copy. Try again."); }
     finally { setSavingScale(false); }
   };
 
@@ -68,8 +70,8 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
     try {
       const names = toBuy.map(r => r.name.charAt(0).toUpperCase() + r.name.slice(1));
       const results = await addToShoppingList(names.map(name => ({ name, quantity: 1, category: 'Recipe Ingredients' }))); // i18n-ignore: stored shopping category (data)
-      showSuccess(((results.length) === 1 ? `Added ${results.length} item to your shopping list.` : `Added ${results.length} items to your shopping list.`));
-    } catch (err) { console.error('Failed to add items to the shopping list:', err); }
+      showSuccess(results.length === 0 ? "They're already on your shopping list." : results.length === 1 ? `Added ${results.length} item to your shopping list.` : `Added ${results.length} items to your shopping list.`);
+    } catch (err) { toast.error((err as Error).message); }
     finally { setAdding(false); }
   };
 

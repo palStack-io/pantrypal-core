@@ -26,7 +26,7 @@ export interface Recipe {
   external_provider?: string | null;
   system_recipe?: boolean;
   times_cooked?: number;
-  last_made?: string;
+  last_cooked?: string | null;
   notes?: string;
   external_url?: string | null;
   author?: string | null;

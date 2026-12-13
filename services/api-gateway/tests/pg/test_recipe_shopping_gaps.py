@@ -13,7 +13,7 @@ def _run(coro):
 def inventory(monkeypatch):
     """The inventory service, faked: its items, and what was posted to the shopping list."""
     import httpx
-    state = {"items": [], "posted": []}
+    state = {"items": [], "posted": [], "list": [], "down": False}
 
     class FakeClient:
         def __init__(self, *a, **k):
@@ -26,9 +26,15 @@ def inventory(monkeypatch):
             return False
 
         async def get(self, url, **k):
+            if state["down"]:
+                raise httpx.ConnectError("down")
+            if url.endswith("/shopping-list"):
+                return httpx.Response(200, json=state["list"], request=httpx.Request("GET", url))
+            assert url.endswith("/items"), url
             return httpx.Response(200, json=state["items"], request=httpx.Request("GET", url))
 
         async def post(self, url, json=None, **k):
+            assert url.endswith("/shopping-list"), url
             state["posted"].append(json)
             return httpx.Response(200, json={"id": len(state["posted"])}, request=httpx.Request("POST", url))
 
@@ -76,3 +82,26 @@ def test_gaps_of_an_unknown_recipe_is_404(db, make_user, inventory):
     with pytest.raises(HTTPException) as e:
         _run(get_shopping_gaps("nope", current_user=make_user(db), db=db))
     assert e.value.status_code == 404
+
+
+def test_add_to_shopping_list_skips_what_is_already_waiting(db, make_user, inventory):
+    from app.routes.recipes import add_gaps_to_shopping_list
+    inventory["list"] = [{"name": "  BUTTER ", "checked": False}, {"name": "chives", "checked": True}]
+    user, rid = _recipe(db, make_user)
+    out = _run(add_gaps_to_shopping_list(rid, current_user=user, db=db))
+    assert sorted(p["name"].lower() for p in inventory["posted"]) == ["chives", "eggs"]
+    assert out["already_on_list"] == 1
+
+
+def test_inventory_down_is_503_not_everything_missing(db, make_user, inventory):
+    from app.routes.recipes import get_shopping_gaps
+    user, rid = _recipe(db, make_user)
+    inventory["down"] = True
+    with pytest.raises(HTTPException) as e:
+        _run(get_shopping_gaps(rid, current_user=user, db=db))
+    assert e.value.status_code == 503
+
+
+def test_missing_names_are_clean_and_once():
+    from app.routes.recipes import _missing_names
+    assert _missing_names(["  Eggs ", "eggs", {"item": ""}, {}, {"name": "Salt"}, None, 3]) == ["Eggs", "Salt"]

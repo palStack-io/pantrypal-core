@@ -3,7 +3,6 @@ import { FillRing, Count, Pop } from '../../vendor/palstack-motion-kit';
 import { getColors } from '../../colors';
 import { isSafeExternalUrl } from '../../utils/validators';
 import { providerLabel } from '../../utils/importOutcome';
-import { parseLocalDate } from '../../utils/dateUtils';
 import * as format from '../../utils/format';
 import type { Recipe } from './types';
 
@@ -107,7 +106,7 @@ export function RecipeHero(p: RecipeHeroProps) {
         <span style={{ fontSize: 13, color: colors.textTertiary }}>
           {source}
           {times > 0 && <> · {((times) === 1 ? `Cooked once` : `Cooked ${times} times`)}</>}
-          {recipe.last_made && <> · {`Last made ${format.date(parseLocalDate(recipe.last_made), { month: 'short', day: 'numeric' })}`}</>}
+          {recipe.last_cooked && <> · {`Last made ${format.date(new Date(recipe.last_cooked), { month: 'short', day: 'numeric' })}`}</>}
         </span>
 
         {facts.length > 0 && (
