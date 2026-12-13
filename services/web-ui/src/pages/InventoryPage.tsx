@@ -171,7 +171,15 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
 
   return (
     <div style={{ padding: spacing.xl }}>
-      <div style={{ marginBottom: spacing.xl }}><h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1></div>
+<div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, flexWrap: 'wrap' }}>
+        <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1>
+        {/* The side nav's Add New Item went with the old nav; this holds the place (and the tour's anchor) until the
+            inventory page itself is ported with hosted's add button. */}
+        <button id="tour-add-item" type="button" onClick={() => navigate('/add')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: spacing.xs, minHeight: '44px', padding: `0 ${spacing.lg}`, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}>
+          <Plus size={18} aria-hidden="true" /> Add item
+        </button>
+      </div>
 
       {error && <Alert type="error" message={error} />}
 

@@ -40,3 +40,18 @@ describe('the app shell', () => {
     expect(await screen.findByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
   });
 });
+
+describe('inventory', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('pantrypal_tour_completed', 'true');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });
+
+  it('has an Add item button once the list has loaded (the old side nav had the only one)', async () => {
+    render(<App />);
+    await screen.findByLabelText('Group by:');   // the loaded list, not the loading skeleton
+    expect(screen.getByRole('button', { name: /add item/i })).toBeInTheDocument();
+  });
+});
