@@ -150,6 +150,29 @@ def authenticate_user(username: str, password: str) -> Optional[Dict]:
         db.close()
 
 
+def login_payload_for(user_id: str) -> Optional[Dict]:
+    """The same user payload as authenticate_user, for a sign-in that already proved who it is (a passkey).
+    None for a missing or inactive account, so a switched-off account cannot sign in with a passkey either."""
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user or not user.is_active:
+            return None
+        user.last_login_at = datetime.utcnow()
+        db.commit()
+        return {
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "full_name": user.full_name,
+            "is_admin": user.is_admin,
+            "is_demo": user.is_demo,
+            "onboarding_done": user.onboarding_done,
+        }
+    finally:
+        db.close()
+
+
 def create_session(
     user_id: str,
     ip_address: Optional[str] = None,

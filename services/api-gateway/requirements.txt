@@ -27,3 +27,6 @@ recipe-scrapers==15.14.0
 curl_cffi==0.17.0  # Chrome-like retry when a recipe site blocks the plain fetch (url_safety.py)
 beautifulsoup4==4.15.0  # recipe-scrapers 15 needs >=4.13.1
 lxml==5.3.0
+# Passkeys (catch-up Task 14)
+webauthn==2.2.0
+cbor2==5.6.5

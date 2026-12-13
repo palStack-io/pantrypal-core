@@ -93,26 +93,8 @@ async def auth_status():
 # AUTHENTICATION ENDPOINTS (Login/Logout/Register)
 # ============================================================================
 
-@router.post("/api/auth/login")
-@limiter.limit("10/minute")
-async def login(request: Request, body: LoginRequest, response: Response):
-    """Login with username and password (works in 'full' or 'smart' mode)"""
-    if AUTH_MODE not in ["full", "smart"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Login not available in '{AUTH_MODE}' mode. Set AUTH_MODE=full or smart to enable."
-        )
-
-    user = pg_auth.authenticate_user(body.username, body.password)
-
-    if not user:
-        ip_address = request.client.host if request.client else "unknown"
-        logger.warning("AUDIT failed_login username=%s ip=%s", body.username, ip_address)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password"
-        )
-
+def _start_session(request: Request, response: Response, user: dict) -> dict:
+    """Everything after the credentials check, shared by password and passkey sign-in (catch-up Task 14)."""
     # Check if email is verified (only if email is configured)
     if is_email_configured():
         if not pg_auth.is_email_verified(user["id"]):
@@ -167,6 +149,29 @@ async def login(request: Request, body: LoginRequest, response: Response):
         response_data["demo_warning"] = "Demo account - you will be automatically logged out after 10 minutes"
 
     return response_data
+
+
+@router.post("/api/auth/login")
+@limiter.limit("10/minute")
+async def login(request: Request, body: LoginRequest, response: Response):
+    """Login with username and password (works in 'full' or 'smart' mode)"""
+    if AUTH_MODE not in ["full", "smart"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Login not available in '{AUTH_MODE}' mode. Set AUTH_MODE=full or smart to enable."
+        )
+
+    user = pg_auth.authenticate_user(body.username, body.password)
+
+    if not user:
+        ip_address = request.client.host if request.client else "unknown"
+        logger.warning("AUDIT failed_login username=%s ip=%s", body.username, ip_address)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password"
+        )
+
+    return _start_session(request, response, user)
 
 @router.post("/api/auth/logout")
 async def logout(

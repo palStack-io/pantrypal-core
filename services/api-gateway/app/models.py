@@ -4,7 +4,7 @@ PostgreSQL database models with full offline recipe support
 """
 from sqlalchemy import (
     Column, Integer, String, DateTime, Boolean, Date, Text,
-    ForeignKey, DECIMAL, JSON, UniqueConstraint, Index
+    ForeignKey, DECIMAL, JSON, UniqueConstraint, Index, LargeBinary, BigInteger
 )
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
@@ -521,3 +521,31 @@ class MealPlanEntry(Base):
     __table_args__ = (
         Index('idx_meal_plan_date', 'plan_date'),
     )
+
+
+class UserPasskey(Base):
+    """A passkey a person added (catch-up Task 14). The public key only; deleted with the user (ON DELETE CASCADE)."""
+    __tablename__ = "user_passkeys"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    credential_id = Column(String(1400), nullable=False, unique=True)
+    public_key = Column(LargeBinary, nullable=False)
+    sign_count = Column(BigInteger, nullable=False, default=0)
+    user_handle = Column(String(100), nullable=False)
+    name = Column(String(80), nullable=False, default="Passkey")
+    transports = Column(String(200), nullable=True)
+    backed_up = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    last_used_at = Column(DateTime, nullable=True)
+
+
+class PasskeyChallenge(Base):
+    """A passkey challenge: single use, two minutes. `user_id` only when adding a passkey."""
+    __tablename__ = "passkey_challenges"
+
+    id = Column(String(64), primary_key=True)
+    challenge = Column(String(200), nullable=False)
+    purpose = Column(String(10), nullable=False)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    expires_at = Column(DateTime, nullable=False, index=True)

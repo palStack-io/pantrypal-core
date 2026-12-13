@@ -120,6 +120,9 @@ services:
       OIDC_DISCOVERY_URL: ""
       OIDC_SCOPES: "openid profile email"
       OIDC_AUTO_LINK: "true"
+      WEBAUTHN_RP_ID: ""          # your pantryPal domain, to turn passkeys on
+      WEBAUTHN_ORIGINS: ""
+      WEBAUTHN_RP_NAME: "pantryPal"
       OIDC_AUTO_CREATE: "true"
 
       # ── Email / SMTP (leave blank to disable email features) ──────────────

@@ -23,7 +23,7 @@ from .local_storage_service import get_local_storage_service
 # Import routers
 from .routes import images, meal_plan, recipes
 from .routes import auth as auth_routes
-from .routes import checkin, homeassistant, inventory, items, misc, notifications, shopping, shopping_stores, user_admin, users, tips
+from .routes import checkin, homeassistant, inventory, items, misc, notifications, passkeys, shopping, shopping_stores, user_admin, users, tips
 from .gateway_common import AUTH_MODE, limiter  # noqa: F401  (re-exported for tests and scripts)
 
 app = FastAPI(title="PantryPal API Gateway", version="2.0.0")
@@ -81,7 +81,7 @@ app.include_router(images.router)
 app.include_router(recipes.router)
 app.include_router(meal_plan.router)
 # The routes that used to live in this file, in their old order (FastAPI matches in registration order).
-for _module in (misc, auth_routes, users, items, shopping, shopping_stores, homeassistant, notifications, user_admin, inventory, checkin, tips):
+for _module in (misc, auth_routes, passkeys, users, items, shopping, shopping_stores, homeassistant, notifications, user_admin, inventory, checkin, tips):
     app.include_router(_module.router)
 
 # CORS: the web app is served from the same origin as the API and needs none.

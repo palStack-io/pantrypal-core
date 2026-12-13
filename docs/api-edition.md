@@ -48,6 +48,9 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `POST` | `/api/auth/keys` |
 | `DELETE` | `/api/auth/keys/{key_id}` |
 | `POST` | `/api/auth/keys/{key_id}/revoke` |
+| `POST` | `/api/auth/passkey/options` |
+| `GET` | `/api/auth/passkey/status` |
+| `POST` | `/api/auth/passkey/verify` |
 | `POST` | `/api/auth/login` |
 | `POST` | `/api/auth/logout` |
 | `GET` | `/api/auth/me` |
@@ -125,6 +128,11 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `POST` | `/api/notifications/preferences` |
 | `GET` | `/api/prices/by-store` |
 | `GET` | `/api/prices/last` |
+| `GET` | `/api/passkeys` |
+| `POST` | `/api/passkeys/register/options` |
+| `POST` | `/api/passkeys/register/verify` |
+| `DELETE` | `/api/passkeys/{passkey_id}` |
+| `PUT` | `/api/passkeys/{passkey_id}` |
 | `POST` | `/api/recipes` |
 | `GET` | `/api/recipes/` |
 | `GET` | `/api/recipes/expiring` |

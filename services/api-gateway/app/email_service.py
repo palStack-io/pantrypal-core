@@ -327,3 +327,21 @@ def send_welcome_email(to_email: str, username: str, base_url: str, reset_token:
     """
     
     send_email(to_email, subject, html_content, text_content)
+
+
+def send_passkey_added_email(to_email: str, username: str, base_url: str, passkey_name: str):
+    """A passkey was added (catch-up Task 14). If it was not them: remove it and change the password."""
+    import html as _html
+    greeting = f"Hi {_html.escape(username)}," if username else "Hi there,"
+    name = _html.escape(passkey_name)
+    html_content = f"""<!DOCTYPE html><html><body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333;">
+    <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+      <h2>{greeting}</h2>
+      <p>A passkey called <strong>{name}</strong> was just added to your pantryPal account. You can now sign in with your
+      fingerprint, face or device PIN.</p>
+      <p><a href="{base_url}/settings?tab=security">Open Settings</a></p>
+      <p style="color: #6b7280; font-size: 14px;">Not you? Remove it in Settings, Security and change your password.</p>
+    </div></body></html>"""
+    text_content = (f"A passkey called {passkey_name} was just added to your pantryPal account. "
+                    f"Not you? Remove it in Settings ({base_url}/settings?tab=security) and change your password.")
+    send_email(to_email, "A passkey was added to your pantryPal account", html_content, text_content)

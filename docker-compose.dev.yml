@@ -111,6 +111,10 @@ services:
       - OIDC_DISCOVERY_URL=${OIDC_DISCOVERY_URL:-}
       - OIDC_SCOPES=${OIDC_SCOPES:-openid profile email}
       - OIDC_AUTO_LINK=${OIDC_AUTO_LINK:-true}
+      - WEBAUTHN_RP_ID=${WEBAUTHN_RP_ID:-}
+      - WEBAUTHN_ORIGINS=${WEBAUTHN_ORIGINS:-}
+      - WEBAUTHN_RP_NAME=${WEBAUTHN_RP_NAME:-pantryPal}
+      - WEBAUTHN_SECRET=${WEBAUTHN_SECRET:-}
       - OIDC_AUTO_CREATE=${OIDC_AUTO_CREATE:-true}
       # CORS: the web app needs none (same origin). Empty = only APP_URL's origin.
       # "*" = any origin without credentials, or a comma-separated list of origins.
