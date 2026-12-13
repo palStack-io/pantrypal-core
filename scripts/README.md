@@ -38,8 +38,17 @@ and can be ignored.
 
 ## Unit tests
 
+From the repository root, with Docker running:
+
 ```bash
-cd services/api-gateway
-pip install -r requirements.txt pytest
-pytest tests/ -q -p no:asyncio
+scripts/test-env            # starts a throwaway Postgres (127.0.0.1:5437), runs both services' pytest, Postgres tests included
+scripts/test-env test -k upgrade    # extra arguments go to pytest
+scripts/test-env down       # removes the database container
+PYTHON=.venv/bin/python scripts/test-env   # use a virtualenv with both services' requirements (and requirements-dev.txt)
 ```
+
+Without Docker, `sh scripts/pytest-all.sh` runs the same suites and skips the Postgres tests.
+The Postgres tests include the upgrade tests: they load the schema of an older release
+(`services/api-gateway/tests/pg/fixtures/`), run each service's start-up migrations, and check no row or column is lost.
+
+The web app: `cd services/web-ui && npm ci && npm test` (the `node --test` files, then vitest).

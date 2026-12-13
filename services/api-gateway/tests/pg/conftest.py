@@ -4,7 +4,8 @@ Postgres-backed fixtures.
 The parent tests/conftest.py stubs app.database so pure-unit tests need no
 infrastructure. These tests need the real thing, so this removes the stub and
 points SQLAlchemy at PG_TEST_URL. With no reachable database the directory is
-skipped, so a plain `pytest tests/` still passes on a laptop.
+skipped, so a plain `pytest tests/` still passes on a laptop; with PG_TEST_REQUIRED=1 (CI, scripts/test-env) it
+fails instead, so the Postgres leg can never be skipped by accident.
 """
 import os
 import sys
@@ -14,12 +15,19 @@ import pytest
 from sqlalchemy import text
 
 PG_URL = os.environ.get("PG_TEST_URL", "")
+PG_REQUIRED = os.environ.get("PG_TEST_REQUIRED") == "1"
+
+
+def _unavailable(reason):
+    if PG_REQUIRED:
+        pytest.fail(f"PG_TEST_REQUIRED=1 but {reason}", pytrace=False)
+    pytest.skip(reason)
 
 
 @pytest.fixture(scope="session")
 def pg_engine():
     if not PG_URL:
-        pytest.skip("PG_TEST_URL not set")
+        _unavailable("PG_TEST_URL not set")
 
     from sqlalchemy import create_engine
     engine = create_engine(PG_URL, pool_pre_ping=True)
@@ -27,7 +35,7 @@ def pg_engine():
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
     except Exception as exc:                      # unreachable DB -> skip, don't fail
-        pytest.skip(f"Postgres not reachable at PG_TEST_URL: {exc}")
+        _unavailable(f"Postgres not reachable at PG_TEST_URL: {exc}")
 
     for name in list(sys.modules):
         if name == "app.database" or name.startswith("app.routes"):
