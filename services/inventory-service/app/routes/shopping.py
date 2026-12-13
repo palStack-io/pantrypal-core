@@ -1,0 +1,190 @@
+from datetime import datetime, date, timedelta
+from typing import List
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.models import ItemDB, ShoppingListDB
+from app.schemas import ShoppingListCreate, ShoppingListResponse, ShoppingListUpdate
+
+router = APIRouter()
+
+# ============================================================================
+# SHOPPING LIST ENDPOINTS
+# ============================================================================
+
+@router.post("/shopping-list", response_model=ShoppingListResponse)
+async def create_shopping_list_item(item: ShoppingListCreate, db: Session = Depends(get_db)):
+    """Add an item to the shopping list"""
+    db_item = ShoppingListDB(**item.model_dump())
+    db.add(db_item)
+    db.commit()
+    db.refresh(db_item)
+    return db_item
+
+@router.get("/shopping-list", response_model=List[ShoppingListResponse])
+async def get_shopping_list(include_checked: bool = False, db: Session = Depends(get_db)):
+    """Get all shopping list items"""
+    query = db.query(ShoppingListDB)
+    if not include_checked:
+        query = query.filter(ShoppingListDB.checked == False)
+    items = query.order_by(ShoppingListDB.added_date.desc()).all()
+    return items
+
+@router.get("/shopping-list/{item_id}", response_model=ShoppingListResponse)
+async def get_shopping_list_item(item_id: int, db: Session = Depends(get_db)):
+    """Get a specific shopping list item"""
+    item = db.query(ShoppingListDB).filter(ShoppingListDB.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Shopping list item not found")
+    return item
+
+@router.put("/shopping-list/{item_id}", response_model=ShoppingListResponse)
+async def update_shopping_list_item(item_id: int, item_update: ShoppingListUpdate, db: Session = Depends(get_db)):
+    """Update a shopping list item"""
+    db_item = db.query(ShoppingListDB).filter(ShoppingListDB.id == item_id).first()
+    if not db_item:
+        raise HTTPException(status_code=404, detail="Shopping list item not found")
+
+    update_data = item_update.dict(exclude_unset=True)
+
+    # If marking as checked, set checked_date
+    if update_data.get('checked') == True and not db_item.checked:
+        db_item.checked_date = datetime.utcnow()
+    elif update_data.get('checked') == False:
+        db_item.checked_date = None
+
+    for field, value in update_data.items():
+        setattr(db_item, field, value)
+
+    db_item.updated_date = datetime.utcnow()
+    db.commit()
+    db.refresh(db_item)
+    return db_item
+
+# Must be declared before DELETE /shopping-list/{item_id}, or FastAPI matches
+# "clear-checked" as an item_id and rejects it with a 422.
+@router.delete("/shopping-list/clear-checked")
+async def clear_checked_items(db: Session = Depends(get_db)):
+    """Delete all checked items from shopping list"""
+    deleted = db.query(ShoppingListDB).filter(ShoppingListDB.checked == True).delete()
+    db.commit()
+    return {"message": f"Cleared {deleted} checked items", "deleted_count": deleted}
+
+@router.delete("/shopping-list/{item_id}")
+async def delete_shopping_list_item(item_id: int, db: Session = Depends(get_db)):
+    """Delete a shopping list item"""
+    db_item = db.query(ShoppingListDB).filter(ShoppingListDB.id == item_id).first()
+    if not db_item:
+        raise HTTPException(status_code=404, detail="Shopping list item not found")
+    db.delete(db_item)
+    db.commit()
+    return {"message": "Shopping list item deleted successfully", "id": item_id}
+
+@router.post("/shopping-list/from-inventory/{inventory_id}", response_model=ShoppingListResponse)
+async def add_from_inventory(inventory_id: int, db: Session = Depends(get_db)):
+    """Add an item to shopping list from inventory"""
+    inventory_item = db.query(ItemDB).filter(ItemDB.id == inventory_id).first()
+    if not inventory_item:
+        raise HTTPException(status_code=404, detail="Inventory item not found")
+
+    # Check if already in shopping list
+    existing = db.query(ShoppingListDB).filter(
+        ShoppingListDB.inventory_item_id == inventory_id,
+        ShoppingListDB.checked == False
+    ).first()
+
+    if existing:
+        # Update quantity instead of creating duplicate
+        existing.quantity += 1
+        existing.updated_date = datetime.utcnow()
+        db.commit()
+        db.refresh(existing)
+        return existing
+
+    # Create new shopping list item
+    shopping_item = ShoppingListDB(
+        name=inventory_item.name,
+        brand=inventory_item.brand,
+        category=inventory_item.category,
+        quantity=1,
+        notes=f"From inventory: {inventory_item.location}",
+        inventory_item_id=inventory_id
+    )
+    db.add(shopping_item)
+    db.commit()
+    db.refresh(shopping_item)
+    return shopping_item
+
+@router.post("/shopping-list/add-checked-to-inventory")
+async def add_checked_to_inventory(db: Session = Depends(get_db)):
+    """Move all checked shopping list items to inventory"""
+    checked_items = db.query(ShoppingListDB).filter(ShoppingListDB.checked == True).all()
+
+    if not checked_items:
+        return {"message": "No checked items to add", "added_count": 0}
+
+    added_count = 0
+    for shopping_item in checked_items:
+        # Create inventory item
+        inventory_item = ItemDB(
+            name=shopping_item.name,
+            brand=shopping_item.brand,
+            category=shopping_item.category,
+            quantity=shopping_item.quantity,
+            notes=shopping_item.notes,
+            manually_added=True,
+            location="Basement Pantry"  # Default location
+        )
+        db.add(inventory_item)
+        added_count += 1
+
+    # Delete checked items from shopping list
+    db.query(ShoppingListDB).filter(ShoppingListDB.checked == True).delete()
+
+    db.commit()
+    return {"message": f"Added {added_count} items to inventory", "added_count": added_count}
+
+@router.post("/shopping-list/suggest-low-stock")
+async def suggest_low_stock(db: Session = Depends(get_db)):
+    """Add low stock and expiring items to shopping list"""
+    # Get items with quantity 0 or 1
+    low_stock_items = db.query(ItemDB).filter(ItemDB.quantity <= 1).all()
+
+    # Get expiring items (within 7 days)
+    cutoff_date = date.today() + timedelta(days=7)
+    expiring_items = db.query(ItemDB).filter(
+        ItemDB.expiry_date.isnot(None),
+        ItemDB.expiry_date <= cutoff_date
+    ).all()
+
+    # Combine and deduplicate
+    items_to_add = {item.id: item for item in low_stock_items}
+    items_to_add.update({item.id: item for item in expiring_items})
+
+    added_count = 0
+    for inventory_item in items_to_add.values():
+        # Check if already in shopping list
+        existing = db.query(ShoppingListDB).filter(
+            ShoppingListDB.inventory_item_id == inventory_item.id,
+            ShoppingListDB.checked == False
+        ).first()
+
+        if existing:
+            continue
+
+        # Add to shopping list
+        shopping_item = ShoppingListDB(
+            name=inventory_item.name,
+            brand=inventory_item.brand,
+            category=inventory_item.category,
+            quantity=1,
+            notes=f"Low stock/expiring: {inventory_item.location}",
+            inventory_item_id=inventory_item.id
+        )
+        db.add(shopping_item)
+        added_count += 1
+
+    db.commit()
+    return {"message": f"Added {added_count} items to shopping list", "added_count": added_count}

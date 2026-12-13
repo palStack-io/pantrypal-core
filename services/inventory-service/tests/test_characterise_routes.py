@@ -282,3 +282,44 @@ def test_seeds_are_idempotent(session_factory):
         assert db.query(main.LocationDB).count() == len(main.LOCATIONS_SEED)
     finally:
         db.close()
+
+
+def test_demo_inventory_seeds_once(session_factory):
+    db = session_factory()
+    try:
+        main.seed_demo_inventory(db)
+        count = db.query(main.ItemDB).count()
+        assert count == len(main.DEMO_INVENTORY_ITEMS) > 0
+        main.seed_demo_inventory(db)                       # an install with items is left alone
+        assert db.query(main.ItemDB).count() == count
+    finally:
+        db.close()
+
+
+def test_backup_writes_the_csv_and_drops_old_files(session_factory, tmp_path, monkeypatch):
+    import os
+    import time
+
+    from app import scheduler
+    monkeypatch.setattr(scheduler, "BACKUP_PATH", str(tmp_path))
+    old = tmp_path / "pantrypal_backup_2000-01-01_000000.csv"
+    old.write_text("old")
+    long_ago = time.time() - 60 * 60 * 24 * 365
+    os.utime(old, (long_ago, long_ago))
+    db = session_factory()
+    try:
+        scheduler.save_backup(db)
+    finally:
+        db.close()
+    files = sorted(p.name for p in tmp_path.iterdir())
+    assert len(files) == 1 and files[0].startswith("pantrypal_backup_") and files[0] != old.name
+    assert (tmp_path / files[0]).read_text().startswith("Name,Barcode,Quantity")
+
+
+def test_backup_scheduler_stays_off_by_default(monkeypatch):
+    from app import scheduler
+    started = []
+    monkeypatch.setattr(scheduler, "BackgroundScheduler", lambda: started.append(1))
+    monkeypatch.setattr(scheduler, "BACKUP_ENABLED", False)
+    scheduler.start_backup_scheduler()
+    assert started == []

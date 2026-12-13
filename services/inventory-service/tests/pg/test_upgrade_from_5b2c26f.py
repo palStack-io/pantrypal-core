@@ -2,6 +2,7 @@
 column missing. Each task that adds an inventory column or table extends this."""
 from sqlalchemy import text
 
+from app import db as app_db
 from app import main
 
 from .conftest import upgrade
@@ -9,7 +10,7 @@ from .conftest import upgrade
 
 def _start_inventory_on(engine, monkeypatch):
     """What the service's start-up does to its database (create_all, run_migrations, the seeds)."""
-    monkeypatch.setattr(main, "engine", engine)
+    monkeypatch.setattr(app_db, "engine", engine)     # run_migrations() reads the engine from app.db
     main.Base.metadata.create_all(bind=engine)
     main.run_migrations()
     from sqlalchemy.orm import sessionmaker
