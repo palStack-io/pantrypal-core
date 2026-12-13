@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.categorize import auto_categorize
 from app.db import get_db
+from app.expiry import apply_expiry_filter, apply_item_order
 from app.models import ItemDB
 from app.schemas import ItemCreate, ItemResponse, ItemUpdate
 
@@ -23,14 +24,25 @@ async def create_item(item: ItemCreate, db: Session = Depends(get_db)):
     return db_item
 
 @router.get("/items")
-async def get_items(location: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, offset: int = 0, db: Session = Depends(get_db)):
+async def get_items(location: Optional[str] = None, category: Optional[str] = None, expiry: Optional[str] = None,
+                    search: Optional[str] = None, sort: Optional[str] = None, limit: Optional[int] = None,
+                    offset: int = 0, db: Session = Depends(get_db)):
+    """List items, filtered on the server so filters cover the whole pantry, not one page.
+
+    `expiry` is one of expired | expiring | fresh | none; `sort=expiry` orders by date, soonest first. An unknown value
+    is ignored rather than rejected, so a stale bookmark still shows the pantry.
+    """
     query = db.query(ItemDB)
     if location:
         query = query.filter(ItemDB.location == location)
+    if category:
+        query = query.filter(ItemDB.category == category)
+    if expiry:
+        query = apply_expiry_filter(query, expiry, ItemDB)
     if search:
         search_term = f"%{search}%"
         query = query.filter((ItemDB.name.ilike(search_term)) | (ItemDB.brand.ilike(search_term)) | (ItemDB.barcode.ilike(search_term)))
-    query = query.order_by(ItemDB.updated_date.desc())
+    query = apply_item_order(query, sort, ItemDB)
     if limit is not None:
         total = query.count()
         items = query.offset(offset).limit(limit).all()

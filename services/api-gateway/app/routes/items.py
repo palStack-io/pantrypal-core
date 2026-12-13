@@ -128,11 +128,20 @@ async def add_item_manual(request: ManualAddRequest, auth = Depends(require_writ
         raise HTTPException(status_code=500, detail="Inventory service unavailable")
 
 @router.get("/api/items")
-async def get_items(location: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, offset: int = 0, auth = Depends(get_current_auth)):
+async def get_items(location: Optional[str] = None, category: Optional[str] = None, expiry: Optional[str] = None,
+                    search: Optional[str] = None, sort: Optional[str] = None, limit: Optional[int] = None,
+                    offset: int = 0, auth = Depends(get_current_auth)):
+    """Proxy the item list, forwarding every filter so they apply to the whole pantry."""
     try:
         params = {}
         if location:
             params["location"] = location
+        if category:
+            params["category"] = category
+        if expiry:
+            params["expiry"] = expiry
+        if sort:
+            params["sort"] = sort
         if search:
             params["search"] = search
         if limit is not None:
