@@ -133,26 +133,26 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
             {/* Design pass 2026-12-03: the number you can act on opens the list you act on. */}
             {/* The filter lives in App state, not the address, so this is a button (like the side nav's filter rows): a
                 link would open an unfiltered pantry in a new tab. Nothing due this week: just the number. */}
-            {stats.expiring_soon > 0 && onShowExpiring ? (
-            <button type="button" data-testid="insights-hero-link" onClick={onShowExpiring}
-              style={{ display: 'block', textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer', color: 'inherit', borderRadius: borderRadius.md }}>
-            <div style={{ fontSize: '52px', fontWeight: typography.weight.bold, letterSpacing: '-0.035em', lineHeight: 0.95, color: stats.expiring_soon > 0 ? fresh.urgent.fg : fresh.fresh.fg, fontVariantNumeric: 'tabular-nums' }}>
-              <CountUp value={stats.expiring_soon} />
-            </div>
-            <div style={{ fontSize: typography.size.base, fontWeight: typography.weight.semibold, marginTop: spacing.sm, color: colors.textPrimary }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>{((stats.expiring_soon) === 1 ? `item needs using this week` : `items need using this week`)}<ChevronRight size={16} aria-hidden="true" style={{ color: colors.textSecondary }} /></span>
-            </div>
-            </button>
-            ) : (
-            <div>
-            <div style={{ fontSize: '52px', fontWeight: typography.weight.bold, letterSpacing: '-0.035em', lineHeight: 0.95, color: stats.expiring_soon > 0 ? fresh.urgent.fg : fresh.fresh.fg, fontVariantNumeric: 'tabular-nums' }}>
-              <CountUp value={stats.expiring_soon} />
-            </div>
-            <div style={{ fontSize: typography.size.base, fontWeight: typography.weight.semibold, marginTop: spacing.sm, color: colors.textPrimary }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>{((stats.expiring_soon) === 1 ? `item needs using this week` : `items need using this week`)}<ChevronRight size={16} aria-hidden="true" style={{ color: colors.textSecondary }} /></span>
-            </div>
-            </div>
-            )}
+            {(() => {
+              const active = stats.expiring_soon > 0 && !!onShowExpiring;
+              const body = (
+                <>
+                  <span style={{ display: 'block', fontSize: '52px', fontWeight: typography.weight.bold, letterSpacing: '-0.035em', lineHeight: 0.95, color: stats.expiring_soon > 0 ? fresh.urgent.fg : fresh.fresh.fg, fontVariantNumeric: 'tabular-nums' }}>
+                    <CountUp value={stats.expiring_soon} />
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: typography.size.base, fontWeight: typography.weight.semibold, marginTop: spacing.sm, color: colors.textPrimary }}>
+                    {stats.expiring_soon === 1 ? 'item needs using this week' : 'items need using this week'}
+                    {active && <ChevronRight size={16} aria-hidden="true" style={{ color: colors.textSecondary }} />}
+                  </span>
+                </>
+              );
+              return active ? (
+                <button type="button" data-testid="insights-hero-link" onClick={onShowExpiring}
+                  style={{ display: 'block', textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer', color: 'inherit', borderRadius: borderRadius.md }}>
+                  {body}
+                </button>
+              ) : <div>{body}</div>;
+            })()}
             <div style={{ fontSize: typography.size.sm, color: colors.textSecondary, marginTop: '4px' }}>
               {expiryBreakdown.expired > 0 ? `${expiryBreakdown.expired} past ${expiryBreakdown.expired === 1 ? 'its' : 'their'} date · ` : ''}{`${stats.total_items} tracked in total`}
             </div>
@@ -244,7 +244,8 @@ function ExpiryDonut({ breakdown, colors, fresh }: {
       cursor += s.v;
       const to = (cursor / total) * 100;
       // A hairline of the card's colour between slices: neighbouring colours are close in lightness.
-      const gap = slices.filter(x => x.v > 0).length > 1 ? 0.8 : 0;
+      // At most a third of the slice, so a small slice never disappears behind its gap.
+      const gap = slices.filter(x => x.v > 0).length > 1 ? Math.min(0.8, (to - from) / 3) : 0;
       return `${s.c} ${from}% ${Math.max(from, to - gap)}%, ${colors.card} ${Math.max(from, to - gap)}% ${to}%`;
     })
     .join(', ');
