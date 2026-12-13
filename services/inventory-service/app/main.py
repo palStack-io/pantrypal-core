@@ -20,7 +20,7 @@ from app.categorize import CATEGORIES_SEED, auto_categorize
 from app.seed import seed_categories, seed_locations, seed_demo_inventory, DEMO_MODE, DEMO_INVENTORY_ITEMS, LOCATIONS_SEED
 from app.csv_export import escape_csv_field, generate_csv_content
 from app.scheduler import BACKUP_ENABLED, BACKUP_SCHEDULE, BACKUP_RETENTION_DAYS, BACKUP_PATH, save_backup, cleanup_old_backups, scheduled_backup, start_backup_scheduler
-from app.routes import items, misc
+from app.routes import categories, items, locations, misc
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -41,79 +41,8 @@ async def verify_internal_token(request: Request, call_next):
 # Route order inside each router is kept; no two routers share a path.
 app.include_router(misc.router)
 app.include_router(items.router)
-
-
-@app.get("/locations")
-async def get_locations(db: Session = Depends(get_db)):
-    db_locs = db.query(LocationDB).all()
-    db_loc_map = {loc.name: loc for loc in db_locs}
-    item_locs = {loc[0] for loc in db.query(ItemDB.location).distinct().all() if loc[0]}
-    merged = set(db_loc_map.keys()) | item_locs
-    result = []
-    for name in sorted(merged):
-        loc = db_loc_map.get(name)
-        result.append({
-            "id": loc.id if loc else None,
-            "name": name,
-            "emoji": loc.emoji if loc else "📍",
-            "user_defined": loc is not None,
-            "in_use": name in item_locs,
-        })
-    return {"locations": result, "count": len(result)}
-
-@app.post("/locations")
-async def create_location(body: dict, db: Session = Depends(get_db)):
-    name = (body.get("name") or "").strip()
-    emoji = (body.get("emoji") or "📍").strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="name is required")
-    existing = db.query(LocationDB).filter(LocationDB.name == name).first()
-    if existing:
-        raise HTTPException(status_code=409, detail="Location already exists")
-    loc = LocationDB(name=name, emoji=emoji)
-    db.add(loc)
-    db.commit()
-    db.refresh(loc)
-    return {"id": loc.id, "name": loc.name, "emoji": loc.emoji}
-
-@app.delete("/locations/{location_name}")
-async def delete_location(location_name: str, db: Session = Depends(get_db)):
-    loc = db.query(LocationDB).filter(LocationDB.name == location_name).first()
-    if not loc:
-        raise HTTPException(status_code=404, detail="Location not found")
-    db.delete(loc)
-    db.commit()
-    return {"message": "Location deleted", "name": location_name}
-
-@app.get("/categories")
-async def get_categories(db: Session = Depends(get_db)):
-    cats = db.query(CategoryDB).order_by(CategoryDB.sort_order).all()
-    return [{"id": c.id, "name": c.name, "emoji": c.emoji, "sort_order": c.sort_order, "user_defined": c.user_defined} for c in cats]
-
-@app.post("/categories")
-async def create_category(body: dict, db: Session = Depends(get_db)):
-    name = (body.get("name") or "").strip()
-    emoji = (body.get("emoji") or "📦").strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="name is required")
-    existing = db.query(CategoryDB).filter(CategoryDB.name == name).first()
-    if existing:
-        raise HTTPException(status_code=409, detail="Category already exists")
-    max_order = db.query(CategoryDB).count()
-    cat = CategoryDB(name=name, emoji=emoji, sort_order=max_order + 1, user_defined=True)
-    db.add(cat)
-    db.commit()
-    db.refresh(cat)
-    return {"id": cat.id, "name": cat.name, "emoji": cat.emoji, "sort_order": cat.sort_order, "user_defined": True}
-
-@app.delete("/categories/{category_id}")
-async def delete_category(category_id: int, db: Session = Depends(get_db)):
-    cat = db.query(CategoryDB).filter(CategoryDB.id == category_id, CategoryDB.user_defined == True).first()
-    if not cat:
-        raise HTTPException(status_code=404, detail="User-defined category not found")
-    db.delete(cat)
-    db.commit()
-    return {"message": "Category deleted", "id": category_id}
+app.include_router(locations.router)
+app.include_router(categories.router)
 
 
 # ============================================================================
