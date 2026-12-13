@@ -157,6 +157,16 @@ def run_migrations():
         # Migration: Releases table
         _create_releases_table_if_missing(conn)
 
+        # Migration: meal plan leftovers, cues and reminders (catch-up Task 12). The new tables
+        # (user_cooking_preferences, household_settings) are made by create_all.
+        for column, kind in (("leftover_of", "VARCHAR(36)"), ("cue", "VARCHAR(160)"), ("remind_time", "VARCHAR(5)")):
+            try:
+                conn.execute(text(f"ALTER TABLE meal_plan_entries ADD COLUMN IF NOT EXISTS {column} {kind}"))
+                conn.commit()
+            except Exception as e:
+                conn.rollback()
+                print(f"Migration check for meal_plan_entries.{column}: {e}")
+
         # Migration: recipes made by hand and imported from a link, and why a recipe matched (catch-up Tasks 7-8).
         # Hosted pantryPal's ratings and thumbs counts are left out: they promote AI recipes to a shared library.
         for table, column, kind in (

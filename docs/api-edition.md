@@ -115,7 +115,11 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `DELETE` | `/api/meal-plan/entries/{entry_id}` |
 | `PATCH` | `/api/meal-plan/entries/{entry_id}` |
 | `POST` | `/api/meal-plan/entries/{entry_id}/cooked` |
+| `POST` | `/api/meal-plan/entries/{entry_id}/leftovers` |
 | `GET` | `/api/meal-plan/export.ics` |
+| `POST` | `/api/meal-plan/suggestions` |
+| `GET` | `/api/meal-plan/times` |
+| `PUT` | `/api/meal-plan/times` |
 | `POST` | `/api/meal-plan/shopping-list` |
 | `GET` | `/api/notifications/preferences` |
 | `POST` | `/api/notifications/preferences` |
@@ -163,6 +167,8 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `GET` | `/api/tips/mine` |
 | `GET` | `/api/tips/quick` |
 | `GET` | `/api/users` |
+| `GET` | `/api/user/cooking-preferences` |
+| `PUT` | `/api/user/cooking-preferences` |
 | `GET` | `/api/users/me` |
 | `PATCH` | `/api/users/me` |
 | `POST` | `/api/users/me/change-password` |
