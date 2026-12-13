@@ -27,6 +27,21 @@ class AdminCreateUserRequest(BaseModel):
     email: EmailStr
     full_name: Optional[str] = None
     send_welcome_email: bool = True
+    # A first password the admin chooses and passes on. The way in when email is off: with no email, a random
+    # password nobody knows would leave the new member unable to sign in.
+    password: Optional[str] = None
+
+
+def _temporary_password() -> str:
+    """16 random characters that always pass the password rule (it needs a number or a symbol; 16 letters and digits
+    have none about 6% of the time, which made creating a user fail with a 500)."""
+    import secrets
+    import string
+    alphabet = string.ascii_letters + string.digits
+    while True:
+        candidate = ''.join(secrets.choice(alphabet) for _ in range(16))
+        if any(c.isdigit() for c in candidate):
+            return candidate
 
 # ============================================
 # Admin Endpoints (add these)
@@ -151,12 +166,19 @@ async def admin_reset_password(
     password_data: AdminResetPasswordRequest,
     auth = Depends(require_admin)
 ):
-    """Reset user's password (admin only)"""
-    success = pg_auth.update_user_password(user_id, password_data.new_password)
-    
+    """Set a member's password (admin only). Their other sessions end, so an old sign-in cannot outlive it."""
+    if user_id == auth["id"]:
+        raise HTTPException(status_code=400, detail="Change your own password in Settings, Security")
+    try:
+        success = pg_auth.update_user_password(user_id, password_data.new_password)
+    except ValueError as exc:   # the password rule: say which, instead of a 500
+        raise HTTPException(status_code=400, detail=str(exc))
+
     if not success:
         raise HTTPException(status_code=404, detail="User not found")
-    
+    ended = pg_auth.delete_user_sessions(user_id)
+    logger.info("AUDIT admin_set_password admin_id=%s user_id=%s sessions_ended=%s", auth["id"], user_id, ended)
+
     return {"message": "Password reset successfully"}
 
 @router.post("/api/admin/users")
@@ -186,10 +208,13 @@ async def create_user_by_admin(
             detail="Email already in use"
         )
 
-    # Generate a temporary random password (user will reset it via email)
-    import secrets
-    import string
-    temp_password = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
+    # The admin's chosen first password, or a random one the person replaces through the welcome email.
+    if request.password is not None:
+        try:
+            pg_auth._validate_password_strength(request.password)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+    temp_password = request.password if request.password is not None else _temporary_password()
 
     try:
         # Create the user with the temporary password

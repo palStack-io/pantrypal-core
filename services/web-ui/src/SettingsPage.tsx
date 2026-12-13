@@ -95,7 +95,9 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
   const [adminLoading, setAdminLoading] = useState(false);
 
   // Invite user state
-  const [inviteData, setInviteData] = useState({
+  const [inviteData, setInviteData] = useState<{
+    username: string; email: string; full_name: string; send_welcome_email: boolean; password?: string;
+  }>({
     username: '',
     email: '',
     full_name: '',
@@ -404,6 +406,29 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
     }
   };
 
+  // Email on this server? Without it no invite goes out, and the Users tab asks for a first password instead.
+  const [emailConfigured, setEmailConfigured] = useState(true);
+  useEffect(() => {
+    fetch('/api/auth/status', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (s && typeof s.email_configured === 'boolean') setEmailConfigured(s.email_configured); })
+      .catch(() => { /* keep the email view; the server says if an invite cannot go out */ });
+  }, []);
+
+  const handleSetPassword = async (userId, password: string): Promise<string | null> => {
+    try {
+      const response = await fetch(`/api/admin/users/${userId}/reset-password`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: password }),
+      });
+      if (response.ok) return null;
+      const data = await response.json().catch(() => ({}));
+      return withApiDetail(data, "We couldn't set that password. Mind trying again?");
+    } catch {
+      return "We couldn't reach the server. Check your connection and try again.";
+    }
+  };
+
   const handleResendInvite = async (userId, userEmail) => {
     try {
       const response = await fetch(`/api/admin/users/${userId}/resend-invite`, {
@@ -425,7 +450,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
     e.preventDefault();
     setInviteMessage('');
 
-    if (!inviteData.username || !inviteData.email) {
+    if (!inviteData.username || !inviteData.email || (!emailConfigured && !inviteData.password)) {
       setInviteMessage(`❌ ${"A few required fields are still empty."}`);
       return;
     }
@@ -439,24 +464,36 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
           'Content-Type': 'application/json'
         },
         credentials: 'include',
-        body: JSON.stringify(inviteData)
+        // With email off there is no welcome email: the first password the admin chose goes instead.
+        body: JSON.stringify(emailConfigured
+          ? { ...inviteData, password: undefined }
+          : { ...inviteData, send_welcome_email: false })
       });
 
       const data = await response.json();
 
       if (response.ok) {
+        const emailFailed = !data.email_sent && inviteData.send_welcome_email && emailConfigured;
         if (data.email_sent) {
           setInviteMessage(`✅ ${`${inviteData.username} is added. We've emailed them a link to set a password.`}`);
+        } else if (emailFailed) {
+          // Asked for a welcome email and it did not go out: say so, and the way in that still works.
+          setInviteMessage(`❌ ${`${inviteData.username} is added, but the welcome email didn't go out. Use Set password on their row and tell them the password.`}`);
+        } else if (!emailConfigured) {
+          setInviteMessage(`✅ ${`${inviteData.username} is added. They can sign in with the password you chose; tell them what it is.`}`);
         } else {
           setInviteMessage(`✅ ${`${inviteData.username} is added.`}`);
         }
         setInviteData({ username: '', email: '', full_name: '', send_welcome_email: true });
         loadUsers();
         loadStats();
-        setTimeout(() => {
-          setInviteMessage('');
-          setInviteFormExpanded(false);
-        }, 3000);
+        // A warning stays until the admin closes the form; a plain success clears itself.
+        if (!emailFailed) {
+          setTimeout(() => {
+            setInviteMessage('');
+            setInviteFormExpanded(false);
+          }, 3000);
+        }
       } else {
         setInviteMessage(`❌ ${withApiDetail(data, "We couldn't create that user. Mind trying again?")}`);
       }
@@ -985,6 +1022,8 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
             handleInviteUser={handleInviteUser}
             handleToggleUserStatus={handleToggleUserStatus}
             handleResendInvite={handleResendInvite}
+            emailConfigured={emailConfigured}
+            handleSetPassword={handleSetPassword}
             handleDeleteUser={handleDeleteUser}
           />
         )}

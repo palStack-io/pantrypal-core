@@ -1,3 +1,4 @@
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
@@ -20,6 +21,10 @@ interface UsersTabProps {
   handleToggleUserStatus: (userId: any, currentStatus: any) => void;
   handleResendInvite: (userId: any, userEmail: any) => void;
   handleDeleteUser: (userId: any) => void;
+  /** False when this server sends no email: no invite can go out, so the admin gives a first password instead. */
+  emailConfigured: boolean;
+  /** Set a member's password; resolves to an error to show, or null when it worked. */
+  handleSetPassword: (userId: any, password: string) => Promise<string | null>;
 }
 
 export function UsersTab({
@@ -37,9 +42,39 @@ export function UsersTab({
   handleToggleUserStatus,
   handleResendInvite,
   handleDeleteUser,
+  emailConfigured,
+  handleSetPassword,
 }: UsersTabProps) {
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
+  // "Set password" for one member at a time, inline under their row.
+  const [settingFor, setSettingFor] = useState<any>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [setPwMessage, setSetPwMessage] = useState('');
+  const [setPwBusy, setSetPwBusy] = useState(false);
+  const inputStyle = {
+    width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`,
+    backgroundColor: colors.card, color: colors.textPrimary,
+  };
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  /** Close the Set password row and put focus back on that member's button. */
+  const closeSetPassword = (userId: any) => {
+    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+    setSettingFor(null); setNewPassword(''); setSetPwMessage('');
+    requestAnimationFrame(() => document.getElementById(`set-pw-button-${userId}`)?.focus());
+  };
+  const submitSetPassword = async (e: React.FormEvent, user: any) => {
+    e.preventDefault();
+    if (setPwBusy) return;
+    setSetPwBusy(true); setSetPwMessage('');
+    const error = await handleSetPassword(user.id, newPassword);
+    setSetPwBusy(false);
+    if (error) { setSetPwMessage(`❌ ${error}`); return; }
+    setSetPwMessage(`✅ ${`${user.username} can sign in with the new password now. Tell them what it is.`}`);
+    setNewPassword('');
+    closeTimer.current = setTimeout(() => closeSetPassword(user.id), 4000);
+  };
   return (
     <div style={{
       background: colors.card,
@@ -174,6 +209,7 @@ export function UsersTab({
                 />
               </div>
 
+              {emailConfigured ? (
               <div style={{ marginBottom: spacing.md }}>
                 <div style={{
                   padding: spacing.md,
@@ -189,6 +225,34 @@ export function UsersTab({
                   />
                 </div>
               </div>
+              ) : (
+              <div style={{ marginBottom: spacing.md }}>
+                <label htmlFor="invite-first-password" style={{
+                  display: 'block',
+                  marginBottom: spacing.sm,
+                  fontWeight: '600',
+                  color: colors.textPrimary,
+                  fontSize: '14px',
+                }}>
+                  First password *
+                </label>
+                <input
+                  id="invite-first-password"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  value={inviteData.password || ''}
+                  onChange={(e) => setInviteData({ ...inviteData, password: e.target.value })}
+                  aria-describedby="invite-first-password-help"
+                  style={inputStyle}
+                />
+                <p id="invite-first-password-help" style={{ margin: `${spacing.xs} 0 0`, fontSize: '13px', color: colors.textSecondary, lineHeight: 1.5 }}>
+                  Email isn't set up on this server, so no invite goes out. Choose a first password (at least 8
+                  characters, with a number or a symbol) and tell them; they can change it in Settings, Security.
+                </p>
+              </div>
+              )}
 
               {inviteMessage && <StatusLine message={inviteMessage} />}
 
@@ -255,7 +319,8 @@ export function UsersTab({
               </thead>
               <tbody>
                 {users.map((user) => (
-                  <tr key={user.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
+                  <Fragment key={user.id}>
+                  <tr style={{ borderBottom: settingFor === user.id ? 'none' : `1px solid ${colors.border}` }}>
                     <td style={{ padding: spacing.md, fontWeight: '500' }}>{user.username}</td>
                     <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.email || '-'}</td>
                     <td style={{ padding: spacing.md, color: colors.textSecondary }}>{user.full_name || '-'}</td>
@@ -327,7 +392,30 @@ export function UsersTab({
                           >
                             {user.is_active ? "Disable" : "Enable"}
                           </button>
-                          {(() => {
+                          <button
+                            id={`set-pw-button-${user.id}`}
+                            onClick={() => {
+                              if (settingFor === user.id) { closeSetPassword(user.id); return; }
+                              // A pending close from saving another member's password must not shut this row.
+                              if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+                              setSettingFor(user.id); setNewPassword(''); setSetPwMessage('');
+                            }}
+                            aria-expanded={settingFor === user.id}
+                            aria-label={`Set password for ${user.username}`}
+                            style={{
+                              padding: '6px 12px',
+                              background: isDark ? '#44403c' : '#e7e5e4',
+                              color: colors.textPrimary,
+                              border: 'none',
+                              borderRadius: borderRadius.sm,
+                              fontSize: '12px',
+                              fontWeight: '600',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Set password
+                          </button>
+                          {emailConfigured && (() => {
                             const pending = !user.last_login_at;
                             return (
                               <button
@@ -370,6 +458,36 @@ export function UsersTab({
                       )}
                     </td>
                   </tr>
+                  {settingFor === user.id && (
+                    <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
+                      <td colSpan={6} style={{ padding: `0 ${spacing.md} ${spacing.md}` }}>
+                        <form onSubmit={(e) => submitSetPassword(e, user)} style={{ display: 'grid', gap: spacing.sm, maxWidth: '420px' }}>
+                          <label htmlFor={`set-pw-${user.id}`} style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary }}>
+                            {`New password for ${user.username}`}
+                          </label>
+                          {/* Visible on purpose: the admin reads it to pass it on. Not spell-checked, so it is not sent anywhere. */}
+                          <input id={`set-pw-${user.id}`} type="text" autoComplete="off" spellCheck={false} autoCapitalize="off" autoFocus value={newPassword}
+                            aria-describedby={`set-pw-help-${user.id}`}
+                            onChange={(e) => setNewPassword(e.target.value)} style={inputStyle} />
+                          <p id={`set-pw-help-${user.id}`} style={{ margin: 0, fontSize: '13px', color: colors.textSecondary }}>
+                            At least 8 characters, with a number or a symbol. Their other sign-ins end.
+                          </p>
+                          {setPwMessage && <StatusLine message={setPwMessage} />}
+                          <div style={{ display: 'flex', gap: spacing.sm }}>
+                            <button type="submit" disabled={setPwBusy || newPassword.length === 0} style={{
+                              padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: 'none', background: colors.primary,
+                              color: colors.onPrimary, fontWeight: 600, cursor: setPwBusy ? 'not-allowed' : 'pointer', opacity: setPwBusy || !newPassword ? 0.6 : 1,
+                            }}>{setPwBusy ? "Saving…" : "Save password"}</button>
+                            <button type="button" onClick={() => closeSetPassword(user.id)} style={{
+                              padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: `1px solid ${colors.border}`,
+                              background: 'transparent', color: colors.textSecondary, fontWeight: 600, cursor: 'pointer',
+                            }}>Cancel</button>
+                          </div>
+                        </form>
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
