@@ -51,4 +51,10 @@ describe('Settings (Core)', () => {
     open({ currentUser: null });
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   });
+
+  it('About links the source code of this server (AGPL-3.0 section 13) and names no hosted support address', () => {
+    open({ initialTab: 'about' });
+    expect(screen.getByRole('link', { name: 'Get the source code' })).toHaveAttribute('href', 'https://github.com/palStack-io/pantrypal-core');
+    expect(screen.queryByText(/support@palstack\.io/)).toBeNull();
+  });
 });
