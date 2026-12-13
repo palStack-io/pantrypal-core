@@ -1,22 +1,34 @@
-import { useState, useEffect } from 'react';
+import { useDocumentTitle } from '../utils/useDocumentTitle';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ChevronDown, Grid, List, Plus, Minus } from 'lucide-react';
+import { ChevronRight, ChevronDown, Grid, List, MoreHorizontal, Plus, Minus, PackageOpen } from 'lucide-react';
 import ItemCard from '../components/ItemCard';
 import FilterPanel from '../components/FilterPanel';
 import BulkActions from '../components/BulkActions';
 import { InventorySkeleton } from '../components/SkeletonLoader';
 import Alert from '../components/Alert';
 import EditItemModal from '../components/EditItemModal';
+import { claimNudge } from '../motion/nudge';
 import QRLabelModal from '../components/QRLabelModal';
 import { useToast } from '../components/Toast';
 import { useDialog } from '../components/DialogProvider';
-import { getColors, spacing, borderRadius } from '../colors';
+import { getColors, spacing, borderRadius, getFreshness } from '../colors';
 import { useItems } from '../hooks/useItems';
 import { useTheme } from '../context/ThemeContext';
 import { useLocations } from '../hooks/useLocations';
-import { exportItemsCSV } from '../api';
-import { filterByExpiryStatus, sortByExpiry, getExpiryStatus, formatDate } from '../utils/dateUtils';
-import type { Item } from '../types';
+import { exportItemsCSV, createLocation, createCategory } from '../api';
+import { sortByExpiry, getExpiryStatus, formatDate, formatShortDate, getFreshnessState } from '../utils/dateUtils';
+import { getEmojiForCategory, getEmojiForLocation } from '../defaults';
+import type { Item, User } from '../types';
+import Select from '../components/Select';
+import EmptyState from '../components/EmptyState';
+import Glyph from '../components/ui/Glyph';
+import ChoicePopover from '../components/ChoicePopover';
+import { FabMenu } from '../vendor/palstack-ui-kit';
+import { useStagger } from '../motion/useStagger';
+import { crossfade } from '../motion/crossfade';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { listFields, phoneMeta } from './inventory/listView';
 
 interface SidebarFilters {
   filter?: string | null;
@@ -29,56 +41,136 @@ interface SidebarFilters {
 
 interface InventoryPageProps {
   sidebarFilters?: SidebarFilters;
+  currentUser?: User | null;
 }
 
-export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
-  const navigate = useNavigate();
-  const { isDark } = useTheme();
-  const colors = getColors(isDark);
+// List-view column keys (i18n keys under field.*, not UI copy).
+const VIEW_MODES = ['card', 'list'] as const;
+
+const GROUP_SENTINELS: Record<string, string> = {
+  'All Items': "All items", // i18n-ignore: sentinel group keys, rendered via GROUP_SENTINELS
+  'No Location': "No location", // i18n-ignore: sentinel group key
+  'No Category': "No category", // i18n-ignore: sentinel group key
+};
+
+/** Column headings for the list view (Core has no translations). */
+const FIELD_LABEL: Record<string, string> = {
+  "name": "Name",
+  "location": "Location",
+  "category": "Category",
+  "expiry": "Expiry",
+  "quantity": "Quantity",
+  "actions": "Actions"
+};
+
+export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPageProps) {
+  const { isDark, highContrast } = useTheme();
+  useDocumentTitle("Inventory");
+  // Grouping keys are English sentinels (also used for emoji lookup); translate only for display.
+  const groupLabel = (g: string) => GROUP_SENTINELS[g] ?? g;
+  const colors = getColors(isDark, highContrast);
+  const fresh = getFreshness(isDark);
   const toast = useToast();
+  const navigate = useNavigate();
   const dialog = useDialog();
-  const { items, loading, error, removeItems, editItem, page, totalPages, total, goToPage } = useItems();
-  const { locations, categories, categoryObjects } = useLocations();
+  const { items, loading, error, removeItems, editItem, addItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
+
+  // One calm pulse for the first item that is about to go off, once per session (motion/nudge.ts).
+  const [nudgeId, setNudgeId] = useState<Item['id'] | null>(null);
+  const nudgeDecided = useRef(false);
+  // The empty-pantry state may only appear after a real answer: `loading` starts false, so without this the
+  // jar would flash on every first paint, before the items have even been asked for.
+  const [everLoaded, setEverLoaded] = useState(false);
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (loading) wasLoading.current = true;
+    else if (wasLoading.current) setEverLoaded(true);
+  }, [loading]);
+  useEffect(() => {
+    if (nudgeDecided.current || items.length === 0) return;
+    nudgeDecided.current = true;
+    const target = items.find((i) => getExpiryStatus(i.expiry_date) === 'critical');
+    if (target && claimNudge()) setNudgeId(target.id);
+  }, [items]);
+  const { locations, categories, categoryObjects, refreshLocations, refreshCategories } = useLocations();
+
+  // Adding a location/category from inside the item form, so setting a required
+  // field does not mean abandoning a half-filled form for Settings. Optimism is
+  // deliberate: the chip is selected immediately and the list refreshes behind
+  // it, because the create is fast and a failed one surfaces as a toast.
+  const handleCreateLocation = async (name: string) => {
+    try { await createLocation(name); await refreshLocations(); }
+    catch { toast.error(`Could not add the location "${name}"`); }
+  };
+  const handleCreateCategory = async (name: string) => {
+    try { await createCategory(name); await refreshCategories(); }
+    catch { toast.error(`Could not add the category "${name}"`); }
+  };
   const [filters, setFilters] = useState<SidebarFilters>({ expiryStatus: 'all' });
+
+  // *** FILTERING HAPPENS ON THE SERVER. ***
+  // This page used to run `items.filter(...)` over whatever 50 items the
+  // current page held, so a search only searched the page you happened to be
+  // on and a sidebar location showed a subset of the count on its own badge.
+  // Everything below pushes the effective filter set into useItems, which
+  // sends it to /api/items; the component renders what comes back.
+  const effective = { ...filters, ...sidebarFilters };
+  const expiryParam =
+    effective.filter === 'expiring' ? 'expiring'
+    : effective.filter === 'expired' ? 'expired'
+    : (effective.expiryStatus && effective.expiryStatus !== 'all') ? effective.expiryStatus
+    : undefined;
+
+  const queryKey = JSON.stringify([effective.search || '', effective.location || '', effective.category || '', expiryParam || '']);
+  useEffect(() => {
+    updateFilters({
+      search: effective.search || undefined,
+      location: effective.location || undefined,
+      category: effective.category || undefined,
+      expiry: expiryParam,
+    });
+  // Keyed on the serialised filter set: `effective` is a fresh object every
+  // render, so depending on it directly would refetch in a loop.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryKey]);
   const [selectedItems, setSelectedItems] = useState<Set<number | string>>(new Set());
   const [groupBy, setGroupBy] = useState('none');
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<'card' | 'list'>('card');
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
+  // A card opens the item's page (option B, 2026-12-08); "Edit everything" there, or Edit in a menu, opens the form.
+  // The page reads its item from the list so a change made in it shows at once.
+  // Core: the item page arrives with catch-up Task 4; until then a card opens the edit form.
+  const [editing, setEditing] = useState<{ item: Item } | null>(null);
+  const liveEditing = editing ? (items.find(i => i.id === editing.item.id) ?? editing.item) : null;
   const [qrLabelItem, setQrLabelItem] = useState<Item | null>(null);
+  const phone = useMediaQuery('(max-width: 639px)');
+  // List view cells: tighter on a phone so name, date, quantity and More fit 390px (polish 2026-11-30).
+  const cellPad = phone ? `${spacing.sm} ${spacing.xs}` : spacing.md;
+  const [rowMenuItem, setRowMenuItem] = useState<Item | null>(null);
 
   const handleDeleteItem = (ids: (number | string)[]) => {
     const undo = removeItems(ids);
     const count = ids.length;
-    toast.show({ message: count === 1 ? 'Item deleted.' : `${count} items deleted.`, type: 'info', duration: 5500, action: { label: 'Undo', onClick: undo } });
+    toast.show({ message: (count === 1 ? `Item deleted.` : `${count} items deleted.`), type: 'info', duration: 5500, action: { label: "Undo", onClick: undo } });
   };
 
-  const mergedFilters = { ...filters, ...sidebarFilters };
+  const mergedFilters = effective;
+  // Keep it longer (2026-12-08): on Expiring soon each card gets the quickest way to save it.
+  const pageTitle = mergedFilters.filter === 'expiring' ? "Expiring soon"
+    : mergedFilters.filter === 'expired' ? "Expired"
+    : mergedFilters.location ? mergedFilters.location
+    : mergedFilters.category ? mergedFilters.category
+    : "Inventory";
 
-  const filteredItems = items.filter(item => {
-    if (mergedFilters.search && !item.name.toLowerCase().includes(mergedFilters.search.toLowerCase())) return false;
-    if (mergedFilters.location && item.location !== mergedFilters.location) return false;
-    if (mergedFilters.category && item.category !== mergedFilters.category) return false;
-    if (mergedFilters.filter === 'expiring') {
-      const status = getExpiryStatus(item.expiry_date);
-      return status === 'warning' || status === 'critical';
-    }
-    if (mergedFilters.filter === 'expired') {
-      const status = getExpiryStatus(item.expiry_date);
-      return status === 'expired';
-    }
-    if (mergedFilters.expiryStatus && mergedFilters.expiryStatus !== 'all') {
-      return filterByExpiryStatus([item], mergedFilters.expiryStatus).length > 0;
-    }
-    return true;
-  });
+  // `items` is already the filtered set for this page. Sorting is presentational
+  // and stays client-side: soonest-to-expire first within the page.
+  const sortedItems = sortByExpiry(items);
+  const stagger = useStagger(sortedItems.length > 0);
 
-  const sortedItems = sortByExpiry(filteredItems);
-
-  const groupedItems: Record<string, Item[]> = groupBy === 'none' ? { 'All Items': sortedItems } :
+  const groupedItems: Record<string, Item[]> = groupBy === 'none' ? { 'All Items': sortedItems } : // i18n-ignore: sentinel group key
     sortedItems.reduce<Record<string, Item[]>>((groups, item) => {
-      const key = groupBy === 'location' ? (item.location || 'No Location') :
-                  groupBy === 'category' ? (item.category || 'No Category') : 'All Items';
+      const key = groupBy === 'location' ? (item.location || 'No Location') : // i18n-ignore: sentinel group key
+                  groupBy === 'category' ? (item.category || 'No Category') : 'All Items'; // i18n-ignore: sentinel group keys
       if (!groups[key]) groups[key] = [];
       groups[key].push(item);
       return groups;
@@ -130,7 +222,7 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
   };
 
   const handleBulkDelete = async () => {
-    if (await dialog.confirm(`${selectedItems.size} item${selectedItems.size !== 1 ? 's' : ''} will be permanently removed.`, { title: `Delete ${selectedItems.size} Item${selectedItems.size !== 1 ? 's' : ''}`, confirmLabel: 'Delete', icon: '🗑️' })) {
+    if (await dialog.confirm((selectedItems.size === 1 ? `${selectedItems.size} item will be permanently removed.` : `${selectedItems.size} items will be permanently removed.`), { title: (selectedItems.size === 1 ? `Delete ${selectedItems.size} item` : `Delete ${selectedItems.size} items`), confirmLabel: "Delete", icon: '🗑️' })) {
       handleDeleteItem(Array.from(selectedItems));
       setSelectedItems(new Set());
     }
@@ -138,7 +230,7 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
 
   const handleExport = async () => {
     try { await exportItemsCSV(); }
-    catch { toast.error('Failed to export items'); }
+    catch { toast.error("We couldn't export those items. Mind trying again?"); }
   };
 
   const handleAddToShoppingList = async () => {
@@ -147,116 +239,127 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
       await Promise.all(selectedItemObjects.map(item =>
         fetch('/api/shopping-list', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ name: item.name, quantity: 1, category: item.category || '' }) }).then(r => { if (!r.ok) throw new Error(); })
       ));
-      toast.success(`${selectedItems.size} item${selectedItems.size > 1 ? 's' : ''} added to shopping list`);
+      toast.success((selectedItems.size === 1 ? `${selectedItems.size} item added to shopping list` : `${selectedItems.size} items added to shopping list`));
       setSelectedItems(new Set());
     } catch {
-      toast.error('Failed to add items to shopping list');
+      toast.error("We couldn't add those items to your shopping list. Mind trying again?");
     }
   };
 
   if (loading) return (
     <div style={{ padding: spacing.xl }}>
-      <div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', gap: spacing.lg, flexWrap: 'wrap' }}>
-        <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1>
-        {/* The side nav's Add New Item went with the old nav; this holds the place (and the tour's anchor) until the
-            inventory page itself is ported with hosted's add button. */}
-        <button id="tour-add-item" type="button" onClick={() => navigate('/add')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: spacing.xs, minHeight: '44px', padding: `0 ${spacing.lg}`, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}>
-          <Plus size={18} aria-hidden="true" /> Add item
-        </button>
-      </div>
+      <div style={{ marginBottom: spacing.xl }}><h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold' }}>{pageTitle}</h1></div>
       <InventorySkeleton count={6} />
     </div>
   );
 
   return (
-    <div style={{ padding: spacing.xl }}>
-<div style={{ marginBottom: spacing.xl, display: 'flex', alignItems: 'center', gap: spacing.lg, flexWrap: 'wrap' }}>
-        <h1 style={{ margin: 0, fontSize: '32px', fontWeight: 'bold' }}>Inventory</h1>
-        {/* The side nav's Add New Item went with the old nav; this holds the place (and the tour's anchor) until the
-            inventory page itself is ported with hosted's add button. */}
-        <button id="tour-add-item" type="button" onClick={() => navigate('/add')}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: spacing.xs, minHeight: '44px', padding: `0 ${spacing.lg}`, borderRadius: borderRadius.md, border: 'none', background: colors.primary, color: colors.onPrimary, fontWeight: 600, fontSize: '14px', cursor: 'pointer' }}>
-          <Plus size={18} aria-hidden="true" /> Add item
-        </button>
-      </div>
+    <div style={{ padding: spacing.xl, paddingBottom: selectedItems.size > 0 ? '152px' : 'var(--ui-fab-clearance)' /* room for the floating Add button (palstack-ui-kit) so the last row is never under it */ }}>
+      <div style={{ marginBottom: spacing.xl }}><h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold' }}>{pageTitle}</h1></div>
 
       {error && <Alert type="error" message={error} />}
 
-      <FilterPanel filters={filters} onFilterChange={handleFilterChange} locations={locations} categories={categories} />
-
-      <div style={{ display: 'flex', gap: spacing.lg, marginBottom: spacing.lg, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', gap: spacing.md, alignItems: 'center' }}>
-          <label style={{ fontSize: '14px', fontWeight: '500', color: colors.textPrimary }}>Group by:</label>
-          <select aria-label="Group by:" value={groupBy} onChange={(e) => setGroupBy(e.target.value)} style={{ padding: spacing.sm, borderRadius: borderRadius.sm, border: `1px solid ${colors.border}`, backgroundColor: colors.card, color: colors.textPrimary }}>
-            <option value="none">None</option>
-            <option value="location">Location</option>
-            <option value="category">Category</option>
-          </select>
-        </div>
-        <div style={{ display: 'flex', gap: spacing.xs }}>
-          <button onClick={() => setViewMode('card')} style={{ padding: spacing.sm, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, backgroundColor: viewMode === 'card' ? colors.primary : colors.card, color: viewMode === 'card' ? colors.textPrimary : colors.textSecondary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: spacing.xs }} title="Card view"><Grid size={18} /></button>
-          <button onClick={() => setViewMode('list')} style={{ padding: spacing.sm, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, backgroundColor: viewMode === 'list' ? colors.primary : colors.card, color: viewMode === 'list' ? colors.textPrimary : colors.textSecondary, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: spacing.xs }} title="List view"><List size={18} /></button>
-        </div>
-      </div>
+      <FilterPanel
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        locations={locations}
+        categories={categories}
+        expiryStatusValue={mergedFilters.filter === 'expiring' ? 'expiring' : mergedFilters.filter === 'expired' ? 'expired' : undefined}
+        expiryStatusDisabled={mergedFilters.filter === 'expiring' || mergedFilters.filter === 'expired'}
+        locationValue={mergedFilters.location || ''}
+        categoryValue={mergedFilters.category || ''}
+        trailing={<>
+          {/* No separate "Group by" label (one row, 2026-12-08): the choice says it, and the select keeps its accessible name. */}
+          <div style={{ flex: '0 0 150px' }}>
+            <Select aria-label="Group items by" value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
+              <option value="none">Not grouped</option>
+              <option value="location">Group by place</option>
+              <option value="category">Group by kind</option>
+            </Select>
+          </div>
+          <div role="group" aria-label="View" style={{ display: 'flex', gap: '2px', padding: '3px', borderRadius: borderRadius.lg, border: `1px solid ${colors.borderDark}`, background: colors.card }}>
+            {VIEW_MODES.map((mode) => { const Icon = mode === 'card' ? Grid : List; const label = mode === 'card' ? "Card view" : "List view"; return (
+              <button key={mode} type="button" onClick={() => setViewMode(mode)} aria-pressed={viewMode === mode} title={label} aria-label={label}
+                style={{ width: '40px', height: '38px', padding: 0, border: 0, borderRadius: borderRadius.md, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: viewMode === mode ? colors.cardHover : 'transparent', color: viewMode === mode ? colors.textPrimary : colors.textSecondary,
+                  boxShadow: viewMode === mode ? `inset 0 0 0 1px ${colors.borderDark}` : 'none' }}>
+                <Icon size={18} aria-hidden="true" />
+              </button>
+            ); })}
+          </div>
+        </>}
+      />
 
       {Object.entries(groupedItems).filter(([, groupItems]) => groupItems.length > 0).map(([group, groupItems]) => {
         const isCollapsed = collapsedGroups.has(group);
         const Icon = isCollapsed ? ChevronRight : ChevronDown;
         return (
-          <div key={group} style={{ marginBottom: spacing.xxl }}>
+          <div key={group} style={{ marginBottom: isCollapsed ? spacing.sm : spacing.xxl }}>
             {groupBy !== 'none' && (
-              <button type="button" onClick={() => toggleGroup(group)} aria-expanded={!isCollapsed} style={{ width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit', textAlign: 'left', marginBottom: spacing.lg, display: 'flex', alignItems: 'center', gap: spacing.sm, cursor: 'pointer', userSelect: 'none', padding: spacing.md, borderRadius: borderRadius.md, transition: 'background-color 0.2s', backgroundColor: isCollapsed ? colors.background : 'transparent' }}
+              <div onClick={() => toggleGroup(group)} style={{ marginBottom: isCollapsed ? 0 : spacing.lg, display: 'flex', alignItems: 'center', gap: spacing.sm, cursor: 'pointer', userSelect: 'none', padding: spacing.md, borderRadius: borderRadius.md, transition: 'background-color 0.2s var(--ease-out)', backgroundColor: isCollapsed ? colors.background : 'transparent' }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = colors.background}
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isCollapsed ? colors.background : 'transparent'; }}>
                 <Icon size={20} color={colors.textSecondary} />
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 'bold', color: colors.textSecondary }}>{group} ({groupItems.length})</h2>
-              </button>
+                {groupBy !== 'none' && <Glyph emoji={groupBy === 'category' ? getEmojiForCategory(group) : groupBy === 'location' ? getEmojiForLocation(group) : ''} size={18} style={{ color: colors.textSecondary }} />}
+                <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: colors.textSecondary }}><span translate={GROUP_SENTINELS[group] ? undefined : 'no'}>{groupLabel(group)}</span> ({groupItems.length})</h2>
+              </div>
             )}
             {!isCollapsed && (
               viewMode === 'card' ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: spacing.lg }}>
-                  {groupItems.map(item => (
-                    <ItemCard key={item.id} item={item} isSelected={selectedItems.has(item.id)} onSelect={handleSelect} onEdit={() => setEditingItem(item)} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: spacing.lg }} /* four across on a laptop (option A, 2026-12-03) */>
+                  {groupItems.map((item, i) => (
+                    <ItemCard key={item._key ?? item.id} item={item} hidePlace={groupBy === 'location'} nudge={item.id === nudgeId} isSelected={selectedItems.has(item.id)} onSelect={handleSelect}
+                      style={stagger(i)}
+                      onOpen={() => crossfade(() => setEditing({ item }))} onEdit={() => crossfade(() => setEditing({ item }))} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} onChanged={refresh} />
                   ))}
                 </div>
               ) : (
                 <div style={{ backgroundColor: colors.card, borderRadius: borderRadius.lg, overflowX: 'auto', border: `1px solid ${colors.border}` }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <table className="pp-inv-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ backgroundColor: colors.background }}>
-                        {['Name', 'Location', 'Category', 'Expiry', 'Quantity', 'Actions'].map(h => (
-                          <th key={h} style={{ padding: spacing.md, textAlign: 'left', fontSize: '14px', fontWeight: '600', color: colors.textSecondary, borderBottom: `1px solid ${colors.border}` }}>{h}</th>
+                        {listFields(phone).map(h => (
+                          <th key={h} style={{ padding: cellPad, textAlign: 'left', fontSize: '13px', fontWeight: '600', color: colors.textSecondary, borderBottom: `1px solid ${colors.border}` }}>
+                            {h === 'actions' ? <span className="sr-only">{FIELD_LABEL[h]}</span> : FIELD_LABEL[h]}
+                          </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {groupItems.map(item => {
-                        const expiryColor = getExpiryStatus(item.expiry_date) === 'expired' ? colors.danger : getExpiryStatus(item.expiry_date) === 'critical' ? colors.warning : colors.info;
-                        const expiryBadge = item.expiry_date ? formatDate(item.expiry_date) : 'N/A';
+                        // Same freshness scale as the cards (2026-11-29): fresh dates plain, near or past dates in their tone.
+                        const fState = getFreshnessState(item.expiry_date);
+                        const fTone = fresh[fState];
+                        const fFlagged = fState === 'urgent' || fState === 'soon' || fState === 'expired';
+                        const expiryBadge = item.expiry_date ? (phone ? formatShortDate(item.expiry_date) : formatDate(item.expiry_date)) : "N/A";
                         return (
-                          <tr key={item.id} onClick={() => handleSelect(item)} style={{ backgroundColor: selectedItems.has(item.id) ? colors.primary + '10' : 'transparent', cursor: 'pointer', transition: 'background 0.2s' }}
+                          <tr key={item.id} onClick={() => handleSelect(item)} style={{ backgroundColor: selectedItems.has(item.id) ? colors.primary + '10' : 'transparent', cursor: 'pointer', transition: 'background 0.2s var(--ease-out)' }}
                             onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = selectedItems.has(item.id) ? colors.primary + '20' : colors.background; }}
                             onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = selectedItems.has(item.id) ? colors.primary + '10' : 'transparent'; }}>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}`, color: colors.textPrimary, fontWeight: '500' }}>{item.name}</td>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}`, color: colors.textSecondary }}>{item.location || 'N/A'}</td>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}`, color: colors.textSecondary }}>{item.category || 'N/A'}</td>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}` }}>
-                              <span style={{ padding: `${spacing.xs} ${spacing.sm}`, backgroundColor: expiryColor + '20', color: expiryColor, borderRadius: borderRadius.sm, fontSize: '12px', fontWeight: '600' }}>{expiryBadge}</span>
+                            <td style={{ padding: cellPad, borderBottom: `1px solid ${colors.border}`, color: colors.textPrimary, fontWeight: '500' }}>
+                              <span translate="no">{item.name}</span>
+                              {/* On a phone place and kind sit under the name instead of in their own columns (polish 2026-11-30). */}
+                              {phone && phoneMeta(item) && <div style={{ fontSize: '13px', fontWeight: 400, color: colors.textSecondary, marginTop: '2px' }} translate="no">{phoneMeta(item)}</div>}
                             </td>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}`, textAlign: 'center' }}>
+                            {!phone && <td style={{ padding: cellPad, borderBottom: `1px solid ${colors.border}`, color: colors.textSecondary }}>{item.location ? <span translate="no">{item.location}</span> : "N/A"}</td>}
+                            {!phone && <td style={{ padding: cellPad, borderBottom: `1px solid ${colors.border}`, color: colors.textSecondary }}>{item.category ? <span translate="no">{item.category}</span> : "N/A"}</td>}
+                            <td style={{ padding: cellPad, borderBottom: `1px solid ${colors.border}` }}>
+                              <span style={fFlagged ? { padding: `${spacing.xs} ${spacing.sm}`, backgroundColor: fTone.bg, color: fTone.fg, borderRadius: borderRadius.sm, fontSize: '12px', fontWeight: '600', fontVariantNumeric: 'tabular-nums' } : { color: colors.textSecondary, fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>{expiryBadge}</span>
+                            </td>
+                            {!phone && <td style={{ padding: cellPad, borderBottom: `1px solid ${colors.border}`, textAlign: 'center' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: spacing.xs }}>
-                                <button onClick={(e) => { e.stopPropagation(); editItem(item.id, { quantity: Math.max(1, (item.quantity || 1) - 1) }); }} style={{ background: colors.background, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, padding: '4px', cursor: 'pointer', color: colors.textSecondary, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Decrease quantity"><Minus size={14} /></button>
+                                <button onClick={(e) => { e.stopPropagation(); editItem(item.id, { quantity: Math.max(1, (item.quantity || 1) - 1) }); }} style={{ background: colors.background, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, padding: '4px', cursor: 'pointer', color: colors.textSecondary, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Decrease quantity" aria-label="Decrease quantity"><Minus size={14} /></button>
                                 <span style={{ color: colors.textPrimary, fontWeight: '600', minWidth: '30px', textAlign: 'center' }}>{item.quantity || 1}</span>
-                                <button onClick={(e) => { e.stopPropagation(); editItem(item.id, { quantity: (item.quantity || 1) + 1 }); }} style={{ background: colors.background, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, padding: '4px', cursor: 'pointer', color: colors.textSecondary, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Increase quantity"><Plus size={14} /></button>
+                                <button onClick={(e) => { e.stopPropagation(); editItem(item.id, { quantity: (item.quantity || 1) + 1 }); }} style={{ background: colors.background, border: `1px solid ${colors.border}`, borderRadius: borderRadius.sm, padding: '4px', cursor: 'pointer', color: colors.textSecondary, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Increase quantity" aria-label="Increase quantity"><Plus size={14} /></button>
                               </div>
-                            </td>
-                            <td style={{ padding: spacing.md, borderBottom: `1px solid ${colors.border}`, textAlign: 'center' }}>
-                              <div style={{ display: 'flex', gap: spacing.sm, justifyContent: 'center' }}>
-                                {item.manually_added && <button onClick={(e) => { e.stopPropagation(); setQrLabelItem(item); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: item.qr_label_generated ? colors.primary : colors.textSecondary, padding: spacing.xs }} title={item.qr_label_generated ? 'View QR Label' : 'Get QR Label'}>QR</button>}
-                                <button onClick={(e) => { e.stopPropagation(); setEditingItem(item); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.textSecondary, padding: spacing.xs }} title="Edit item">Edit</button>
-                                <button onClick={(e) => { e.stopPropagation(); handleDeleteItem([item.id]); }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.danger, padding: spacing.xs }} title="Delete item">Delete</button>
-                              </div>
+                            </td>}
+                            <td style={{ padding: `0 ${spacing.sm}`, borderBottom: `1px solid ${colors.border}`, textAlign: 'right', width: '56px' }}>
+                              {/* One More button per row, the same menu as the cards (polish 2026-11-30): "QR Edit Delete" as text on
+                                  every row was noisy and put a red Delete beside every item. */}
+                              <button type="button" onClick={(e) => { e.stopPropagation(); setRowMenuItem(item); }} aria-label={`More for ${item.name}`} title={`More for ${item.name}`}
+                                style={{ width: '44px', height: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 0, borderRadius: borderRadius.md, cursor: 'pointer', color: colors.textSecondary }}>
+                                <MoreHorizontal size={18} aria-hidden="true" />
+                              </button>
                             </td>
                           </tr>
                         );
@@ -270,21 +373,57 @@ export function InventoryPage({ sidebarFilters = {} }: InventoryPageProps) {
         );
       })}
 
-      {sortedItems.length === 0 && (
-        <div style={{ textAlign: 'center', padding: spacing.xxxl, color: colors.textSecondary }}>No items found. Try adjusting your filters or add new items.</div>
+      {sortedItems.length === 0 && everLoaded && !loading && !error && !(effective.search || effective.location || effective.category || expiryParam) && (
+        // A pantry with nothing in it yet: the default jar (it sways and steams for 5 s, then rests).
+        <EmptyState illustration="shelf" title="Ready for your first item" body="Scan a receipt or add one by hand, and we'll show you what to use first." />
+      )}
+      {sortedItems.length === 0 && (!everLoaded || loading || error || effective.search || effective.location || effective.category || expiryParam) && (
+        <EmptyState
+          icon={expiryParam === 'expiring' ? undefined : PackageOpen}
+          illustration={expiryParam === 'expiring' ? 'nothingExpiring' : undefined}
+          title="Nothing matches those filters"
+          body="Clear a filter above, or add something new to the pantry."
+        />
       )}
 
       {totalPages > 1 && (
         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl }}>
-          <button onClick={() => goToPage(page - 1)} disabled={page === 0} style={{ padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: page === 0 ? colors.border : colors.card, color: page === 0 ? colors.textTertiary : colors.textPrimary, cursor: page === 0 ? 'not-allowed' : 'pointer', fontWeight: '600' }}>← Previous</button>
-          <span style={{ fontSize: '14px', color: colors.textSecondary, minWidth: '120px', textAlign: 'center' }}>Page {page + 1} of {totalPages} ({total} items)</span>
-          <button onClick={() => goToPage(page + 1)} disabled={page >= totalPages - 1} style={{ padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: page >= totalPages - 1 ? colors.border : colors.card, color: page >= totalPages - 1 ? colors.textTertiary : colors.textPrimary, cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', fontWeight: '600' }}>Next →</button>
+          <button onClick={() => goToPage(page - 1)} disabled={page === 0} style={{ minHeight: '44px', padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: page === 0 ? colors.border : colors.card, color: page === 0 ? colors.textTertiary : colors.textPrimary, cursor: page === 0 ? 'not-allowed' : 'pointer', fontWeight: '600' }}>← Previous</button>
+          <span style={{ fontSize: '14px', color: colors.textSecondary, minWidth: '120px', textAlign: 'center' }}>{(total === 1 ? `Page ${page + 1} of ${totalPages} (${total} item)` : `Page ${page + 1} of ${totalPages} (${total} items)`)}</span>
+          <button onClick={() => goToPage(page + 1)} disabled={page >= totalPages - 1} style={{ minHeight: '44px', padding: `${spacing.sm} ${spacing.md}`, borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, backgroundColor: page >= totalPages - 1 ? colors.border : colors.card, color: page >= totalPages - 1 ? colors.textTertiary : colors.textPrimary, cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', fontWeight: '600' }}>Next →</button>
         </div>
       )}
 
       <BulkActions selectedCount={selectedItems.size} onDelete={handleBulkDelete} onExport={handleExport} onClear={() => setSelectedItems(new Set())} onAddToShoppingList={handleAddToShoppingList} />
 
-      {editingItem && <EditItemModal item={editingItem} onClose={() => setEditingItem(null)} onSave={editItem} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
+      {/* One floating button (design pass 2026-12-03, palstack-ui-kit FabMenu): Add item at once, the other ways to
+          add behind its toggle. It replaced three floating buttons that covered the grid. Hidden while items are
+          selected (the selection bar takes the bottom edge) and on the expiring/expired views. */}
+      {selectedItems.size === 0 && !(mergedFilters.filter === 'expiring' || mergedFilters.filter === 'expired') && (
+        <div style={{ display: 'contents', ['--ui-accent' as string]: colors.primary, ['--ui-on-accent' as string]: colors.onPrimary, ['--ui-surface' as string]: colors.card, ['--ui-ink' as string]: colors.textPrimary, ['--ui-line' as string]: colors.border }}>
+          <FabMenu
+            primaryId="tour-add-item"
+            primary={{ id: 'add', label: "Add item", icon: <Plus size={18} strokeWidth={2.5} />, onSelect: () => navigate('/add') }}
+            actions={[]}   /* Type a list joins with catch-up Task 4; receipt scanning is hosted-only */
+            moreLabel="More ways to add"
+          />
+        </div>
+      )}
+
+      {rowMenuItem && (
+        <ChoicePopover
+          colors={colors}
+          title={rowMenuItem.name}
+          onDismiss={() => setRowMenuItem(null)}
+          options={[
+            { label: `Edit ${rowMenuItem.name}`, onSelect: () => { const it = rowMenuItem; setRowMenuItem(null); setEditing({ item: it }); } },
+            ...(rowMenuItem.manually_added ? [{ label: rowMenuItem.qr_label_generated ? `View QR label for ${rowMenuItem.name}` : `Get QR label for ${rowMenuItem.name}`, onSelect: () => { const it = rowMenuItem; setRowMenuItem(null); setQrLabelItem(it); } }] : []),
+            { label: `Delete ${rowMenuItem.name}`, onSelect: () => { const id = rowMenuItem.id; setRowMenuItem(null); handleDeleteItem([id]); } },
+          ]}
+        />
+      )}
+
+      {editing && liveEditing && <EditItemModal item={liveEditing} onClose={() => crossfade(() => setEditing(null))} onSave={editItem} onDateChanged={refresh} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
       {qrLabelItem && <QRLabelModal item={qrLabelItem} onClose={() => setQrLabelItem(null)} />}
     </div>
   );

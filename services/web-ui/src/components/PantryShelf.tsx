@@ -15,6 +15,8 @@
  */
 
 interface PantryShelfProps {
+  /** Rise into place once (the sign-in page, polish wave 2 G3). */
+  rise?: boolean;
   /** Height of the strip in px. The tile scales to fit it. */
   height?: number;
   isDark?: boolean;
@@ -67,11 +69,12 @@ function tileSvg(isDark: boolean): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-export function PantryShelf({ height = 96, isDark = false, style }: PantryShelfProps) {
+export function PantryShelf({ height = 96, isDark = false, style, rise = false }: PantryShelfProps) {
   const tileW = Math.round((TILE_W / TILE_H) * height);
   return (
     <div
       aria-hidden="true"
+      className={rise ? 'pp-shelf-in' : undefined}
       style={{
         height,
         width: '100%',

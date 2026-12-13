@@ -49,9 +49,23 @@ describe('inventory', () => {
   });
   afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });
 
-  it('has an Add item button once the list has loaded (the old side nav had the only one)', async () => {
+  it('has an Add item button once the list has loaded (the floating button; the side nav has none)', async () => {
     render(<App />);
-    await screen.findByLabelText('Group by:');   // the loaded list, not the loading skeleton
-    expect(screen.getByRole('button', { name: /add item/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^add item$/i })).toBeInTheDocument();
+  });
+});
+
+describe('an empty pantry', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('pantrypal_tour_done', 'true');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); window.history.pushState({}, '', '/'); });
+
+  it('renders the inventory with no items and no error', async () => {
+    render(<App />);
+    expect(await screen.findByRole('button', { name: /^add item$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

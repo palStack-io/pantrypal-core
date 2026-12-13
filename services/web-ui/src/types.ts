@@ -2,6 +2,10 @@
 
 export interface Item {
   id: string | number;
+  /** Client-side key while an add is in flight. */
+  _key?: string;
+  /** When a just-added card should land (motion). */
+  _landAt?: number;
   name: string;
   barcode?: string | null;
   brand?: string | null;
@@ -16,7 +20,22 @@ export interface Item {
   image_url?: string | null;
   manually_added?: boolean;
   qr_label_generated?: boolean;
+  unit?: string | null;
+  package_quantity?: number | null;
+  package_unit?: string | null;
+  /** The dated kind and where the date came from (item dates arrive with the item page). */
+  date_kind?: DateKind | null;
+  date_source?: string | null;
+  foodkeeper_id?: number | null;
+  opened_on?: string | null;
+  frozen_on?: string | null;
+  undo_action?: 'opened' | 'frozen' | null;
+  /** The item picture's key; null until item pictures arrive (the card draws the category icon). */
+  picture_key?: string | null;
+  picture_hidden?: boolean | null;
 }
+
+export type DateKind = 'best_before' | 'use_by';
 
 export interface ShoppingItem {
   id: string | number;
