@@ -20,7 +20,7 @@ from app.categorize import CATEGORIES_SEED, auto_categorize
 from app.seed import seed_categories, seed_locations, seed_demo_inventory, DEMO_MODE, DEMO_INVENTORY_ITEMS, LOCATIONS_SEED
 from app.csv_export import escape_csv_field, generate_csv_content
 from app.scheduler import BACKUP_ENABLED, BACKUP_SCHEDULE, BACKUP_RETENTION_DAYS, BACKUP_PATH, save_backup, cleanup_old_backups, scheduled_backup, start_backup_scheduler
-from app.routes import misc
+from app.routes import items, misc
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -40,73 +40,8 @@ async def verify_internal_token(request: Request, call_next):
 
 # Route order inside each router is kept; no two routers share a path.
 app.include_router(misc.router)
+app.include_router(items.router)
 
-
-@app.post("/items", response_model=ItemResponse)
-async def create_item(item: ItemCreate, db: Session = Depends(get_db)):
-    data = item.model_dump()
-    if not data.get("category") or data["category"] == "Uncategorized":
-        data["category"] = auto_categorize(data.get("name", ""))
-    db_item = ItemDB(**data)
-    db.add(db_item)
-    db.commit()
-    db.refresh(db_item)
-    return db_item
-
-@app.get("/items")
-async def get_items(location: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, offset: int = 0, db: Session = Depends(get_db)):
-    query = db.query(ItemDB)
-    if location:
-        query = query.filter(ItemDB.location == location)
-    if search:
-        search_term = f"%{search}%"
-        query = query.filter((ItemDB.name.ilike(search_term)) | (ItemDB.brand.ilike(search_term)) | (ItemDB.barcode.ilike(search_term)))
-    query = query.order_by(ItemDB.updated_date.desc())
-    if limit is not None:
-        total = query.count()
-        items = query.offset(offset).limit(limit).all()
-        return {"items": items, "total": total, "limit": limit, "offset": offset}
-    return query.all()
-
-@app.get("/items/expiring")
-async def get_expiring_items(days: int = 7, db: Session = Depends(get_db)):
-    """Get items expiring within specified days"""
-    from datetime import timedelta
-    cutoff_date = date.today() + timedelta(days=days)
-    items = db.query(ItemDB).filter(
-        ItemDB.expiry_date.isnot(None),
-        ItemDB.expiry_date <= cutoff_date
-    ).order_by(ItemDB.expiry_date).all()
-    return items
-
-@app.get("/items/{item_id}", response_model=ItemResponse)
-async def get_item(item_id: int, db: Session = Depends(get_db)):
-    item = db.query(ItemDB).filter(ItemDB.id == item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="Item not found")
-    return item
-
-@app.put("/items/{item_id}", response_model=ItemResponse)
-async def update_item(item_id: int, item_update: ItemUpdate, db: Session = Depends(get_db)):
-    db_item = db.query(ItemDB).filter(ItemDB.id == item_id).first()
-    if not db_item:
-        raise HTTPException(status_code=404, detail="Item not found")
-    update_data = item_update.dict(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(db_item, field, value)
-    db_item.updated_date = datetime.utcnow()
-    db.commit()
-    db.refresh(db_item)
-    return db_item
-
-@app.delete("/items/{item_id}")
-async def delete_item(item_id: int, db: Session = Depends(get_db)):
-    db_item = db.query(ItemDB).filter(ItemDB.id == item_id).first()
-    if not db_item:
-        raise HTTPException(status_code=404, detail="Item not found")
-    db.delete(db_item)
-    db.commit()
-    return {"message": "Item deleted successfully", "id": item_id}
 
 @app.get("/locations")
 async def get_locations(db: Session = Depends(get_db)):
