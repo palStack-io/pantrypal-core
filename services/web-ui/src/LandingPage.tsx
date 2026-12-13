@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { Barcode, Bell, Home, LayoutGrid, Lock, Eye, EyeOff, Settings, X, Mail, KeyRound } from 'lucide-react';
+import { AlertTriangle, Barcode, Bell, Home, LayoutGrid, Lock, Eye, EyeOff, Settings, X, Mail, KeyRound } from 'lucide-react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { getColors, spacing, borderRadius, getBrandWash } from './colors';
 import { useTheme } from './context/ThemeContext';
@@ -349,7 +349,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
             <button type="button" onClick={() => setView('forgot')} style={{ background: 'none', border: 'none', color: colors.primary, cursor: 'pointer', fontSize: '14px', marginBottom: spacing.lg }}>Forgot password?</button>
             {loginError && (
               <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: borderRadius.md, padding: `${spacing.sm} ${spacing.md}`, marginBottom: spacing.md, color: '#b91c1c', fontSize: '14px', display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                <span style={{ fontSize: '16px' }}>&#x26A0;</span>
+                <AlertTriangle size={16} aria-hidden="true" />
                 {loginError}
               </div>
             )}

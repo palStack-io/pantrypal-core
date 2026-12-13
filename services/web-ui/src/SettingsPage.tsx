@@ -175,7 +175,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
 
   useEffect(() => {
     loadLocationsAndCategories();
-    loadApiKeys('');
+    loadApiKeys(apiUrl);
 
     if (currentUser) {
       loadProfile();
