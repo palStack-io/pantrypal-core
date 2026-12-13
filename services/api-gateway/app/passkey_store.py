@@ -31,7 +31,7 @@ _said_off = False
 
 
 def _secret() -> str:
-    return os.getenv("WEBAUTHN_SECRET") or os.getenv("SECRET_KEY") or ""
+    return (os.getenv("WEBAUTHN_SECRET") or "").strip() or (os.getenv("SECRET_KEY") or "").strip()
 
 
 def enabled() -> bool:

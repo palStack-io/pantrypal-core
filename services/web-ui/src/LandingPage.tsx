@@ -236,7 +236,7 @@ function LandingPage({ onLoginSuccess }: LandingPageProps) {
     // A fresh challenge before the current one expires (two minutes), unless a button attempt is running.
     const timer = setTimeout(() => { if (live && !busyRef.current) setAutofillRound((r) => r + 1); }, 100_000);
     void autofillSupported().then((ok) => {
-      if (ok && live) void handlePasskey(true).then((again) => { if (again && live) setAutofillRound((r) => r + 1); });
+      if (ok && live && !busyRef.current) void handlePasskey(true).then((again) => { if (again && live) setAutofillRound((r) => r + 1); });
     });
     return () => { live = false; clearTimeout(timer); stopPasskeyPrompt(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

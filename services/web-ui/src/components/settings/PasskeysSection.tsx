@@ -53,6 +53,7 @@ export function PasskeysSection() {
 
   const add = async (e?: FormEvent) => {
     e?.preventDefault();
+    if (busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
       await addPasskey(data.needs === 'password' ? password : null, deviceName());
@@ -119,8 +120,8 @@ export function PasskeysSection() {
               </div>
             ) : (
               <div style={row}>
-                <button type="button" aria-label={`Rename ${p.name}`} style={btn} onClick={() => setRenaming({ id: p.id, name: p.name })}>Rename</button>
-                <button type="button" aria-label={`Remove ${p.name}`} style={btn} onClick={() => setConfirmRemove(p.id)}>Remove</button>
+                <button type="button" aria-label={`Rename ${p.name}`} disabled={busy} style={btn} onClick={() => setRenaming({ id: p.id, name: p.name })}>Rename</button>
+                <button type="button" aria-label={`Remove ${p.name}`} disabled={busy} style={btn} onClick={() => setConfirmRemove(p.id)}>Remove</button>
               </div>
             )}
           </SettingRow>
@@ -139,7 +140,7 @@ export function PasskeysSection() {
               <button type="submit" disabled={busy || !password} style={{ ...primary, opacity: busy || !password ? 0.6 : 1 }}>
                 {busy ? "Adding…" : "Continue"}
               </button>
-              <button type="button" style={btn} onClick={() => { setAdding(false); setPassword(''); }}>Cancel</button>
+              <button type="button" disabled={busy} style={btn} onClick={() => { setAdding(false); setPassword(''); }}>Cancel</button>
             </form>
           ) : (
             <div>
@@ -151,7 +152,7 @@ export function PasskeysSection() {
                 <button type="button" disabled={busy} style={primary} onClick={() => void add()}>
                   {busy ? "Adding…" : "Continue"}
                 </button>
-                <button type="button" style={btn} onClick={() => setAdding(false)}>Cancel</button>
+                <button type="button" disabled={busy} style={btn} onClick={() => setAdding(false)}>Cancel</button>
               </div>
             </div>
           )}
