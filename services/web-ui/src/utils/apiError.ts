@@ -11,7 +11,9 @@
  */
 export function withApiDetail(body: unknown, fallback: string): string {
   const raw = (body as { detail?: unknown } | null | undefined)?.detail;
-  const detail = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  // A refusal may come as {code, message} (the shopping stores do): its message is the text to show.
+  const msg = raw && typeof raw === 'object' ? (raw as { message?: unknown }).message : raw;
+  const detail = typeof msg === 'string' && msg.trim() ? msg.trim() : null;
   return detail ?? fallback;
 }
 

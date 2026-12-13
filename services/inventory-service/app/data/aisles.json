@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "about": "Default store aisles for the shopping list (2026-12-08). Each aisle gathers pantryPal's grocery categories (app/categorize.py). The list order is a typical US supermarket walk (checked 2026-12-08 against Instacart's list categories and US store-layout guides): produce, bakery and deli by the entrance, meat and dairy on the back wall, packaged goods in the centre aisles, then household, personal care and pets. Frozen is last on purpose, so cold food goes in the cart last. Every store can reorder it. Names are translated in the web app (shopping.aisle.<key>), never here.",
+    "version": 1
+  },
+  "aisles": [
+    {"key": "produce",   "categories": ["Produce"]},
+    {"key": "bakery",    "categories": ["Bakery"]},
+    {"key": "deli",      "categories": ["Deli"]},
+    {"key": "meat",      "categories": ["Meat & Seafood"]},
+    {"key": "dairy",     "categories": ["Dairy"]},
+    {"key": "breakfast", "categories": ["Breakfast", "Coffee & Tea"]},
+    {"key": "pantry",    "categories": ["Pasta & Grains", "Canned Goods", "Condiments", "Oils & Vinegars", "International"]},
+    {"key": "baking",    "categories": ["Baking", "Spices"]},
+    {"key": "snacks",    "categories": ["Snacks"]},
+    {"key": "drinks",    "categories": ["Beverages"]},
+    {"key": "alcohol",   "categories": ["Wine & Spirits"]},
+    {"key": "household", "categories": ["Household", "Cleaning"]},
+    {"key": "personal",  "categories": ["Personal Care", "Health", "Baby"]},
+    {"key": "pet",       "categories": ["Pet Food"]},
+    {"key": "frozen",    "categories": ["Frozen"]},
+    {"key": "other",     "categories": ["Uncategorized"]}
+  ],
+  "name_rules": [
+    ["canned", "pantry"], ["tinned", "pantry"], ["can of", "pantry"], ["jar of", "pantry"],
+    ["frozen", "frozen"], ["ice cream", "frozen"],
+    ["cheddar", "dairy"], ["mozzarella", "dairy"], ["parmesan", "dairy"], ["feta", "dairy"], ["gouda", "dairy"],
+    ["brie", "dairy"], ["ricotta", "dairy"], ["swiss cheese", "dairy"], ["provolone", "dairy"],
+    ["peas", "produce"], ["sweet corn", "produce"]
+  ]
+}

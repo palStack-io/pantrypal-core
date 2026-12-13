@@ -36,12 +36,17 @@ test('mutation routes match the paths the app writes to', () => {
   const paths = [
     '/api/items/manual',
     '/api/items/42',
-    '/api/shopping-list',
-    '/api/shopping-list/7',
-    '/api/shopping-list/clear-checked',
   ];
   for (const route of mutationRoutes) {
     for (const p of paths) assert.ok(route.urlPattern(at(p)), `${route.method} ${p}`);
+  }
+});
+
+test('shopping list writes are left to the page\'s own queue (shopSync), never sent twice', () => {
+  for (const route of mutationRoutes) {
+    for (const p of ['/api/shopping-list', '/api/shopping-list/7', '/api/shopping-list/clear-checked', '/api/shopping-stores/1']) {
+      assert.ok(!route.urlPattern(at(p)), `${route.method} ${p}`);
+    }
   }
 });
 
@@ -52,6 +57,13 @@ test('mutation routes leave other API calls and other origins alone', () => {
     }
     assert.ok(!route.urlPattern(at('/api/items/1', 'https://other.example.com')));
   }
+});
+
+test('a fresh read skips the cache: the live list must know when the server did not answer', () => {
+  const fresh = new Request(`${ORIGIN}/api/shopping-list`, { headers: { 'X-PP-Fresh': '1' } });
+  assert.ok(!apiGetRoute.urlPattern({ url: new URL(fresh.url), request: fresh }));
+  const plain = new Request(`${ORIGIN}/api/shopping-list`);
+  assert.ok(apiGetRoute.urlPattern({ url: new URL(plain.url), request: plain }));
 });
 
 test('GET cache is an allow-list of pantry reads', () => {

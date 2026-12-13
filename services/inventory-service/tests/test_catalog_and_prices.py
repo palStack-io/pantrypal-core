@@ -90,3 +90,38 @@ def test_price_routes_record_and_read_back(client):
     assert got["unit_price_cents"] == 349 and got["source"] == "typed"
     assert client.get("/prices/last", params={"name": "Saffron"}).json() == {"price": None}
     assert client.post("/prices", json={"prices": [{"item_id": 999999, "name": "x", "unit_price_cents": 1}]}).status_code == 404
+
+
+def test_by_store_gives_the_newest_price_at_each_store_and_nothing_else(db):
+    P.record(db, [
+        {"name": "Bananas", "unit_price_cents": 29, "store": "Trader Joe's", "bought_on": date(2026, 10, 2)},
+        {"name": "banana", "unit_price_cents": 25, "store": "TRADER JOE'S ", "bought_on": date(2026, 10, 20)},  # same store, newer
+        {"name": "Bananas", "unit_price_cents": 149, "store": "Costco", "bought_on": date(2026, 9, 18)},
+        {"name": "Bananas", "unit_price_cents": 99, "bought_on": date(2026, 10, 21)},                        # no store: left out
+        {"name": "Bananas", "unit_price_cents": 10, "store": "Old Shop", "bought_on": date(2025, 9, 1)},     # over a year ago
+        {"name": "Banana bread", "unit_price_cents": 499, "store": "Costco", "bought_on": date(2026, 10, 1)},  # another thing
+    ], None, TODAY)
+    got = P.by_store(db, name="Bananas", today=TODAY)
+    assert [(r.store, r.unit_price_cents) for r in got] == [("TRADER JOE'S ", 25), ("Costco", 149)]
+    assert P.by_store(db, name="  ", today=TODAY) == []
+
+
+def test_by_store_keeps_at_most_five_stores(db):
+    P.record(db, [{"name": "Milk", "unit_price_cents": 300 + i, "store": f"Shop {i}", "bought_on": date(2026, 10, i + 1)}
+                  for i in range(7)], None, TODAY)
+    got = P.by_store(db, name="milk", today=TODAY)
+    assert [r.store for r in got] == ["Shop 6", "Shop 5", "Shop 4", "Shop 3", "Shop 2"]
+
+
+def test_by_store_route(client):
+    client.post("/prices", json={"prices": [{"name": "Eggs", "unit_price_cents": 399, "store": "Kroger"}]})
+    got = client.get("/prices/by-store", params={"name": "eggs"}).json()["stores"]
+    assert len(got) == 1 and got[0]["store"] == "Kroger" and got[0]["unit_price_cents"] == 399
+    assert client.get("/prices/by-store", params={"name": "nothing"}).json() == {"stores": []}
+    assert client.get("/prices/by-store").json() == {"stores": []}
+
+
+def test_clear_checked_is_not_taken_for_an_item_id(client):
+    """clear-checked is declared before /{item_id}, or it answered 422."""
+    client.post("/shopping-list", json={"name": "Milk"})
+    assert client.delete("/shopping-list/clear-checked").status_code == 200

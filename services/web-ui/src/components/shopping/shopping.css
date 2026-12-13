@@ -1,0 +1,31 @@
+/* Shopping list (redesign 2026-12-03, option A "To get + basket"). Kept in its own file, not App.css. */
+.pp-sl { padding: 24px; max-width: 1120px; box-sizing: border-box; }
+.pp-sl-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-right: 240px; }
+.pp-sl-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 24px; align-items: start; }
+.pp-sl-basket { position: sticky; top: 20px; }
+.pp-sl-row-remove { transition: color 150ms var(--ease-out); }   /* full strength: 0.7 fell under 3:1 on the light card */
+.pp-sl-bar { display: none; }
+.pp-sl-short { display: none; }
+@media (max-width: 1023px) {
+  .pp-sl-body { grid-template-columns: minmax(0, 1fr); }
+  .pp-sl-basket { position: static; }
+}
+@media (max-width: 767px) {
+  .pp-sl { padding: 8px 16px 0; }
+  .pp-sl-head { padding-right: 0; }
+  .pp-sl-long { display: none; }
+  .pp-sl-short { display: inline; }
+  .pp-sl-basket-put { display: none !important; }
+  .pp-sl-bar { display: block; position: sticky; bottom: 0; z-index: 5; margin: 16px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+}
+
+/* Store chips (store aisles, 2026-12-08): one row that wraps on a wide screen and scrolls sideways on a phone. */
+.pp-sl-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 20px; }
+.pp-sl-stores-edit { margin-left: auto; }
+@media (max-width: 767px) {
+  .pp-sl-stores { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 16px; padding: 2px 16px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); scrollbar-width: none; }
+  .pp-sl-stores::-webkit-scrollbar { display: none; }
+  .pp-sl-stores-label { display: none; }
+  .pp-sl-stores-edit { margin-left: 0; flex-shrink: 0; }
+}

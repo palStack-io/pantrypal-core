@@ -14,7 +14,8 @@ ITEM_KEYS = {"id", "barcode", "name", "brand", "image_url", "category", "locatio
              "unit", "package_quantity", "package_unit", "date_kind", "date_source", "foodkeeper_id", "opened_on",
              "frozen_on", "undo_action", "picture_hidden"}
 SHOP_KEYS = {"id", "name", "brand", "category", "quantity", "notes", "checked", "inventory_item_id", "added_date",
-             "updated_date", "checked_date"}
+             "updated_date", "checked_date",
+             "store_id", "aisle", "aisle_set", "client_id"}   # store aisles and offline adds (catch-up Task 11)
 
 
 def _item(client, **fields):
@@ -250,8 +251,11 @@ def test_add_checked_to_inventory(client):
     assert r == {"message": "Added 1 items to inventory", "added_count": 1}
     items = client.get("/items").json()
     assert [(i["name"], i["quantity"], i["location"], i["manually_added"]) for i in items] == [
-        ("Flour", 2, "Basement Pantry", True)]
+        ("Flour", 2, "Pantry", True)]    # was "Basement Pantry": not every home has one (catch-up Task 11)
     assert [x["id"] for x in client.get("/shopping-list", params={"include_checked": True}).json()] == [keep["id"]]
+    client.put(f"/shopping-list/{keep['id']}", json={"checked": True})
+    client.post("/shopping-list/add-checked-to-inventory", json={"location": "Fridge"})   # the caller's choice
+    assert {i["name"]: i["location"] for i in client.get("/items").json()}["Salt"] == "Fridge"
 
 
 def test_suggest_low_stock(client):

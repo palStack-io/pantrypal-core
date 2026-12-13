@@ -47,6 +47,25 @@ export interface ShoppingItem {
   notes?: string | null;
   inventory_item_id?: number | null;
   created_at?: string;
+  /** Store aisles: the store it is bought at (null = any store) and the aisle to show. */
+  store_id?: number | null;
+  aisle?: string;
+  /** True when the household chose the aisle; false when the server guessed it from the name. */
+  aisle_set?: boolean;
+  /** Offline adds: the browser's id for the item; the server returns the same row if it comes twice. */
+  client_id?: string | null;
+}
+
+export interface ShopStore {
+  id: number;
+  name: string;
+  /** Every aisle key, in this store's walking order. */
+  aisle_order: string[];
+}
+
+export interface ShoppingActionResult {
+  message?: string;
+  added_count?: number;
 }
 
 export interface User {

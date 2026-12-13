@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, Date, Float
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, Date, Float, Index, Text, UniqueConstraint
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
@@ -68,6 +68,36 @@ class ShoppingListDB(Base):
     added_date = Column(DateTime, default=datetime.utcnow)
     updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     checked_date = Column(DateTime, nullable=True)
+    # Store aisles: both null = any store, aisle guessed from the name (app/aisles.py).
+    store_id = Column(Integer, nullable=True)
+    aisle = Column(String, nullable=True)
+    # Offline adds: the id the browser gave the item, so an add sent again after a lost answer returns the same row
+    # instead of a second one. Unique; null for everything else (NULLs never clash).
+    client_id = Column(String(64), nullable=True)
+
+    __table_args__ = (Index("ux_shopping_list_client", "client_id", unique=True),)
+
+
+class ShopStoreDB(Base):
+    """A shop the household buys from, with its own aisle order (JSON list of aisle keys; null = the default walk)."""
+    __tablename__ = "shop_stores"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False)
+    position = Column(Integer, default=0)
+    aisle_order = Column(Text, nullable=True)
+    created_date = Column(DateTime, default=datetime.utcnow)
+
+
+class ShopItemMemoryDB(Base):
+    """Where the household last said an item is bought: its store (null = any) and aisle. One row per item name."""
+    __tablename__ = "shop_item_memory"
+    __table_args__ = (UniqueConstraint("name_key", name="uq_shop_item_memory"),)
+    id = Column(Integer, primary_key=True)
+    name_key = Column(String, nullable=False)
+    store_id = Column(Integer, nullable=True)
+    aisle = Column(String, nullable=True)
+    updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
 
 class CategoryDB(Base):
     __tablename__ = "categories"

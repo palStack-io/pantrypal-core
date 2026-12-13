@@ -119,6 +119,7 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `POST` | `/api/meal-plan/shopping-list` |
 | `GET` | `/api/notifications/preferences` |
 | `POST` | `/api/notifications/preferences` |
+| `GET` | `/api/prices/by-store` |
 | `GET` | `/api/prices/last` |
 | `GET` | `/api/recipes/` |
 | `GET` | `/api/recipes/expiring` |
@@ -144,6 +145,10 @@ Every endpoint below keeps working, with the same path, method and response shap
 | `DELETE` | `/api/shopping-list/{item_id}` |
 | `GET` | `/api/shopping-list/{item_id}` |
 | `PUT` | `/api/shopping-list/{item_id}` |
+| `GET` | `/api/shopping-stores` |
+| `POST` | `/api/shopping-stores` |
+| `DELETE` | `/api/shopping-stores/{store_id}` |
+| `PATCH` | `/api/shopping-stores/{store_id}` |
 | `GET` | `/api/stats` |
 | `GET` | `/api/stats/expiring` |
 | `GET` | `/api/tips` |

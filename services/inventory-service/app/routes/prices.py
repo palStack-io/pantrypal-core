@@ -1,5 +1,5 @@
 """What was paid: record a price, and "you paid ... last time". Ported from pantrypal_premium 6d1214c:
-services/inventory-service/app/routes/prices.py, without the pantry id (by-store comes with the shopping task)."""
+services/inventory-service/app/routes/prices.py, without the pantry id."""
 from datetime import date
 from typing import List, Optional
 
@@ -49,3 +49,9 @@ async def last(item_id: Optional[int] = None, name: Optional[str] = None, barcod
                db: Session = Depends(get_db)):
     """The last price for an item (by id, then barcode, then name), or {"price": null}."""
     return {"price": P.view(P.last_price(db, item_id=item_id, name=name, barcode=barcode))}
+
+
+@router.get("/by-store")
+async def by_store(name: str = "", db: Session = Depends(get_db)):
+    """What the household last paid for this thing at each store, newest first (at most 5, the last year)."""
+    return {"stores": [P.view(r) for r in P.by_store(db, name=name[:200], today=date.today())]}
