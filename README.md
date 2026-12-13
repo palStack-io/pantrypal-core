@@ -171,9 +171,12 @@ There is no undo, so export first:
 
 - your inventory as CSV, in **Settings, Import and export**;
 - the meal plan as an `.ics` file, with **Export** on the meal plan;
-- everything else (recipes, lists, accounts): keep a database backup, see [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
+- everything else (recipes, lists, accounts): make a database backup, see [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
 
-Then, in the folder you installed pantryPal in:
+The steps below delete `backups/` and then the whole folder, `.env` included. Copy any backup you want to keep, and
+`.env` (a restore needs its secrets), somewhere outside the folder first.
+
+Then `cd` into the folder you installed pantryPal in, and run:
 
 ```bash
 docker compose down -v      # stops pantryPal and deletes its containers and the database volume
@@ -183,6 +186,10 @@ docker run --rm -v "$PWD":/install alpine rm -rf /install/data /install/backups 
 `down -v` leaves the `data/` folder (your photos and recipe pictures) and `backups/`. Their files belong to the
 containers' user, so a plain `rm -rf` is refused; the second line removes them from inside a container (or use
 `sudo rm -rf data backups`). Last, delete the folder itself: it still holds `.env` with your secrets.
+
+Installed with `docker-compose-portainer.yml`? It keeps everything in named volumes instead of folders: delete the
+stack in Portainer, then its `postgres_data`, `gateway_data` and `backup_data` volumes (Volumes, or
+`docker volume ls` and `docker volume rm`).
 
 Core has no "delete my account". An admin removes a member in **Settings, User management**.
 
