@@ -282,7 +282,9 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
         pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{address}"], CurlOpt.HTTP_CONTENT_DECODING: 0}
         target = _rebuilt(current, host, port)   # the RESOLVE key matches the URL's host by construction
         async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin, trust_env=False) as session:
-            resp = await session.request("GET", target, allow_redirects=False, stream=True, accept_encoding="gzip, deflate")
+            # Chrome's headers ask for br and zstd too; ask for what _read_capped can inflate under the cap.
+            resp = await session.request("GET", target, allow_redirects=False, stream=True, accept_encoding="gzip, deflate",
+                                         headers={"Accept-Encoding": "gzip, deflate"})
             try:
                 used = (getattr(resp, "primary_ip", "") or "").strip("[]")
                 try:

@@ -215,7 +215,7 @@ def _patch_curl(monkeypatch, answers):
         async def __aexit__(self, *a):
             return False
 
-        async def request(self, method, url, allow_redirects=None, stream=None, accept_encoding=None):
+        async def request(self, method, url, allow_redirects=None, stream=None, accept_encoding=None, headers=None):
             assert allow_redirects is False  # we follow redirects ourselves
             assert accept_encoding == "gzip, deflate"  # what _read_capped can inflate under the cap
             asked.append(url)
