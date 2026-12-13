@@ -342,6 +342,47 @@ async def item_undo_date(item_id: int, auth = Depends(require_write_scope)):
     return await _date_change(item_id, "undo-date")
 
 
+@router.get("/api/items/picture-key")
+async def get_picture_key(name: str, foodkeeper_id: Optional[int] = None, auth = Depends(get_current_auth)):
+    """The pantry picture an item with this name would get, for the add form's preview, or null. Best effort."""
+    try:
+        params = {"name": name[:200], **({"foodkeeper_id": foodkeeper_id} if foodkeeper_id is not None else {})}
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+            r = await client.get(f"{INVENTORY_SERVICE_URL}/items/picture-key", params=params, timeout=3.0)
+        return {"picture_key": r.json().get("picture_key") if r.status_code == 200 else None}
+    except (httpx.HTTPError, ValueError):
+        return {"picture_key": None}
+
+
+class PictureReportRequest(BaseModel):
+    reason: Literal["not_this_item", "looks_off"]
+
+
+async def _picture_call(method: str, item_id: int, body: Optional[dict] = None) -> dict:
+    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+        try:
+            r = await client.request(method, f"{INVENTORY_SERVICE_URL}/items/{item_id}/picture-report", json=body, timeout=5.0)
+        except httpx.HTTPError as e:
+            logger.error("Inventory service error: %s", e)
+            raise HTTPException(status_code=500, detail="Inventory service unavailable")
+    if r.status_code == 404:
+        raise HTTPException(status_code=404, detail="Item not found")
+    if r.status_code >= 400:
+        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+    return r.json()
+
+
+@router.post("/api/items/{item_id}/picture-report")
+async def report_picture(item_id: int, body: PictureReportRequest, auth = Depends(require_write_scope)):
+    """'Wrong picture': this item shows its category icon from now on; the report stays in this server's database."""
+    return await _picture_call("POST", item_id, body.model_dump())
+
+
+@router.delete("/api/items/{item_id}/picture-report")
+async def unhide_picture(item_id: int, auth = Depends(require_write_scope)):
+    return await _picture_call("DELETE", item_id)
+
+
 @router.get("/api/items/{item_id}")
 async def get_item(item_id: int, auth = Depends(get_current_auth)):
     try:

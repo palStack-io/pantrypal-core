@@ -67,6 +67,7 @@ class ItemResponse(BaseModel):
     # The item picture's key (hosted's catalogue pictures). Always null until item pictures arrive; the web card
     # draws the category icon for null.
     picture_key: Optional[str] = None
+    picture_hidden: Optional[bool] = None
 
     class Config:
         from_attributes = True

@@ -1,0 +1,7627 @@
+{
+"version": 1,
+"note": "Pantry pictures: one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
+"families": {
+"produce": "deep muted sage green",
+"dairy": "deep muted slate blue",
+"meat": "deep muted dusty rose",
+"seafood": "deep muted ocean teal",
+"bakery": "deep muted warm brown",
+"pantry": "deep muted amber brown",
+"frozen": "deep muted icy blue-grey",
+"drinks": "deep muted plum",
+"deli": "deep muted olive green",
+"household": "deep muted charcoal grey"
+},
+"items": [
+{
+"key": "butter",
+"name": "Butter",
+"name_es": "Mantequilla",
+"keywords": [
+"butter"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+1
+]
+},
+{
+"key": "buttermilk",
+"name": "Buttermilk",
+"name_es": "Suero de mantequilla (Buttermilk)",
+"keywords": [
+"buttermilk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+2
+]
+},
+{
+"key": "cheese",
+"name": "Cheese",
+"name_es": "Queso",
+"keywords": [
+"cheddar",
+"cheese",
+"parmesan",
+"swiss"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+3,
+4,
+5,
+6,
+7
+]
+},
+{
+"key": "coffee_creamer",
+"name": "Coffee creamer",
+"name_es": "Crema para el Café",
+"keywords": [
+"coffee",
+"coffee creamer",
+"creamer",
+"liquid refrigerated"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+8,
+430
+]
+},
+{
+"key": "cottage_cheese",
+"name": "Cottage cheese",
+"name_es": "Requesón (Cottage)",
+"keywords": [
+"cheese",
+"cottage cheese"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+9
+]
+},
+{
+"key": "cream_cheese",
+"name": "Cream cheese",
+"name_es": "Queso Crema",
+"keywords": [
+"cream cheese"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+10
+]
+},
+{
+"key": "cream",
+"name": "Cream",
+"name_es": "Crema",
+"keywords": [
+"cream",
+"ultrapasteurized",
+"whipping"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+11,
+12,
+13,
+14,
+15
+]
+},
+{
+"key": "dips",
+"name": "Dips",
+"name_es": "Dips/Salsas",
+"keywords": [
+"cream",
+"cream based",
+"dip",
+"dips",
+"sour",
+"sour cream based"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+16
+]
+},
+{
+"key": "egg_substitutes",
+"name": "Egg substitutes",
+"name_es": "Substituto de Huevo",
+"keywords": [
+"egg",
+"egg substitutes",
+"liquid",
+"substitute",
+"substitutes"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+17,
+310
+]
+},
+{
+"key": "eggnog",
+"name": "Eggnog",
+"name_es": "Ponche de Huevo (Eggnog)",
+"keywords": [
+"commercial",
+"egg",
+"eggnog",
+"nog"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+20
+]
+},
+{
+"key": "eggs",
+"name": "Eggs",
+"name_es": "Huevos",
+"keywords": [
+"egg",
+"eggs",
+"in shell",
+"shell"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+21,
+22,
+23
+]
+},
+{
+"key": "egg_dishes",
+"name": "Egg dishes",
+"name_es": "Platos que contengan huevo",
+"keywords": [
+"dishes",
+"egg",
+"egg dishes"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+24
+]
+},
+{
+"key": "kefir",
+"name": "Kefir",
+"name_es": "Kéfir",
+"keywords": [
+"fermented",
+"fermented milk",
+"kefir",
+"milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+25
+]
+},
+{
+"key": "margarine",
+"name": "Margarine",
+"name_es": "Margarina",
+"keywords": [
+"margarine"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+26
+]
+},
+{
+"key": "milk",
+"name": "Milk",
+"name_es": "Leche",
+"keywords": [
+"flavor",
+"flavored",
+"milk",
+"plain"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+27,
+383,
+543,
+644,
+659
+]
+},
+{
+"key": "pudding",
+"name": "Pudding",
+"name_es": "Pudín",
+"keywords": [
+"pudding"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+28
+]
+},
+{
+"key": "sour_cream",
+"name": "Sour cream",
+"name_es": "Crema Agria",
+"keywords": [
+"cream",
+"sour",
+"sour cream"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+29
+]
+},
+{
+"key": "whipped_cream",
+"name": "Whipped cream",
+"name_es": "Crema Batida",
+"keywords": [
+"aerosol can",
+"can",
+"cream",
+"whipped cream"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+30
+]
+},
+{
+"key": "whipped_topping",
+"name": "Whipped topping",
+"name_es": "Cubierta Batida",
+"keywords": [
+"aerosol can",
+"can",
+"topping",
+"whipped",
+"whipped topping"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+31,
+32
+]
+},
+{
+"key": "yogurt",
+"name": "Yogurt",
+"name_es": "Yogur",
+"keywords": [
+"yogurt"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+33
+]
+},
+{
+"key": "beef",
+"name": "Beef",
+"name_es": "Carne de Res",
+"keywords": [
+"beef",
+"bone",
+"bone-in",
+"rib",
+"rib roast",
+"roast"
+],
+"family": "meat",
+"foodkeeper_ids": [
+34,
+35,
+36,
+37,
+38,
+39,
+40,
+41,
+42,
+43
+]
+},
+{
+"key": "lamb",
+"name": "Lamb",
+"name_es": "Cordero",
+"keywords": [
+"bone",
+"bone-in",
+"bone-in - small",
+"lamb",
+"leg"
+],
+"family": "meat",
+"foodkeeper_ids": [
+44,
+45,
+46,
+47,
+48,
+49,
+50,
+51,
+52,
+53,
+54,
+55
+]
+},
+{
+"key": "veal",
+"name": "Veal",
+"name_es": "Ternera",
+"keywords": [
+"boneless",
+"roast",
+"shoulder",
+"shoulder roast",
+"veal"
+],
+"family": "meat",
+"foodkeeper_ids": [
+56,
+57,
+58,
+59
+]
+},
+{
+"key": "pork",
+"name": "Pork",
+"name_es": "Cerdo",
+"keywords": [
+"bone",
+"bone-in",
+"loin",
+"loin roast",
+"pork",
+"roast"
+],
+"family": "meat",
+"foodkeeper_ids": [
+60,
+61,
+63,
+64,
+65,
+66,
+67,
+69,
+72,
+73,
+74,
+75
+]
+},
+{
+"key": "goat",
+"name": "Goat",
+"name_es": "Cabra",
+"keywords": [
+"goat",
+"leg",
+"legs",
+"loin",
+"rib",
+"ribs",
+"shoulder",
+"tender",
+"tender whole cuts",
+"whole cuts"
+],
+"family": "meat",
+"foodkeeper_ids": [
+70,
+71,
+78
+]
+},
+{
+"key": "venison",
+"name": "Venison",
+"name_es": "Venado",
+"keywords": [
+"loin",
+"rib",
+"rib roast",
+"roast",
+"round",
+"rump",
+"venison"
+],
+"family": "meat",
+"foodkeeper_ids": [
+76
+]
+},
+{
+"key": "variety_meats",
+"name": "Variety meats",
+"name_es": "Variedades de Carnes",
+"keywords": [
+"chitterling",
+"chitterlings",
+"liver",
+"meat",
+"meats",
+"tongue",
+"variety meats"
+],
+"family": "meat",
+"foodkeeper_ids": [
+77
+]
+},
+{
+"key": "bacon",
+"name": "Bacon",
+"name_es": "Tocineta",
+"keywords": [
+"bacon"
+],
+"family": "meat",
+"foodkeeper_ids": [
+79,
+107,
+683
+]
+},
+{
+"key": "corned_beef",
+"name": "Corned beef",
+"name_es": "Carne curada",
+"keywords": [
+"corned beef",
+"juice",
+"juices",
+"pickling juices",
+"pouch"
+],
+"family": "meat",
+"foodkeeper_ids": [
+81
+]
+},
+{
+"key": "ham",
+"name": "Ham",
+"name_es": "Jamón",
+"keywords": [
+"canned",
+"ham",
+"keep refrigerated",
+"label",
+"refrigerated"
+],
+"family": "meat",
+"foodkeeper_ids": [
+82,
+83,
+84,
+85,
+86,
+87,
+88,
+89,
+90,
+91,
+92,
+93,
+94,
+95,
+96,
+97,
+108,
+515,
+676,
+677
+]
+},
+{
+"key": "hot_dogs",
+"name": "Hot dogs",
+"name_es": "Salchichas (Hot Dogs)",
+"keywords": [
+"hot",
+"hot dogs"
+],
+"family": "meat",
+"foodkeeper_ids": [
+98
+]
+},
+{
+"key": "sausage",
+"name": "Sausage",
+"name_es": "Salchichas (Embutido)",
+"keywords": [
+"patties",
+"patty",
+"raw",
+"raw bulk type",
+"sausage"
+],
+"family": "meat",
+"foodkeeper_ids": [
+102,
+103,
+104
+]
+},
+{
+"key": "stuffed_raw_pork_chops",
+"name": "Stuffed, raw pork chops",
+"name_es": "Chuletas de cerdo rellenas (Crudas)",
+"keywords": [
+"chops",
+"pork",
+"raw pork",
+"raw pork chops",
+"stuffed"
+],
+"family": "meat",
+"foodkeeper_ids": [
+105
+]
+},
+{
+"key": "raw_kabobs_with_vegetables",
+"name": "Raw kabobs with vegetables",
+"name_es": "Brochetas o pinchos crudos, con vegetales",
+"keywords": [
+"kabob",
+"kabobs",
+"raw kabobs",
+"vegetables"
+],
+"family": "meat",
+"foodkeeper_ids": [
+106,
+132
+]
+},
+{
+"key": "jerky",
+"name": "Jerky",
+"name_es": "Jerky/Carne seca",
+"keywords": [
+"commercially dried",
+"dried",
+"jerky"
+],
+"family": "meat",
+"foodkeeper_ids": [
+109,
+110
+]
+},
+{
+"key": "meat_products",
+"name": "Meat products",
+"name_es": "Productos de carne",
+"keywords": [
+"canned",
+"meat",
+"meat products",
+"product",
+"products"
+],
+"family": "meat",
+"foodkeeper_ids": [
+111
+]
+},
+{
+"key": "retort_pouches_or_boxes",
+"name": "Retort pouches or boxes",
+"name_es": "Cajas o bolsas de sello hermético",
+"keywords": [
+"box",
+"boxes",
+"pouch",
+"retort",
+"retort pouches"
+],
+"family": "meat",
+"foodkeeper_ids": [
+112,
+143
+]
+},
+{
+"key": "chicken",
+"name": "Chicken",
+"name_es": "Pollo",
+"keywords": [
+"chicken",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+113,
+517
+]
+},
+{
+"key": "turkey",
+"name": "Turkey",
+"name_es": "Pavo",
+"keywords": [
+"turkey",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+114,
+514
+]
+},
+{
+"key": "ground_turkey_or_chicken",
+"name": "Ground turkey or chicken",
+"name_es": "Carne molida de pavo o pollo",
+"keywords": [
+"chicken",
+"ground turkey",
+"turkey"
+],
+"family": "meat",
+"foodkeeper_ids": [
+115
+]
+},
+{
+"key": "chicken_parts",
+"name": "Chicken parts",
+"name_es": "Partes de pollo",
+"keywords": [
+"bone",
+"bone-in",
+"breast",
+"breast halves",
+"chicken",
+"chicken parts",
+"half",
+"halves"
+],
+"family": "meat",
+"foodkeeper_ids": [
+116,
+117,
+118
+]
+},
+{
+"key": "turkey_parts",
+"name": "Turkey parts",
+"name_es": "Partes de pavo",
+"keywords": [
+"bone",
+"bone-in",
+"breast",
+"breast halves",
+"half",
+"halves",
+"turkey",
+"turkey parts"
+],
+"family": "meat",
+"foodkeeper_ids": [
+119,
+120,
+121
+]
+},
+{
+"key": "duckling",
+"name": "Duckling",
+"name_es": "Pato",
+"keywords": [
+"domestic",
+"duckling",
+"whole",
+"wild"
+],
+"family": "meat",
+"foodkeeper_ids": [
+123
+]
+},
+{
+"key": "goose",
+"name": "Goose",
+"name_es": "Ganso",
+"keywords": [
+"domestic",
+"goose",
+"whole",
+"wild"
+],
+"family": "meat",
+"foodkeeper_ids": [
+125
+]
+},
+{
+"key": "pheasant",
+"name": "Pheasant",
+"name_es": "Faisán",
+"keywords": [
+"pheasant",
+"whole",
+"young"
+],
+"family": "meat",
+"foodkeeper_ids": [
+126
+]
+},
+{
+"key": "quail",
+"name": "Quail",
+"name_es": "Codorniz",
+"keywords": [
+"quail",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+127
+]
+},
+{
+"key": "capon",
+"name": "Capon",
+"name_es": "Capón",
+"keywords": [
+"capon",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+128
+]
+},
+{
+"key": "cornish_hens",
+"name": "Cornish Hens",
+"name_es": "Gallina de Conualles (Cornish Hen)",
+"keywords": [
+"cornish hens",
+"hen",
+"hens",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+129
+]
+},
+{
+"key": "giblets",
+"name": "Giblets",
+"name_es": "Visceras (corazón, mollejas, hígado, etc.)",
+"keywords": [
+"giblet",
+"giblets"
+],
+"family": "meat",
+"foodkeeper_ids": [
+130
+]
+},
+{
+"key": "stuffed_raw_chicken_breasts",
+"name": "Stuffed, raw chicken breasts",
+"name_es": "Pechugas rellenas, sin cocinar",
+"keywords": [
+"breast",
+"chicken",
+"chicken breasts",
+"raw chicken breasts",
+"stuffed"
+],
+"family": "meat",
+"foodkeeper_ids": [
+131
+]
+},
+{
+"key": "turducken",
+"name": "Turducken",
+"name_es": "Turducken",
+"keywords": [
+"turducken"
+],
+"family": "meat",
+"foodkeeper_ids": [
+133
+]
+},
+{
+"key": "chicken_nuggets_patties",
+"name": "Chicken nuggets, patties",
+"name_es": "Croquetas de pollo, pollo empanizado",
+"keywords": [
+"chicken",
+"chicken nuggets",
+"nugget",
+"nuggets",
+"patties",
+"patty"
+],
+"family": "meat",
+"foodkeeper_ids": [
+134
+]
+},
+{
+"key": "cooked_poultry_dishes",
+"name": "Cooked poultry dishes",
+"name_es": "Platos cocidos que contengan productos de aves",
+"keywords": [
+"cooked poultry dishes",
+"poultry",
+"poultry dishes"
+],
+"family": "meat",
+"foodkeeper_ids": [
+135
+]
+},
+{
+"key": "fried_chicken",
+"name": "Fried chicken",
+"name_es": "Pollo Frito",
+"keywords": [
+"chicken",
+"fried chicken"
+],
+"family": "meat",
+"foodkeeper_ids": [
+136
+]
+},
+{
+"key": "poultry_pieces",
+"name": "Poultry pieces",
+"name_es": "Carne de aves, cortada en trozos",
+"keywords": [
+"broth",
+"gravy",
+"piece",
+"pieces",
+"poultry",
+"poultry pieces"
+],
+"family": "deli",
+"foodkeeper_ids": [
+140
+]
+},
+{
+"key": "rotisserie_chicken",
+"name": "Rotisserie chicken",
+"name_es": "Pollo rostizado",
+"keywords": [
+"chicken",
+"rotisserie",
+"rotisserie chicken"
+],
+"family": "meat",
+"foodkeeper_ids": [
+141
+]
+},
+{
+"key": "canned_chicken",
+"name": "Canned chicken",
+"name_es": "Pollo enlatado",
+"keywords": [
+"can",
+"canned",
+"canned chicken",
+"chicken"
+],
+"family": "meat",
+"foodkeeper_ids": [
+142
+]
+},
+{
+"key": "lean_fish",
+"name": "Lean fish",
+"name_es": "Pescado magro",
+"keywords": [
+"cod",
+"fish",
+"flounder",
+"haddock",
+"halibut",
+"lean fish",
+"sole"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+144,
+145
+]
+},
+{
+"key": "fatty_fish",
+"name": "Fatty fish",
+"name_es": "Pescado graso",
+"keywords": [
+"blue",
+"bluefish",
+"cat",
+"catfish",
+"fatty",
+"fatty fish",
+"fish",
+"mackerel",
+"mullet",
+"salmon",
+"tuna"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+146
+]
+},
+{
+"key": "caviar",
+"name": "Caviar",
+"name_es": "Caviar",
+"keywords": [
+"caviar",
+"fresh",
+"jar"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+147
+]
+},
+{
+"key": "cooked_fish",
+"name": "Cooked fish",
+"name_es": "Pescado cocido",
+"keywords": [
+"all",
+"cooked fish",
+"fish"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+148
+]
+},
+{
+"key": "surimi_seafood",
+"name": "Surimi seafood",
+"name_es": "Surimi (mezcla de pescado y mariscos)",
+"keywords": [
+"food",
+"sea",
+"surimi",
+"surimi seafood"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+149
+]
+},
+{
+"key": "scallops",
+"name": "Scallops",
+"name_es": "Vieiras (Scallops)",
+"keywords": [
+"scallop",
+"scallops"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+150
+]
+},
+{
+"key": "shrimp_crayfish",
+"name": "Shrimp, crayfish",
+"name_es": "Camarones, cangrejo",
+"keywords": [
+"cray",
+"crayfish",
+"fish",
+"shrimp"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+151
+]
+},
+{
+"key": "squid",
+"name": "Squid",
+"name_es": "Calamar",
+"keywords": [
+"squid"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+152
+]
+},
+{
+"key": "shucked_clams_mussels_and_oysters",
+"name": "Shucked clams, mussels, and oysters",
+"name_es": "Almejas sin concha, mejillones, ostras",
+"keywords": [
+"clam",
+"clams",
+"mussel",
+"mussels",
+"oyster",
+"oysters",
+"shucked clams"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+153
+]
+},
+{
+"key": "crab_meat",
+"name": "Crab meat",
+"name_es": "Carne de cangrejo",
+"keywords": [
+"crab",
+"crab meat",
+"fresh",
+"meat"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+154,
+155
+]
+},
+{
+"key": "crab_legs",
+"name": "Crab legs",
+"name_es": "Patas de cangrejo",
+"keywords": [
+"crab",
+"crab legs",
+"dungeness",
+"king",
+"leg",
+"legs",
+"snow"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+156
+]
+},
+{
+"key": "live_clams_mussels_crab_and_oysters",
+"name": "Live clams, mussels, crab, and oysters",
+"name_es": "Almejas vivas, mejillones, cangrejos y ostras",
+"keywords": [
+"clam",
+"clams",
+"crab",
+"live clams",
+"mussel",
+"mussels",
+"oyster",
+"oysters"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+157
+]
+},
+{
+"key": "fresh_whole_lobster",
+"name": "Fresh whole lobster",
+"name_es": "Langosta fresca, entera",
+"keywords": [
+"fresh whole lobster",
+"live",
+"lobster",
+"whole lobster"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+158,
+161
+]
+},
+{
+"key": "fresh_lobster_tails",
+"name": "Fresh lobster tails",
+"name_es": "Langosta fresca, cola",
+"keywords": [
+"cooked",
+"fresh lobster tails",
+"lobster tails",
+"tail",
+"tails"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+159
+]
+},
+{
+"key": "fresh_clams_mussels_oysters",
+"name": "Fresh clams, mussels, oysters",
+"name_es": "Almejas frescas, mejillones, ostras",
+"keywords": [
+"clam",
+"clams",
+"fresh clams",
+"mussel",
+"mussels",
+"oyster",
+"oysters"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+160
+]
+},
+{
+"key": "cooked_shellfish",
+"name": "Cooked shellfish",
+"name_es": "Crustáceos cocidos",
+"keywords": [
+"cooked",
+"cooked shellfish",
+"fish",
+"shellfish"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+162
+]
+},
+{
+"key": "herring",
+"name": "Herring",
+"name_es": "Arenque (herring)",
+"keywords": [
+"glass",
+"glass packed",
+"herring",
+"packed",
+"sauce",
+"wine",
+"wine sauce"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+163
+]
+},
+{
+"key": "fish",
+"name": "Fish",
+"name_es": "Pescado",
+"keywords": [
+"air pack",
+"fish",
+"hot",
+"hot smoked",
+"pack",
+"smoked"
+],
+"family": "seafood",
+"foodkeeper_ids": [
+164,
+165,
+166,
+167,
+311,
+312
+]
+},
+{
+"key": "tofu",
+"name": "Tofu",
+"name_es": "Tofu",
+"keywords": [
+"tofu"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+168
+]
+},
+{
+"key": "miso",
+"name": "Miso",
+"name_es": "Miso",
+"keywords": [
+"miso"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+169
+]
+},
+{
+"key": "soy_flour",
+"name": "Soy flour",
+"name_es": "Harina de Soya",
+"keywords": [
+"fat",
+"flour",
+"full fat",
+"soy",
+"soy flour"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+170
+]
+},
+{
+"key": "textured_soy_protein",
+"name": "Textured soy protein",
+"name_es": "Proteína de Soya Texturizada",
+"keywords": [
+"protein",
+"soy",
+"soy protein",
+"textured soy protein",
+"tsp"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+171
+]
+},
+{
+"key": "re_hydrated_textured_soy_protein",
+"name": "Re-hydrated textured soy protein",
+"name_es": "Proteína de Soya Texturizada Re-hidratada",
+"keywords": [
+"protein",
+"re hydrated",
+"re hydrated textured soy protein",
+"soy",
+"soy protein",
+"textured soy protein",
+"tsp"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+172
+]
+},
+{
+"key": "leftovers",
+"name": "Leftovers",
+"name_es": "Comidas para llevar",
+"keywords": [
+"egg",
+"fish",
+"leftover",
+"leftovers",
+"meat",
+"poultry"
+],
+"family": "deli",
+"foodkeeper_ids": [
+173,
+174,
+175
+]
+},
+{
+"key": "commercial_brand_vacuum_packed_dinners",
+"name": "Commercial brand vacuum-packed dinners",
+"name_es": "Comidas empacadas al vacío de marcas comerciales",
+"keywords": [
+"brand vacuum packed dinners",
+"commercial brand vacuum-packed dinners",
+"dinner",
+"dinners",
+"packed",
+"packed dinner",
+"seal",
+"usda",
+"usda seal",
+"vacuum packed",
+"vacuum packed dinner"
+],
+"family": "deli",
+"foodkeeper_ids": [
+176
+]
+},
+{
+"key": "cooked_pasta",
+"name": "Cooked pasta",
+"name_es": "Pasta cocida",
+"keywords": [
+"cooked pasta",
+"pasta"
+],
+"family": "deli",
+"foodkeeper_ids": [
+177
+]
+},
+{
+"key": "cooked_rice",
+"name": "Cooked rice",
+"name_es": "Arroz cocido",
+"keywords": [
+"cooked rice",
+"rice"
+],
+"family": "deli",
+"foodkeeper_ids": [
+178
+]
+},
+{
+"key": "fruit_cut",
+"name": "Fruit, cut",
+"name_es": "Frutas en trozos",
+"keywords": [
+"cut",
+"fruit"
+],
+"family": "deli",
+"foodkeeper_ids": [
+179
+]
+},
+{
+"key": "guacamole",
+"name": "Guacamole",
+"name_es": "Guacamole",
+"keywords": [
+"guacamole"
+],
+"family": "deli",
+"foodkeeper_ids": [
+180
+]
+},
+{
+"key": "hummus",
+"name": "Hummus",
+"name_es": "Humus",
+"keywords": [
+"commercial",
+"hummus",
+"pasteurized",
+"preservative",
+"preservatives"
+],
+"family": "deli",
+"foodkeeper_ids": [
+181,
+183
+]
+},
+{
+"key": "luncheon_meat_or_poultry",
+"name": "Luncheon meat or poultry",
+"name_es": "Fiambres de carnes de res, cerdo o aves",
+"keywords": [
+"luncheon",
+"luncheon meat",
+"meat",
+"poultry",
+"sliced",
+"store",
+"store sliced"
+],
+"family": "deli",
+"foodkeeper_ids": [
+184,
+192
+]
+},
+{
+"key": "main_dishes_or_meals",
+"name": "Main dishes or meals",
+"name_es": "Platos fuertes o comidas preparadas",
+"keywords": [
+"dish",
+"dishes",
+"hot",
+"main dishes",
+"meal",
+"meals",
+"refrigerated"
+],
+"family": "deli",
+"foodkeeper_ids": [
+185
+]
+},
+{
+"key": "meats",
+"name": "Meats",
+"name_es": "Carnes",
+"keywords": [
+"broth",
+"gravy",
+"meat",
+"meats"
+],
+"family": "deli",
+"foodkeeper_ids": [
+186
+]
+},
+{
+"key": "olives",
+"name": "Olives",
+"name_es": "Aceitunas",
+"keywords": [
+"bar",
+"olive",
+"olives"
+],
+"family": "deli",
+"foodkeeper_ids": [
+187,
+352
+]
+},
+{
+"key": "pate",
+"name": "Pate",
+"name_es": "Paté",
+"keywords": [
+"pate"
+],
+"family": "deli",
+"foodkeeper_ids": [
+188,
+563,
+564
+]
+},
+{
+"key": "soup_stews",
+"name": "Soup, stews",
+"name_es": "Sopas, estofados",
+"keywords": [
+"soup",
+"stew",
+"stews"
+],
+"family": "deli",
+"foodkeeper_ids": [
+193
+]
+},
+{
+"key": "casseroles",
+"name": "Casseroles",
+"name_es": "Cazuelas",
+"keywords": [
+"casserole",
+"casseroles"
+],
+"family": "deli",
+"foodkeeper_ids": [
+194
+]
+},
+{
+"key": "commercial_bread_products",
+"name": "Commercial bread products",
+"name_es": "Productos de pan, comerciales",
+"keywords": [
+"bread",
+"bread products",
+"breads",
+"bun",
+"buns",
+"commercial bread products",
+"flat",
+"flat breads",
+"pan",
+"pan breads",
+"product",
+"products",
+"roll",
+"rolls"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+195
+]
+},
+{
+"key": "tortillas",
+"name": "Tortillas",
+"name_es": "Tortillas",
+"keywords": [
+"tortilla",
+"tortillas"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+196,
+553
+]
+},
+{
+"key": "commercial_cakes_and_muffins",
+"name": "Commercial cakes and muffins",
+"name_es": "Pasteles y panquecitos (muffins) comerciales",
+"keywords": [
+"cake",
+"commercial cakes",
+"muffin",
+"muffins"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+197
+]
+},
+{
+"key": "cheesecake",
+"name": "Cheesecake",
+"name_es": "Pastel de Queso (Cheesecake)",
+"keywords": [
+"cake",
+"cheese",
+"cheesecake"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+198
+]
+},
+{
+"key": "cookies",
+"name": "Cookies",
+"name_es": "Galletas",
+"keywords": [
+"cookie",
+"cookies",
+"soft"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+199,
+200
+]
+},
+{
+"key": "dairy_filled_eclairs",
+"name": "Dairy filled eclairs",
+"name_es": "Pepito (eclair) relleno con lácteos",
+"keywords": [
+"dairy",
+"dairy filled",
+"dairy filled eclairs",
+"eclairs",
+"éclair"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+201
+]
+},
+{
+"key": "doughnuts",
+"name": "Doughnuts",
+"name_es": "Donas",
+"keywords": [
+"dough",
+"doughnut",
+"doughnuts",
+"nut"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+202
+]
+},
+{
+"key": "fruit_cake",
+"name": "Fruit cake",
+"name_es": "Torta de frutas",
+"keywords": [
+"cake",
+"fruit",
+"fruit cake"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+203
+]
+},
+{
+"key": "pastries_danish",
+"name": "Pastries, danish",
+"name_es": "Repostería, hojaldre",
+"keywords": [
+"danish",
+"pastries",
+"pastry"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+204
+]
+},
+{
+"key": "cream_pies",
+"name": "Cream pies",
+"name_es": "Tarta de crema",
+"keywords": [
+"banana",
+"banana cream",
+"butterscotch",
+"coconut",
+"coconut cream",
+"cream",
+"pie",
+"pies"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+205
+]
+},
+{
+"key": "chiffon_pies",
+"name": "Chiffon pies",
+"name_es": "Tarta ligera esponjosa",
+"keywords": [
+"chiffon",
+"chocolate",
+"chocolate pie",
+"lemon",
+"lemon pie",
+"pie",
+"pies"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+206
+]
+},
+{
+"key": "fruit_pies",
+"name": "Fruit pies",
+"name_es": "Tarta de fruta",
+"keywords": [
+"apple",
+"apple pie",
+"apricot",
+"apricot pie",
+"blackberry",
+"blackberry pie",
+"blueberry",
+"blueberry pie",
+"cherry",
+"cherry pie",
+"fruit",
+"peach",
+"peach pie",
+"pie",
+"pies"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+207
+]
+},
+{
+"key": "pies",
+"name": "Pies",
+"name_es": "Tartas",
+"keywords": [
+"meat",
+"mince",
+"mincemeat",
+"pie",
+"pies"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+208,
+209,
+210
+]
+},
+{
+"key": "quiche",
+"name": "Quiche",
+"name_es": "Quiche",
+"keywords": [
+"quiche"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+211
+]
+},
+{
+"key": "baking_powder",
+"name": "Baking powder",
+"name_es": "Polvo de hornear (baking powder)",
+"keywords": [
+"baking",
+"baking powder",
+"powder"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+212
+]
+},
+{
+"key": "baking_soda",
+"name": "Baking soda",
+"name_es": "Bicarbonato de Sodio",
+"keywords": [
+"baking",
+"baking soda",
+"soda"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+213
+]
+},
+{
+"key": "biscuit_or_pancake_mix",
+"name": "Biscuit or pancake mix",
+"name_es": "pastel horneado o mezcla para panqueques",
+"keywords": [
+"biscuit",
+"cake",
+"mix",
+"pancake",
+"pancake mix"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+214
+]
+},
+{
+"key": "cake_brownie_bread_mixes",
+"name": "Cake, brownie, bread mixes",
+"name_es": "Pastel, marroncito (brownie), mezclas para hacer pan",
+"keywords": [
+"bread",
+"bread mixes",
+"brownie",
+"cake",
+"mix",
+"mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+215
+]
+},
+{
+"key": "chocolate",
+"name": "Chocolate",
+"name_es": "Chocolate",
+"keywords": [
+"chocolate",
+"semi sweet",
+"solid",
+"sweet",
+"unsweetened"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+216
+]
+},
+{
+"key": "cocoa_and_cocoa_mixes",
+"name": "Cocoa and cocoa mixes",
+"name_es": "Cacao y mezclas que contengan cacao",
+"keywords": [
+"cocoa",
+"cocoa mixes",
+"mix",
+"mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+217
+]
+},
+{
+"key": "cornmeal",
+"name": "Cornmeal",
+"name_es": "Harina de maíz",
+"keywords": [
+"corn",
+"cornmeal",
+"degerminated",
+"germinate",
+"germinated",
+"meal",
+"regular"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+218,
+219
+]
+},
+{
+"key": "cornstarch",
+"name": "Cornstarch",
+"name_es": "Almidón de maíz",
+"keywords": [
+"corn",
+"cornstarch",
+"starch"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+220
+]
+},
+{
+"key": "flour",
+"name": "Flour",
+"name_es": "Harina",
+"keywords": [
+"flour",
+"white"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+222,
+223
+]
+},
+{
+"key": "frosting_or_icing",
+"name": "Frosting or icing",
+"name_es": "Cubierta o glaseado de azúcar",
+"keywords": [
+"frost",
+"frosting",
+"ice",
+"icing"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+224
+]
+},
+{
+"key": "gelatin",
+"name": "Gelatin",
+"name_es": "Gelatina",
+"keywords": [
+"flavor",
+"flavored",
+"gelatin"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+225,
+226
+]
+},
+{
+"key": "oils",
+"name": "Oils",
+"name_es": "Aceites",
+"keywords": [
+"oil",
+"oils",
+"olive",
+"vegetable"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+227
+]
+},
+{
+"key": "nut_oils",
+"name": "Nut oils",
+"name_es": "Aceites de Nueces",
+"keywords": [
+"nut",
+"nut oils",
+"oil",
+"oils"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+228
+]
+},
+{
+"key": "vegetable_oil_sprays",
+"name": "Vegetable oil sprays",
+"name_es": "Aceite vegetal, en aerosol",
+"keywords": [
+"oil",
+"sprays",
+"vegetable",
+"vegetable oil",
+"vegetable oil sprays"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+229
+]
+},
+{
+"key": "shortening",
+"name": "Shortening",
+"name_es": "Manteca",
+"keywords": [
+"shortening",
+"solid"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+230
+]
+},
+{
+"key": "tamarind_paste",
+"name": "Tamarind paste",
+"name_es": "Pasta de tamarindo",
+"keywords": [
+"paste",
+"tamarind",
+"tamarind paste"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+231
+]
+},
+{
+"key": "chili_powder",
+"name": "Chili powder",
+"name_es": "Chili en polvo",
+"keywords": [
+"chili",
+"chili powder",
+"powder"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+232
+]
+},
+{
+"key": "seasoning_blends",
+"name": "Seasoning blends",
+"name_es": "Mezcla de condimentos",
+"keywords": [
+"blend",
+"blends",
+"seasoning",
+"seasoning blends"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+233
+]
+},
+{
+"key": "flavored_or_herb_mixes",
+"name": "Flavored or herb mixes",
+"name_es": "Mezcla de hierbas o condimentos",
+"keywords": [
+"flavor",
+"flavored",
+"herb",
+"herb mixes",
+"mix",
+"mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+234
+]
+},
+{
+"key": "garlic",
+"name": "Garlic",
+"name_es": "Ajo",
+"keywords": [
+"chopped",
+"commercial jars",
+"garlic",
+"jar",
+"jars"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+235,
+285
+]
+},
+{
+"key": "herbs",
+"name": "Herbs",
+"name_es": "Hierbas",
+"keywords": [
+"dried",
+"herb",
+"herbs"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+236,
+288
+]
+},
+{
+"key": "spice_spices",
+"name": "Spice/spices",
+"name_es": "Especia/Especias",
+"keywords": [
+"spice",
+"spices",
+"whole"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+237,
+238
+]
+},
+{
+"key": "sugar",
+"name": "Sugar",
+"name_es": "Azúcar",
+"keywords": [
+"brown",
+"sugar"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+239,
+240,
+241
+]
+},
+{
+"key": "sugar_substitutes",
+"name": "Sugar substitutes",
+"name_es": "Sustitutos de azúcar",
+"keywords": [
+"substitute",
+"substitutes",
+"sugar",
+"sugar substitutes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+242
+]
+},
+{
+"key": "tapiocas",
+"name": "Tapiocas",
+"name_es": "Casabe de yuca (Tapioca)",
+"keywords": [
+"tapioca",
+"tapiocas"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+243
+]
+},
+{
+"key": "tube_cans",
+"name": "Tube cans",
+"name_es": "Envolturas cilíndricas de lata",
+"keywords": [
+"biscuit",
+"biscuits",
+"can",
+"dough",
+"pizza",
+"pizza dough",
+"roll",
+"rolls",
+"tube",
+"tube can",
+"tube cans"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+245
+]
+},
+{
+"key": "ready_to_bake_pie_crust",
+"name": "Ready-to-bake pie crust",
+"name_es": "Corteza para pastel lista para hornear",
+"keywords": [
+"bake",
+"crust",
+"pie",
+"ready",
+"ready to bake pie crust"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+246
+]
+},
+{
+"key": "cookie_dough",
+"name": "Cookie dough",
+"name_es": "Masa para Galletas",
+"keywords": [
+"cookie",
+"cookie dough",
+"dough"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+247
+]
+},
+{
+"key": "apples",
+"name": "Apples",
+"name_es": "Manzanas",
+"keywords": [
+"apple",
+"apples"
+],
+"family": "produce",
+"foodkeeper_ids": [
+248
+]
+},
+{
+"key": "apricots",
+"name": "Apricots",
+"name_es": "Albaricoque",
+"keywords": [
+"apricot",
+"apricots"
+],
+"family": "produce",
+"foodkeeper_ids": [
+249
+]
+},
+{
+"key": "avocados",
+"name": "Avocados",
+"name_es": "Aguacates",
+"keywords": [
+"avocado",
+"avocados"
+],
+"family": "produce",
+"foodkeeper_ids": [
+250
+]
+},
+{
+"key": "bananas",
+"name": "Bananas",
+"name_es": "Guineos",
+"keywords": [
+"banana",
+"bananas"
+],
+"family": "produce",
+"foodkeeper_ids": [
+251
+]
+},
+{
+"key": "berries",
+"name": "Berries",
+"name_es": "Bayas",
+"keywords": [
+"berries",
+"berry",
+"cherries",
+"cherry",
+"goose berries",
+"goose berry",
+"gooseberries",
+"lychee"
+],
+"family": "produce",
+"foodkeeper_ids": [
+252,
+253
+]
+},
+{
+"key": "blueberries",
+"name": "Blueberries",
+"name_es": "Arándanos",
+"keywords": [
+"berries",
+"berry",
+"blueberries",
+"blueberry"
+],
+"family": "produce",
+"foodkeeper_ids": [
+254
+]
+},
+{
+"key": "cherimoya",
+"name": "Cherimoya",
+"name_es": "Chirimoya",
+"keywords": [
+"cherimoya"
+],
+"family": "produce",
+"foodkeeper_ids": [
+255
+]
+},
+{
+"key": "citrus_fruit",
+"name": "Citrus fruit",
+"name_es": "Frutas cítricas",
+"keywords": [
+"citrus",
+"citrus fruit",
+"clementine",
+"clementines",
+"fruit",
+"grape",
+"grapefruit",
+"lemon",
+"lime",
+"orange",
+"tangerine",
+"tangerines"
+],
+"family": "produce",
+"foodkeeper_ids": [
+256
+]
+},
+{
+"key": "coconut",
+"name": "Coconut",
+"name_es": "Coco",
+"keywords": [
+"coconut",
+"shredded"
+],
+"family": "produce",
+"foodkeeper_ids": [
+257
+]
+},
+{
+"key": "coconuts",
+"name": "Coconuts",
+"name_es": "Coco",
+"keywords": [
+"coconut",
+"coconuts",
+"fresh"
+],
+"family": "produce",
+"foodkeeper_ids": [
+258
+]
+},
+{
+"key": "cranberries",
+"name": "Cranberries",
+"name_es": "Arándanos agrios",
+"keywords": [
+"cranberries",
+"cranberry"
+],
+"family": "produce",
+"foodkeeper_ids": [
+259
+]
+},
+{
+"key": "dates",
+"name": "Dates",
+"name_es": "Dátiles",
+"keywords": [
+"dates"
+],
+"family": "produce",
+"foodkeeper_ids": [
+260
+]
+},
+{
+"key": "grapes",
+"name": "Grapes",
+"name_es": "Uvas",
+"keywords": [
+"grape",
+"grapes"
+],
+"family": "produce",
+"foodkeeper_ids": [
+261
+]
+},
+{
+"key": "guava",
+"name": "Guava",
+"name_es": "Guayabas",
+"keywords": [
+"guava"
+],
+"family": "produce",
+"foodkeeper_ids": [
+262
+]
+},
+{
+"key": "kiwi_fruit",
+"name": "Kiwi fruit",
+"name_es": "Kiwi",
+"keywords": [
+"fruit",
+"kiwi",
+"kiwi fruit"
+],
+"family": "produce",
+"foodkeeper_ids": [
+263
+]
+},
+{
+"key": "melons",
+"name": "Melons",
+"name_es": "Melón",
+"keywords": [
+"melon",
+"melons"
+],
+"family": "produce",
+"foodkeeper_ids": [
+264
+]
+},
+{
+"key": "papaya_mango_feijoa_passionfruit_casaha_melon",
+"name": "Papaya, mango, feijoa, passionfruit, casaha melon",
+"name_es": "Papaya, Mango, Acaa, Maracuyá, Melón verde",
+"keywords": [
+"casaha melon",
+"feijoa",
+"fruit",
+"mango",
+"melon",
+"papaya",
+"passion",
+"passionfruit"
+],
+"family": "produce",
+"foodkeeper_ids": [
+265
+]
+},
+{
+"key": "peaches_nectarines_plums_pears_sapote",
+"name": "Peaches, nectarines, plums, pears, sapote",
+"name_es": "Melocotones, Nectarinas, Ciruelas, Peras, Zapote",
+"keywords": [
+"nectarine",
+"nectarines",
+"peach",
+"peaches",
+"pear",
+"pears",
+"plum",
+"plums",
+"sapote"
+],
+"family": "produce",
+"foodkeeper_ids": [
+266
+]
+},
+{
+"key": "pineapple",
+"name": "Pineapple",
+"name_es": "Piña",
+"keywords": [
+"pineapple"
+],
+"family": "produce",
+"foodkeeper_ids": [
+267
+]
+},
+{
+"key": "plantains",
+"name": "Plantains",
+"name_es": "Plátano",
+"keywords": [
+"plantain",
+"plantains"
+],
+"family": "produce",
+"foodkeeper_ids": [
+268
+]
+},
+{
+"key": "pomegranate",
+"name": "Pomegranate",
+"name_es": "Granada",
+"keywords": [
+"pomegranate"
+],
+"family": "produce",
+"foodkeeper_ids": [
+269
+]
+},
+{
+"key": "artichokes_whole",
+"name": "Artichokes, whole",
+"name_es": "Alcachofas (completas)",
+"keywords": [
+"artichoke",
+"artichokes",
+"whole"
+],
+"family": "produce",
+"foodkeeper_ids": [
+270
+]
+},
+{
+"key": "asparagus",
+"name": "Asparagus",
+"name_es": "Espárragos",
+"keywords": [
+"asparagus"
+],
+"family": "produce",
+"foodkeeper_ids": [
+271
+]
+},
+{
+"key": "bamboo_shoots",
+"name": "Bamboo shoots",
+"name_es": "Brotes de Bambú",
+"keywords": [
+"bamboo",
+"bamboo shoots",
+"shoot",
+"shoots"
+],
+"family": "produce",
+"foodkeeper_ids": [
+272
+]
+},
+{
+"key": "beans_and_peas",
+"name": "Beans and peas",
+"name_es": "Frijoles y Guisantes",
+"keywords": [
+"beans",
+"fava",
+"green",
+"lima",
+"pea",
+"peas",
+"snow",
+"soya",
+"soybean",
+"sugar",
+"sugar snap",
+"wax"
+],
+"family": "produce",
+"foodkeeper_ids": [
+273
+]
+},
+{
+"key": "beets",
+"name": "Beets",
+"name_es": "Remolacha",
+"keywords": [
+"beets"
+],
+"family": "produce",
+"foodkeeper_ids": [
+274,
+633
+]
+},
+{
+"key": "bok_choy",
+"name": "Bok choy",
+"name_es": "Bok choy",
+"keywords": [
+"bok choy"
+],
+"family": "produce",
+"foodkeeper_ids": [
+275
+]
+},
+{
+"key": "broccoli_and_broccoli_raab_rapini",
+"name": "Broccoli and broccoli raab (rapini)",
+"name_es": "Brócoli y Grelo (Brócoli Raab o rapini)",
+"keywords": [
+"broccoli",
+"broccoli raab",
+"raab",
+"rapini"
+],
+"family": "produce",
+"foodkeeper_ids": [
+276
+]
+},
+{
+"key": "brussels_sprouts",
+"name": "Brussels sprouts",
+"name_es": "Coles de Bruselas",
+"keywords": [
+"brussel",
+"brussels",
+"brussels sprouts",
+"sprout",
+"sprouts"
+],
+"family": "produce",
+"foodkeeper_ids": [
+277
+]
+},
+{
+"key": "cabbage",
+"name": "Cabbage",
+"name_es": "Repollo",
+"keywords": [
+"cabbage"
+],
+"family": "produce",
+"foodkeeper_ids": [
+278
+]
+},
+{
+"key": "carrots_parsnips",
+"name": "Carrots, parsnips",
+"name_es": "Zanahorias, chirivía",
+"keywords": [
+"carrot",
+"carrots",
+"parsnip",
+"parsnips"
+],
+"family": "produce",
+"foodkeeper_ids": [
+279
+]
+},
+{
+"key": "cauliflower",
+"name": "Cauliflower",
+"name_es": "Coliflor",
+"keywords": [
+"cauliflower"
+],
+"family": "produce",
+"foodkeeper_ids": [
+280
+]
+},
+{
+"key": "celery",
+"name": "Celery",
+"name_es": "Apio",
+"keywords": [
+"celery"
+],
+"family": "produce",
+"foodkeeper_ids": [
+281
+]
+},
+{
+"key": "corn_on_the_cob",
+"name": "Corn on the cob",
+"name_es": "Mazorca de maíz",
+"keywords": [
+"cob",
+"corn"
+],
+"family": "produce",
+"foodkeeper_ids": [
+282
+]
+},
+{
+"key": "cucumbers",
+"name": "Cucumbers",
+"name_es": "Pepinos",
+"keywords": [
+"cucumber",
+"cucumbers"
+],
+"family": "produce",
+"foodkeeper_ids": [
+283
+]
+},
+{
+"key": "eggplant",
+"name": "Eggplant",
+"name_es": "Berenjena",
+"keywords": [
+"egg",
+"eggplant"
+],
+"family": "produce",
+"foodkeeper_ids": [
+284
+]
+},
+{
+"key": "ginger_root",
+"name": "Ginger root",
+"name_es": "Raíz de Jengibre",
+"keywords": [
+"ginger",
+"ginger root",
+"root"
+],
+"family": "produce",
+"foodkeeper_ids": [
+286
+]
+},
+{
+"key": "greens",
+"name": "Greens",
+"name_es": "Verduras",
+"keywords": [
+"green",
+"greens"
+],
+"family": "produce",
+"foodkeeper_ids": [
+287
+]
+},
+{
+"key": "leeks",
+"name": "Leeks",
+"name_es": "Puerro",
+"keywords": [
+"leek",
+"leeks"
+],
+"family": "produce",
+"foodkeeper_ids": [
+289
+]
+},
+{
+"key": "lettuce",
+"name": "Lettuce",
+"name_es": "Lechuga",
+"keywords": [
+"iceberg",
+"lettuce",
+"romaine"
+],
+"family": "produce",
+"foodkeeper_ids": [
+290,
+291
+]
+},
+{
+"key": "mushrooms",
+"name": "Mushrooms",
+"name_es": "Setas",
+"keywords": [
+"mushroom",
+"mushrooms"
+],
+"family": "produce",
+"foodkeeper_ids": [
+292,
+385
+]
+},
+{
+"key": "okra",
+"name": "Okra",
+"name_es": "Ocra/Quimbombó",
+"keywords": [
+"okra"
+],
+"family": "produce",
+"foodkeeper_ids": [
+293
+]
+},
+{
+"key": "onions",
+"name": "Onions",
+"name_es": "Cebolla",
+"keywords": [
+"onion",
+"onions",
+"red",
+"white",
+"yellow"
+],
+"family": "produce",
+"foodkeeper_ids": [
+294,
+295
+]
+},
+{
+"key": "peppers",
+"name": "Peppers",
+"name_es": "Pimientos",
+"keywords": [
+"pepper",
+"peppers"
+],
+"family": "produce",
+"foodkeeper_ids": [
+296
+]
+},
+{
+"key": "potatoes",
+"name": "Potatoes",
+"name_es": "Papas",
+"keywords": [
+"potato",
+"potatoes"
+],
+"family": "produce",
+"foodkeeper_ids": [
+297,
+393
+]
+},
+{
+"key": "pumpkins",
+"name": "Pumpkins",
+"name_es": "Calabaza",
+"keywords": [
+"pumpkin",
+"pumpkins"
+],
+"family": "produce",
+"foodkeeper_ids": [
+298
+]
+},
+{
+"key": "radishes",
+"name": "Radishes",
+"name_es": "Rábanos",
+"keywords": [
+"radish",
+"radishes"
+],
+"family": "produce",
+"foodkeeper_ids": [
+299
+]
+},
+{
+"key": "rhubarb",
+"name": "Rhubarb",
+"name_es": "Ruibarbo",
+"keywords": [
+"rhubarb"
+],
+"family": "produce",
+"foodkeeper_ids": [
+300
+]
+},
+{
+"key": "rutabagas",
+"name": "Rutabagas",
+"name_es": "Nabicol o nabo turco (rutabaga)",
+"keywords": [
+"rutabagas"
+],
+"family": "produce",
+"foodkeeper_ids": [
+301
+]
+},
+{
+"key": "squash",
+"name": "Squash",
+"name_es": "Calabacín",
+"keywords": [
+"squash",
+"summer",
+"zucchini"
+],
+"family": "produce",
+"foodkeeper_ids": [
+302,
+303
+]
+},
+{
+"key": "tamarind",
+"name": "Tamarind",
+"name_es": "Tamarindo",
+"keywords": [
+"tamarind"
+],
+"family": "produce",
+"foodkeeper_ids": [
+304
+]
+},
+{
+"key": "taro",
+"name": "Taro",
+"name_es": "Malanga/Ñame/Taro",
+"keywords": [
+"taro"
+],
+"family": "produce",
+"foodkeeper_ids": [
+305
+]
+},
+{
+"key": "tomatoes",
+"name": "Tomatoes",
+"name_es": "Tomates",
+"keywords": [
+"tomato",
+"tomatoes"
+],
+"family": "produce",
+"foodkeeper_ids": [
+306
+]
+},
+{
+"key": "turnips",
+"name": "Turnips",
+"name_es": "Nabos",
+"keywords": [
+"turnip",
+"turnips"
+],
+"family": "produce",
+"foodkeeper_ids": [
+307
+]
+},
+{
+"key": "yuca_cassava",
+"name": "Yuca/cassava",
+"name_es": "Yuca/Casabe",
+"keywords": [
+"cassava",
+"yuca"
+],
+"family": "produce",
+"foodkeeper_ids": [
+308
+]
+},
+{
+"key": "dough",
+"name": "Dough",
+"name_es": "Masa",
+"keywords": [
+"bread",
+"commercial",
+"cookie",
+"dough"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+309
+]
+},
+{
+"key": "frozen_potato_products",
+"name": "Frozen potato products",
+"name_es": "Productos congelados de papa",
+"keywords": [
+"fries",
+"frozen potato",
+"frozen potato products",
+"hashbrown",
+"hashbrowns",
+"potato products",
+"product",
+"products",
+"tater tot",
+"tater tots"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+313
+]
+},
+{
+"key": "frozen_pretzels",
+"name": "Frozen pretzels",
+"name_es": "\"Pretzels\" Congelados",
+"keywords": [
+"frozen",
+"frozen pretzels",
+"pretzel",
+"pretzels"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+314
+]
+},
+{
+"key": "fruits",
+"name": "Fruits",
+"name_es": "Frutas",
+"keywords": [
+"berries",
+"berry",
+"fruits",
+"melon",
+"melons"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+315
+]
+},
+{
+"key": "ice_cream",
+"name": "Ice cream",
+"name_es": "Mantecado",
+"keywords": [
+"cream",
+"ice",
+"ice cream"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+317
+]
+},
+{
+"key": "ice_pops",
+"name": "Ice pops",
+"name_es": "Paletas de hielo",
+"keywords": [
+"ice",
+"ice pops",
+"pop",
+"pops"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+318
+]
+},
+{
+"key": "juice_concentrates",
+"name": "Juice concentrates",
+"name_es": "Concentrados de Jugo",
+"keywords": [
+"concentrate",
+"juice",
+"juice concentrates"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+319
+]
+},
+{
+"key": "lobster_tails",
+"name": "Lobster tails",
+"name_es": "Cola de langosta",
+"keywords": [
+"lobster",
+"lobster tail",
+"lobster tails",
+"tail"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+320
+]
+},
+{
+"key": "pancakes_waffles",
+"name": "Pancakes, waffles",
+"name_es": "Panqueque (pancakes), gofre (waffles)",
+"keywords": [
+"pancake",
+"pancakes",
+"waffles"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+321
+]
+},
+{
+"key": "sausages",
+"name": "Sausages",
+"name_es": "Embutidos",
+"keywords": [
+"cooked",
+"sausage",
+"sausages",
+"uncooked"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+322,
+323
+]
+},
+{
+"key": "sherbet_sorbet",
+"name": "Sherbet, sorbet",
+"name_es": "Sorbetes",
+"keywords": [
+"sherbet",
+"sorbet"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+324
+]
+},
+{
+"key": "shrimp_shellfish",
+"name": "Shrimp, shellfish",
+"name_es": "Camarones, mariscos",
+"keywords": [
+"fish",
+"shellfish",
+"shrimp"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+325
+]
+},
+{
+"key": "soy_crumbles_and_hot_dogs",
+"name": "Soy crumbles and hot dogs",
+"name_es": "Soya desmenuzada y salchicha (hot dog)",
+"keywords": [
+"hot dog",
+"hot dogs",
+"soy",
+"soy crumble",
+"soy crumbles"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+326
+]
+},
+{
+"key": "soy_meat_substitutes",
+"name": "Soy meat substitutes",
+"name_es": "Substituto de carne, hecho de soya",
+"keywords": [
+"meat",
+"meat substitutes",
+"soy",
+"soy meat",
+"soy meat substitutes",
+"substitute",
+"substitutes"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+327
+]
+},
+{
+"key": "tempeh",
+"name": "Tempeh",
+"name_es": "Tempeh",
+"keywords": [
+"tempeh"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+328
+]
+},
+{
+"key": "frozen_entrees",
+"name": "Frozen entrees",
+"name_es": "Comidas para calentarse en microondas, cena y desayunos",
+"keywords": [
+"breakfast",
+"dinner",
+"dinners",
+"entrees",
+"entry",
+"tv",
+"tv dinners"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+330
+]
+},
+{
+"key": "vegetables",
+"name": "Vegetables",
+"name_es": "Vegetales",
+"keywords": [
+"vegetable",
+"vegetables"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+331,
+365
+]
+},
+{
+"key": "fresh_pasta",
+"name": "Fresh pasta",
+"name_es": "Pastas frescas",
+"keywords": [
+"fresh pasta",
+"pasta"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+332
+]
+},
+{
+"key": "beans",
+"name": "Beans",
+"name_es": "Frijoles",
+"keywords": [
+"beans",
+"dried"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+333
+]
+},
+{
+"key": "lentils",
+"name": "Lentils",
+"name_es": "Lentejas",
+"keywords": [
+"dried",
+"lentils"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+334
+]
+},
+{
+"key": "pasta",
+"name": "Pasta",
+"name_es": "Pasta",
+"keywords": [
+"dry",
+"egg",
+"eggs",
+"pasta",
+"without egg",
+"without eggs"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+335
+]
+},
+{
+"key": "dry_egg_noodles",
+"name": "Dry egg noodles",
+"name_es": "Fideos de huevo seco",
+"keywords": [
+"dry",
+"dry egg noodles",
+"egg",
+"egg noodles",
+"noodle",
+"noodles"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+336
+]
+},
+{
+"key": "peas",
+"name": "Peas",
+"name_es": "Guisantes",
+"keywords": [
+"dried split",
+"pea",
+"peas",
+"split"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+337
+]
+},
+{
+"key": "rice",
+"name": "Rice",
+"name_es": "Arroz",
+"keywords": [
+"rice",
+"white",
+"wild"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+338,
+339
+]
+},
+{
+"key": "barbecue_sauce",
+"name": "Barbecue sauce",
+"name_es": "Salsa de barbacoa",
+"keywords": [
+"barbecue",
+"barbecue sauce",
+"bottled",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+340
+]
+},
+{
+"key": "chutney",
+"name": "Chutney",
+"name_es": "Chutney (Chatni)",
+"keywords": [
+"chutney"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+341
+]
+},
+{
+"key": "cream_sauces_milk_solids",
+"name": "Cream sauces, milk solids",
+"name_es": "Salsas con Crema, sólidos de leche",
+"keywords": [
+"cream",
+"cream sauces",
+"milk",
+"milk solids",
+"sauce",
+"sauces",
+"solid",
+"solids"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+342
+]
+},
+{
+"key": "dry_gravy_mixes",
+"name": "Dry gravy mixes",
+"name_es": "Mezcla de salsa (gravy), seca",
+"keywords": [
+"dry",
+"dry gravy mixes",
+"gravy",
+"mix",
+"mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+343
+]
+},
+{
+"key": "gravy",
+"name": "Gravy",
+"name_es": "Salsas (gravy)",
+"keywords": [
+"can",
+"cans",
+"gravy",
+"jar",
+"jars"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+344
+]
+},
+{
+"key": "honey",
+"name": "Honey",
+"name_es": "Miel",
+"keywords": [
+"honey"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+345
+]
+},
+{
+"key": "horseradish",
+"name": "Horseradish",
+"name_es": "Rábano Picante",
+"keywords": [
+"horseradish",
+"jar"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+346
+]
+},
+{
+"key": "jams_jellies_and_preserves",
+"name": "Jams, jellies, and preserves",
+"name_es": "Mermeladas, jaleas, preservas de fruta",
+"keywords": [
+"jam",
+"jams",
+"jellies",
+"jelly",
+"preserve",
+"preserves"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+347
+]
+},
+{
+"key": "ketchup_cocktail_or_chili_sauce",
+"name": "Ketchup, cocktail, or chili sauce",
+"name_es": "Cátsup, salsa cóctel y salsa de chile",
+"keywords": [
+"chili",
+"chili sauce",
+"cocktail",
+"ketchup",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+348
+]
+},
+{
+"key": "marinades",
+"name": "Marinades",
+"name_es": "Marinados",
+"keywords": [
+"marinade",
+"marinades"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+349
+]
+},
+{
+"key": "mayonnaise",
+"name": "Mayonnaise",
+"name_es": "Mayonesa",
+"keywords": [
+"commercial",
+"mayonnaise"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+350
+]
+},
+{
+"key": "mustard",
+"name": "Mustard",
+"name_es": "Mostaza",
+"keywords": [
+"mustard"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+351,
+684
+]
+},
+{
+"key": "pickles",
+"name": "Pickles",
+"name_es": "Pepinillos",
+"keywords": [
+"pickle",
+"pickles"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+353
+]
+},
+{
+"key": "pesto",
+"name": "Pesto",
+"name_es": "Pesto",
+"keywords": [
+"jar",
+"jarred",
+"pesto"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+354
+]
+},
+{
+"key": "salad_dressings",
+"name": "Salad dressings",
+"name_es": "Aderezo de Ensalada",
+"keywords": [
+"bottle",
+"bottled",
+"commercial",
+"dressing",
+"dressings",
+"salad",
+"salad dressings"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+356
+]
+},
+{
+"key": "salsa",
+"name": "Salsa",
+"name_es": "Salsa",
+"keywords": [
+"picante",
+"salsa",
+"sauce",
+"sauces",
+"taco",
+"taco sauces"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+357,
+572,
+645,
+646
+]
+},
+{
+"key": "sauce_mixes",
+"name": "Sauce mixes",
+"name_es": "Mezclas de salsas",
+"keywords": [
+"dairy",
+"mix",
+"mixes",
+"nondairy",
+"sauce",
+"sauce mixes",
+"spaghetti",
+"taco"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+358
+]
+},
+{
+"key": "spaghetti_sauce",
+"name": "Spaghetti sauce",
+"name_es": "Salsa de Espagueti",
+"keywords": [
+"in jars",
+"jar",
+"jars",
+"sauce",
+"spaghetti",
+"spaghetti sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+359
+]
+},
+{
+"key": "soy_sauce_or_teriyaki_sauce",
+"name": "Soy sauce or teriyaki sauce",
+"name_es": "Salsa de Soya o Salsa de teriyaki",
+"keywords": [
+"sauce",
+"soy",
+"soy sauce",
+"teriyaki",
+"teriyaki sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+360
+]
+},
+{
+"key": "vinegar",
+"name": "Vinegar",
+"name_es": "Vinagre",
+"keywords": [
+"vinegar"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+361
+]
+},
+{
+"key": "worcestershire_sauce",
+"name": "Worcestershire sauce",
+"name_es": "Salsa Inglesa",
+"keywords": [
+"sauce",
+"worcestershire",
+"worcestershire sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+362
+]
+},
+{
+"key": "jars_or_pouches",
+"name": "Jars or pouches",
+"name_es": "Tarros o bolsas",
+"keywords": [
+"jar",
+"jars",
+"pouch",
+"pouches"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+363
+]
+},
+{
+"key": "fruit",
+"name": "Fruit",
+"name_es": "Frutas",
+"keywords": [
+"fruit"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+364
+]
+},
+{
+"key": "dinners",
+"name": "Dinners",
+"name_es": "Cenas",
+"keywords": [
+"dinner",
+"dinners"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+366
+]
+},
+{
+"key": "cereal_dry_mixes",
+"name": "Cereal, dry mixes",
+"name_es": "Cereales, mezclas secas",
+"keywords": [
+"cereal",
+"dry",
+"dry mixes",
+"mix",
+"mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+367
+]
+},
+{
+"key": "formula",
+"name": "Formula",
+"name_es": "Fórmula",
+"keywords": [
+"formula",
+"prepare",
+"prepared"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+368
+]
+},
+{
+"key": "liquid_concentrate_or_ready_to_feed_formula",
+"name": "Liquid concentrate or ready-to-feed formula",
+"name_es": "Líquido Concentrado o Fórmula lista para el Consumo",
+"keywords": [
+"concentrate",
+"feed",
+"feed formula",
+"formula",
+"liquid",
+"liquid concentrate",
+"ready to feed",
+"ready to feed formula"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+369
+]
+},
+{
+"key": "applesauce",
+"name": "Applesauce",
+"name_es": "Compota de Manzana",
+"keywords": [
+"apple",
+"applesauce",
+"commercial",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+370,
+562
+]
+},
+{
+"key": "bacon_bits",
+"name": "Bacon bits",
+"name_es": "Pedazos de tocineta",
+"keywords": [
+"bacon",
+"bacon bits",
+"bit",
+"bits",
+"imitation"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+371
+]
+},
+{
+"key": "canned_goods",
+"name": "Canned goods",
+"name_es": "Productos Enlatados",
+"keywords": [
+"bean",
+"beans",
+"can",
+"canned",
+"canned goods",
+"carrot",
+"carrots",
+"corn",
+"fish",
+"goods",
+"gravy",
+"low",
+"low acid",
+"meat",
+"pasta",
+"pea",
+"peas",
+"potato",
+"potatoes",
+"poultry",
+"soup",
+"soups",
+"spinach",
+"stew"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+372,
+373
+]
+},
+{
+"key": "cereal",
+"name": "Cereal",
+"name_es": "Cereal",
+"keywords": [
+"cereal",
+"eat",
+"ready"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+374,
+375
+]
+},
+{
+"key": "chocolate_syrup",
+"name": "Chocolate syrup",
+"name_es": "Sirope de Chocolate",
+"keywords": [
+"chocolate",
+"chocolate syrup",
+"syrup"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+376
+]
+},
+{
+"key": "crackers",
+"name": "Crackers",
+"name_es": "Galletas",
+"keywords": [
+"cracker",
+"crackers"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+377
+]
+},
+{
+"key": "graham_cracker_animal_cracker",
+"name": "Graham cracker/animal cracker",
+"name_es": "Galletas Graham / Galletas de animalitos",
+"keywords": [
+"animal",
+"animal cracker",
+"cracker",
+"graham",
+"graham cracker"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+378
+]
+},
+{
+"key": "fruits_dried",
+"name": "Fruits, dried",
+"name_es": "Frutas Secas/ Deshidratadas",
+"keywords": [
+"apricot",
+"apricots",
+"cranberries",
+"cranberry",
+"dried",
+"fruit",
+"fruits",
+"mangoe",
+"mangoes",
+"raisin",
+"raisins"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+379
+]
+},
+{
+"key": "gummy_fruit_snacks",
+"name": "Gummy (fruit) snacks",
+"name_es": "Gomas de frutas",
+"keywords": [
+"fruit",
+"fruit snack",
+"fruit snacks",
+"gummy",
+"gummy snack",
+"gummy snacks",
+"snack",
+"snacks"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+380
+]
+},
+{
+"key": "marshmallows",
+"name": "Marshmallows",
+"name_es": "Malvaviscos",
+"keywords": [
+"marshmallow",
+"marshmallows"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+381
+]
+},
+{
+"key": "marshmallow_cr_me",
+"name": "Marshmallow crème",
+"name_es": "Crema de malvaviscos",
+"keywords": [
+"crème",
+"marshmallow",
+"marshmallow crème"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+382
+]
+},
+{
+"key": "molasses",
+"name": "Molasses",
+"name_es": "Melazas",
+"keywords": [
+"molasses"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+384
+]
+},
+{
+"key": "nuts",
+"name": "Nuts",
+"name_es": "Nueces",
+"keywords": [
+"can",
+"cans",
+"jar",
+"jars",
+"nut",
+"nuts"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+386
+]
+},
+{
+"key": "peanut_butter",
+"name": "Peanut butter",
+"name_es": "Crema de maní",
+"keywords": [
+"butter",
+"commercial",
+"peanut",
+"peanut butter"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+387,
+488,
+489
+]
+},
+{
+"key": "pectin",
+"name": "Pectin",
+"name_es": "Pectina",
+"keywords": [
+"pectin"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+388
+]
+},
+{
+"key": "popcorn",
+"name": "Popcorn",
+"name_es": "Palomitas de maíz",
+"keywords": [
+"chip",
+"chips",
+"dry kernels",
+"dry kernels in jar",
+"in jar",
+"jar",
+"kernel",
+"kernels",
+"popcorn"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+389,
+390,
+391
+]
+},
+{
+"key": "potato_chips",
+"name": "Potato chips",
+"name_es": "Papas fritas (potato chips)",
+"keywords": [
+"chip",
+"chips",
+"potato",
+"potato chips",
+"potatoes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+392
+]
+},
+{
+"key": "pretzels",
+"name": "Pretzels",
+"name_es": "Pretzels",
+"keywords": [
+"pretzel",
+"pretzels"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+394
+]
+},
+{
+"key": "pudding_mixes",
+"name": "Pudding mixes",
+"name_es": "Mezclas para pudín",
+"keywords": [
+"mix",
+"mixes",
+"pudding",
+"pudding mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+395
+]
+},
+{
+"key": "soup_mixes",
+"name": "Soup mixes",
+"name_es": "Mezclas para sopas",
+"keywords": [
+"bouillon",
+"dry bouillon",
+"mix",
+"mixes",
+"soup",
+"soup mixes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+396
+]
+},
+{
+"key": "sun_dried_tomatoes",
+"name": "Sun dried tomatoes",
+"name_es": "Tomates secos",
+"keywords": [
+"dried",
+"dried tomatoes",
+"sun",
+"sun dried",
+"sun dried tomatoes",
+"tomato",
+"tomatoes"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+397
+]
+},
+{
+"key": "syrup",
+"name": "Syrup",
+"name_es": "Sirope",
+"keywords": [
+"syrup"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+398
+]
+},
+{
+"key": "toaster_pastries",
+"name": "Toaster pastries",
+"name_es": "Repostería para calentar en el tostador",
+"keywords": [
+"pastries",
+"pastry",
+"toaster",
+"toaster pastries"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+399
+]
+},
+{
+"key": "coffee",
+"name": "Coffee",
+"name_es": "Café",
+"keywords": [
+"bean",
+"beans",
+"coffee",
+"whole",
+"whole beans"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+400,
+401,
+402,
+541
+]
+},
+{
+"key": "diet_powder_mixes_and_drink_mixes",
+"name": "Diet powder mixes and drink mixes",
+"name_es": "Mezcla en polvo (dietéticas ) y mezclas de bebidas",
+"keywords": [
+"diet powder",
+"diet powder mixes",
+"drink",
+"drink mixes",
+"mix",
+"mixes",
+"powder mixes"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+403
+]
+},
+{
+"key": "fruit_juice_in_cartons_fruit_drinks_punch",
+"name": "Fruit Juice in cartons, fruit drinks, punch",
+"name_es": "Jugo de fruta en cajas de cartón, bebidas de frutas, ponche",
+"keywords": [
+"carton",
+"cartons",
+"drink",
+"drinks",
+"fruit",
+"fruit drinks",
+"fruit juice",
+"fruit juice in cartons",
+"juice in cartons",
+"punch"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+404
+]
+},
+{
+"key": "juice_boxes",
+"name": "Juice, boxes",
+"name_es": "Jugos, cajitas",
+"keywords": [
+"box",
+"boxes",
+"juice"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+405
+]
+},
+{
+"key": "nectar",
+"name": "Nectar",
+"name_es": "Néctar",
+"keywords": [
+"guava",
+"guavabana",
+"mango",
+"mangoes",
+"nectar",
+"papaya"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+406
+]
+},
+{
+"key": "soda",
+"name": "Soda",
+"name_es": "Soda",
+"keywords": [
+"bottle",
+"bottles",
+"can",
+"cans",
+"carbonated",
+"carbonated cola",
+"carbonated cola drinks",
+"cola",
+"cola drinks",
+"diet",
+"diet sodas",
+"drink",
+"drinks",
+"mixer",
+"mixers",
+"soda",
+"sodas"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+407
+]
+},
+{
+"key": "soy_or_rice_beverage",
+"name": "Soy or rice beverage",
+"name_es": "Bebida de arroz o soya",
+"keywords": [
+"beverage",
+"rice",
+"rice beverage",
+"soy"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+408
+]
+},
+{
+"key": "tea",
+"name": "Tea",
+"name_es": "Té",
+"keywords": [
+"bag",
+"bags",
+"tea"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+410,
+411,
+412
+]
+},
+{
+"key": "kumquats",
+"name": "Kumquats",
+"name_es": "Naranjo Chino",
+"keywords": [
+"kumquats"
+],
+"family": "produce",
+"foodkeeper_ids": [
+414
+]
+},
+{
+"key": "bagged_greens",
+"name": "Bagged greens",
+"name_es": "Bolsa de Vegetales",
+"keywords": [
+"bagged",
+"bagged greens",
+"green",
+"greens",
+"leaf",
+"lettuce",
+"spinach"
+],
+"family": "produce",
+"foodkeeper_ids": [
+415
+]
+},
+{
+"key": "tahini",
+"name": "Tahini",
+"name_es": "Tahini",
+"keywords": [
+"tahini"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+416
+]
+},
+{
+"key": "egg_salad",
+"name": "Egg salad",
+"name_es": "Ensalada de huevo",
+"keywords": [
+"egg",
+"egg salad",
+"salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+190
+]
+},
+{
+"key": "potato_salad",
+"name": "Potato salad",
+"name_es": "Ensalada de papas",
+"keywords": [
+"potato",
+"potato salad",
+"salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+191
+]
+},
+{
+"key": "seafood_salads",
+"name": "Seafood salads",
+"name_es": "Ensalada de mariscos",
+"keywords": [
+"mixed",
+"mixed seafood",
+"mixed seafood salad",
+"salad",
+"salads",
+"salmon",
+"salmon salad",
+"seafood",
+"seafood salad",
+"seafood salads",
+"shrimp",
+"shrimp salad",
+"tuna",
+"tuna salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+417
+]
+},
+{
+"key": "chicken_salad",
+"name": "Chicken salad",
+"name_es": "Ensalada de pollo",
+"keywords": [
+"chicken",
+"chicken salad",
+"salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+418
+]
+},
+{
+"key": "ham_salad",
+"name": "Ham salad",
+"name_es": "Ensalada de jamón",
+"keywords": [
+"ham",
+"ham salad",
+"salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+419
+]
+},
+{
+"key": "pasta_salad",
+"name": "Pasta salad",
+"name_es": "Ensalada de pastas",
+"keywords": [
+"pasta",
+"pasta salad",
+"salad"
+],
+"family": "deli",
+"foodkeeper_ids": [
+420
+]
+},
+{
+"key": "soy_milk",
+"name": "Soy milk",
+"name_es": "Leche de Soya",
+"keywords": [
+"milk",
+"soy",
+"soy milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+421
+]
+},
+{
+"key": "yams_sweet_potatoes",
+"name": "Yams/sweet potatoes",
+"name_es": "Batata dulce",
+"keywords": [
+"potato",
+"potatoes",
+"sweet potatoes",
+"yam",
+"yams"
+],
+"family": "produce",
+"foodkeeper_ids": [
+422
+]
+},
+{
+"key": "kale",
+"name": "Kale",
+"name_es": "Col rizada",
+"keywords": [
+"kale"
+],
+"family": "produce",
+"foodkeeper_ids": [
+423
+]
+},
+{
+"key": "quinoa",
+"name": "Quinoa",
+"name_es": "Quínoa",
+"keywords": [
+"cook",
+"cooked",
+"quinoa",
+"uncooked"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+425,
+426
+]
+},
+{
+"key": "almond_milk",
+"name": "Almond milk",
+"name_es": "Leche de almendra",
+"keywords": [
+"almond",
+"almond milk",
+"milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+427
+]
+},
+{
+"key": "rice_milk",
+"name": "Rice milk",
+"name_es": "Leche de arroz",
+"keywords": [
+"milk",
+"rice",
+"rice milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+428
+]
+},
+{
+"key": "coconut_milk",
+"name": "Coconut milk",
+"name_es": "Leche de coco",
+"keywords": [
+"coconut",
+"coconut milk",
+"milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+429,
+602
+]
+},
+{
+"key": "turkey_bacon",
+"name": "Turkey bacon",
+"name_es": "Tocineta de pavo",
+"keywords": [
+"bacon",
+"turkey",
+"turkey bacon"
+],
+"family": "meat",
+"foodkeeper_ids": [
+431
+]
+},
+{
+"key": "fruit_cocktail",
+"name": "Fruit cocktail",
+"name_es": "Cóctail de frutas",
+"keywords": [
+"can",
+"canned",
+"cocktail",
+"fruit",
+"fruit cocktail"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+432
+]
+},
+{
+"key": "black_bean_sauce",
+"name": "Black bean sauce",
+"name_es": "Salsa de habichuelas negras",
+"keywords": [
+"bean",
+"bean sauce",
+"black",
+"black bean",
+"black bean sauce",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+433
+]
+},
+{
+"key": "oyster_sauce",
+"name": "Oyster sauce",
+"name_es": "Salsa de ostras",
+"keywords": [
+"oyster",
+"oyster sauce",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+434
+]
+},
+{
+"key": "hoisin_sauce",
+"name": "Hoisin sauce",
+"name_es": "Salsa hoisin",
+"keywords": [
+"hoisin",
+"hoisin sauce",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+435
+]
+},
+{
+"key": "pork_roll",
+"name": "Pork roll",
+"name_es": "Rollo de cerdo",
+"keywords": [
+"pork",
+"pork roll",
+"roll"
+],
+"family": "meat",
+"foodkeeper_ids": [
+436
+]
+},
+{
+"key": "almonds",
+"name": "Almonds",
+"name_es": "Almendras",
+"keywords": [
+"almond",
+"almonds",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+437,
+438
+]
+},
+{
+"key": "cashews",
+"name": "Cashews",
+"name_es": "Acajú, anacardo, cashew",
+"keywords": [
+"cashew",
+"cashews",
+"no shell",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+439
+]
+},
+{
+"key": "macadamias",
+"name": "Macadamias",
+"name_es": "Macadamias",
+"keywords": [
+"macadamia",
+"macadamias",
+"no shell",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+440
+]
+},
+{
+"key": "peanuts",
+"name": "Peanuts",
+"name_es": "Maní /cacahuate",
+"keywords": [
+"nut",
+"peanut",
+"peanuts",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+441,
+442,
+498
+]
+},
+{
+"key": "pecans",
+"name": "Pecans",
+"name_es": "Pacano o pecán",
+"keywords": [
+"pecan",
+"pecans",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+443,
+444,
+655
+]
+},
+{
+"key": "pistachios",
+"name": "Pistachios",
+"name_es": "Pistacho",
+"keywords": [
+"no shell",
+"pista",
+"pistachio",
+"pistachios",
+"shell"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+445
+]
+},
+{
+"key": "walnuts",
+"name": "Walnuts",
+"name_es": "Nueces",
+"keywords": [
+"no shell",
+"shell",
+"walnut",
+"walnuts"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+446
+]
+},
+{
+"key": "lime_juice",
+"name": "Lime juice",
+"name_es": "Jugo de lima",
+"keywords": [
+"juice",
+"lime",
+"lime juice"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+447
+]
+},
+{
+"key": "lemon_juice",
+"name": "Lemon juice",
+"name_es": "Jugo de limón",
+"keywords": [
+"juice",
+"lemon",
+"lemon juice"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+448,
+536
+]
+},
+{
+"key": "bagel",
+"name": "Bagel",
+"name_es": "Bagel",
+"keywords": [
+"bagel",
+"baked",
+"fresh baked"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+449,
+450
+]
+},
+{
+"key": "muffin",
+"name": "Muffin",
+"name_es": "Muffin",
+"keywords": [
+"banana",
+"blueberry",
+"bran",
+"chip",
+"chocolate",
+"chocolate chip",
+"corn",
+"homemade",
+"homemade including bran",
+"including bran",
+"muffin"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+451,
+452,
+453
+]
+},
+{
+"key": "coconut_oil",
+"name": "Coconut oil",
+"name_es": "Aceite de Coco",
+"keywords": [
+"coconut",
+"coconut oil",
+"oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+454
+]
+},
+{
+"key": "orange_juice",
+"name": "Orange juice",
+"name_es": "Jugo de naranja",
+"keywords": [
+"carton",
+"commercial",
+"commercially",
+"commercially packaged",
+"commercially packaged carton",
+"juice",
+"orange",
+"orange juice",
+"packaged",
+"packaged carton"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+455,
+456,
+457
+]
+},
+{
+"key": "roasted_red_peppers",
+"name": "Roasted red peppers",
+"name_es": "Pimientos rojos asados",
+"keywords": [
+"jar",
+"pepper",
+"peppers",
+"red",
+"red peppers",
+"roasted",
+"roasted red",
+"roasted red peppers"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+458
+]
+},
+{
+"key": "whole_wheat_flour",
+"name": "Whole wheat flour",
+"name_es": "Harina de trigo integral",
+"keywords": [
+"flour",
+"wheat",
+"wheat flour",
+"whole",
+"whole wheat",
+"whole wheat flour"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+459
+]
+},
+{
+"key": "whole_wheat_bread",
+"name": "Whole wheat bread",
+"name_es": "Pan integral",
+"keywords": [
+"bread",
+"homemade",
+"wheat",
+"wheat bread",
+"whole",
+"whole wheat",
+"whole wheat bread"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+460,
+461
+]
+},
+{
+"key": "red_wine",
+"name": "Red wine",
+"name_es": "Vino tinto",
+"keywords": [
+"red",
+"red wine",
+"wine"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+462
+]
+},
+{
+"key": "white_wine",
+"name": "White wine",
+"name_es": "Vino blanco",
+"keywords": [
+"white",
+"white wine",
+"wine"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+463
+]
+},
+{
+"key": "dry_stuffing_mix",
+"name": "Dry stuffing mix",
+"name_es": "Mezcla para relleno seca",
+"keywords": [
+"commercial",
+"commercially",
+"commercially packaged",
+"dry",
+"dry stuffing",
+"dry stuffing mix",
+"mix",
+"pack",
+"packaged",
+"stuffing",
+"stuffing mix"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+464
+]
+},
+{
+"key": "powdered_milk",
+"name": "Powdered milk",
+"name_es": "Leche en polvo",
+"keywords": [
+"milk",
+"powder",
+"powdered",
+"powdered milk"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+465
+]
+},
+{
+"key": "almond_butter",
+"name": "Almond butter",
+"name_es": "Mantequilla de almendra",
+"keywords": [
+"almond",
+"almond butter",
+"butter"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+466
+]
+},
+{
+"key": "cashew_butter",
+"name": "Cashew butter",
+"name_es": "Mantequilla de acajú, anacardo, cashew",
+"keywords": [
+"butter",
+"cashew",
+"cashew butter"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+467
+]
+},
+{
+"key": "black_pepper",
+"name": "Black pepper",
+"name_es": "Pimienta negra",
+"keywords": [
+"black",
+"black pepper",
+"bottle",
+"bottled",
+"bulk",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"ground",
+"pepper",
+"purchase",
+"purchased",
+"purchased in bulk"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+469,
+470
+]
+},
+{
+"key": "cajun_seasoning_blend",
+"name": "Cajun seasoning blend",
+"name_es": "Mezcla condimento de Cajun",
+"keywords": [
+"blend",
+"bottle",
+"bottled",
+"bulk",
+"cajun",
+"cajun seasoning",
+"cajun seasoning blend",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"ground",
+"purchase",
+"purchased",
+"purchased in bulk",
+"seasoning",
+"seasoning blend"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+471
+]
+},
+{
+"key": "cinnamon",
+"name": "Cinnamon",
+"name_es": "Canela",
+"keywords": [
+"bottle",
+"bottled",
+"bulk",
+"cinnamon",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"ground",
+"purchase",
+"purchased",
+"purchased in bulk"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+472
+]
+},
+{
+"key": "cumin",
+"name": "Cumin",
+"name_es": "Comino",
+"keywords": [
+"bottle",
+"bottled",
+"bulk",
+"commercial",
+"commercially",
+"commercially bottled",
+"cumin",
+"dried",
+"ground",
+"open",
+"opened",
+"purchase",
+"purchased",
+"purchased in bulk",
+"unopen",
+"unopened"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+473
+]
+},
+{
+"key": "garlic_powder",
+"name": "Garlic powder",
+"name_es": "Ajo en polvo",
+"keywords": [
+"bottle",
+"bottled",
+"bulk",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"garlic",
+"garlic powder",
+"powder",
+"purchase",
+"purchased",
+"purchased in bulk"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+474
+]
+},
+{
+"key": "onion_powder",
+"name": "Onion powder",
+"name_es": "Cebolla en polvo",
+"keywords": [
+"bottle",
+"bottled",
+"bulk",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"onion",
+"onion powder",
+"powder",
+"purchase",
+"purchased",
+"purchased in bulk"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+475
+]
+},
+{
+"key": "nutmeg",
+"name": "Nutmeg",
+"name_es": "Nuez moscada",
+"keywords": [
+"bottle",
+"bottled",
+"bulk",
+"commercial",
+"commercially",
+"commercially bottled",
+"dried",
+"ground",
+"nutmeg",
+"purchase",
+"purchased",
+"purchased in bulk"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+476
+]
+},
+{
+"key": "nacho_cheese",
+"name": "Nacho cheese",
+"name_es": "Queso para nachos, salsa de queso",
+"keywords": [
+"cheese",
+"nacho",
+"nacho cheese",
+"store",
+"store bought"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+477
+]
+},
+{
+"key": "star_fruit",
+"name": "Star fruit",
+"name_es": "Fruta de carambola",
+"keywords": [
+"fruit",
+"fruits",
+"star fruit"
+],
+"family": "produce",
+"foodkeeper_ids": [
+478
+]
+},
+{
+"key": "prickly_pear",
+"name": "Prickly pear",
+"name_es": "Nopal, chumbera",
+"keywords": [
+"pear",
+"pickle",
+"prickly pear"
+],
+"family": "produce",
+"foodkeeper_ids": [
+479
+]
+},
+{
+"key": "pitaya_dragon_fruit",
+"name": "Pitaya/dragon fruit",
+"name_es": "Pitahaya, Pitaya o Fruta del dragón",
+"keywords": [
+"dragon fruit",
+"fruit",
+"fruits",
+"pitaya"
+],
+"family": "produce",
+"foodkeeper_ids": [
+480
+]
+},
+{
+"key": "strawberries",
+"name": "Strawberries",
+"name_es": "fresas, fresón, frutilla",
+"keywords": [
+"strawberries",
+"strawberry"
+],
+"family": "produce",
+"foodkeeper_ids": [
+481
+]
+},
+{
+"key": "raspberries",
+"name": "Raspberries",
+"name_es": "Frambuesas",
+"keywords": [
+"raspberries",
+"raspberry"
+],
+"family": "produce",
+"foodkeeper_ids": [
+482
+]
+},
+{
+"key": "cherries",
+"name": "Cherries",
+"name_es": "Cerezas, guinda",
+"keywords": [
+"cherries",
+"cherry"
+],
+"family": "produce",
+"foodkeeper_ids": [
+483
+]
+},
+{
+"key": "broth",
+"name": "Broth",
+"name_es": "Caldo",
+"keywords": [
+"broth",
+"homemade"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+484
+]
+},
+{
+"key": "beef_broth_stock_consomm",
+"name": "Beef broth/stock/consommé",
+"name_es": "Caldo de res",
+"keywords": [
+"beef broth",
+"beef consommé",
+"beef stock",
+"commercially produced",
+"consommé"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+485
+]
+},
+{
+"key": "chicken_broth_stock_consomm",
+"name": "Chicken broth/stock/consommé",
+"name_es": "Caldo de pollo",
+"keywords": [
+"chicken broth",
+"chicken stock",
+"commercially produced",
+"consommé"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+486
+]
+},
+{
+"key": "vegetable_stock_broth",
+"name": "Vegetable stock/broth",
+"name_es": "Caldo de vegetales",
+"keywords": [
+"broth",
+"commercial vegetable broth",
+"commercial vegetable stock",
+"vegetable",
+"vegetable broth",
+"vegetable stock"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+487
+]
+},
+{
+"key": "ricotta",
+"name": "Ricotta",
+"name_es": "Ricotta",
+"keywords": [
+"ricotta"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+490
+]
+},
+{
+"key": "baby_carrots",
+"name": "Baby carrots",
+"name_es": "Mini zanahorias",
+"keywords": [
+"baby carrot",
+"baby carrots",
+"carrot"
+],
+"family": "produce",
+"foodkeeper_ids": [
+491
+]
+},
+{
+"key": "jicama",
+"name": "Jicama",
+"name_es": "Jícama",
+"keywords": [
+"fresh",
+"jicama"
+],
+"family": "produce",
+"foodkeeper_ids": [
+492
+]
+},
+{
+"key": "kimchi",
+"name": "Kimchi",
+"name_es": "Kimchi",
+"keywords": [
+"kimchi"
+],
+"family": "produce",
+"foodkeeper_ids": [
+493
+]
+},
+{
+"key": "kohlrabi",
+"name": "Kohlrabi",
+"name_es": "Colinabo o colirabano",
+"keywords": [
+"kohlrabi"
+],
+"family": "produce",
+"foodkeeper_ids": [
+494
+]
+},
+{
+"key": "watermelon",
+"name": "Watermelon",
+"name_es": "Sandía",
+"keywords": [
+"watermelon"
+],
+"family": "produce",
+"foodkeeper_ids": [
+495
+]
+},
+{
+"key": "cantaloupe",
+"name": "Cantaloupe",
+"name_es": "Melón",
+"keywords": [
+"cantaloupe"
+],
+"family": "produce",
+"foodkeeper_ids": [
+496
+]
+},
+{
+"key": "honeydew",
+"name": "Honeydew",
+"name_es": "Melón de pulpa verde",
+"keywords": [
+"honeydew"
+],
+"family": "produce",
+"foodkeeper_ids": [
+497
+]
+},
+{
+"key": "refried_beans",
+"name": "Refried beans",
+"name_es": "Frijoles refritos",
+"keywords": [
+"refried bean",
+"refried beans"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+499
+]
+},
+{
+"key": "relish",
+"name": "Relish",
+"name_es": "Salsa de pepinillo",
+"keywords": [
+"relish"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+500
+]
+},
+{
+"key": "tomato_paste",
+"name": "Tomato paste",
+"name_es": "Pasta de tomate",
+"keywords": [
+"tomato paste"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+501
+]
+},
+{
+"key": "tapenade",
+"name": "Tapenade",
+"name_es": "Salsa de aceitunas, anchoas, alcaparras y aceite de oliva",
+"keywords": [
+"tapenade"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+502
+]
+},
+{
+"key": "flaxseed",
+"name": "Flaxseed",
+"name_es": "Linaza",
+"keywords": [
+"flaxseed",
+"seed",
+"whole seed"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+503,
+504
+]
+},
+{
+"key": "lemongrass",
+"name": "Lemongrass",
+"name_es": "Limoncillo",
+"keywords": [
+"lemongrass"
+],
+"family": "produce",
+"foodkeeper_ids": [
+505
+]
+},
+{
+"key": "cilantro",
+"name": "Cilantro",
+"name_es": "Cilantro",
+"keywords": [
+"cilantro"
+],
+"family": "produce",
+"foodkeeper_ids": [
+506
+]
+},
+{
+"key": "mint",
+"name": "Mint",
+"name_es": "Menta",
+"keywords": [
+"mint"
+],
+"family": "produce",
+"foodkeeper_ids": [
+507
+]
+},
+{
+"key": "basil",
+"name": "Basil",
+"name_es": "Albahaca",
+"keywords": [
+"basil",
+"dried"
+],
+"family": "produce",
+"foodkeeper_ids": [
+508,
+509
+]
+},
+{
+"key": "oregano",
+"name": "Oregano",
+"name_es": "Orégano",
+"keywords": [
+"oregano"
+],
+"family": "produce",
+"foodkeeper_ids": [
+510
+]
+},
+{
+"key": "rosemary",
+"name": "Rosemary",
+"name_es": "Romero",
+"keywords": [
+"rosemary"
+],
+"family": "produce",
+"foodkeeper_ids": [
+511
+]
+},
+{
+"key": "chives",
+"name": "Chives",
+"name_es": "Cebollines",
+"keywords": [
+"chives"
+],
+"family": "produce",
+"foodkeeper_ids": [
+512
+]
+},
+{
+"key": "thyme",
+"name": "Thyme",
+"name_es": "Tomillo",
+"keywords": [
+"thyme"
+],
+"family": "produce",
+"foodkeeper_ids": [
+513
+]
+},
+{
+"key": "salami",
+"name": "Salami",
+"name_es": "Salami",
+"keywords": [
+"deli meat",
+"luncheon meat",
+"luncheon/deli",
+"packaged",
+"pre",
+"pre-packaged",
+"salami"
+],
+"family": "deli",
+"foodkeeper_ids": [
+516
+]
+},
+{
+"key": "canadian_bacon",
+"name": "Canadian bacon",
+"name_es": "Tocineta canadiense",
+"keywords": [
+"bacon",
+"canadian bacon",
+"whole"
+],
+"family": "deli",
+"foodkeeper_ids": [
+518,
+519
+]
+},
+{
+"key": "canola_oil",
+"name": "Canola oil",
+"name_es": "Aceite de canola",
+"keywords": [
+"canola",
+"canola oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+520
+]
+},
+{
+"key": "almond_oil",
+"name": "Almond oil",
+"name_es": "Aceite de almendra",
+"keywords": [
+"almond",
+"almond oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+521
+]
+},
+{
+"key": "sunflower_oil",
+"name": "Sunflower oil",
+"name_es": "Aceite de girasol",
+"keywords": [
+"oil",
+"sunflower",
+"sunflower oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+522
+]
+},
+{
+"key": "grapeseed_oil",
+"name": "Grapeseed oil",
+"name_es": "Aceite de semilla de uva",
+"keywords": [
+"grapeseed",
+"grapeseed oil",
+"oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+523
+]
+},
+{
+"key": "duck_fat",
+"name": "Duck fat",
+"name_es": "Grasa de pato",
+"keywords": [
+"duck",
+"duck fat"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+524
+]
+},
+{
+"key": "bacon_grease",
+"name": "Bacon grease",
+"name_es": "Grasa de tocineta",
+"keywords": [
+"bacon",
+"bacon grease",
+"grease"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+525
+]
+},
+{
+"key": "frying_oil",
+"name": "Frying oil",
+"name_es": "Aceite para freir",
+"keywords": [
+"frying oil",
+"oil",
+"re-used oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+526
+]
+},
+{
+"key": "almond_extract",
+"name": "Almond extract",
+"name_es": "Extracto de almendra",
+"keywords": [
+"almond extract"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+527
+]
+},
+{
+"key": "cinnamon_extract",
+"name": "Cinnamon extract",
+"name_es": "Extracto de canela",
+"keywords": [
+"cinnamon extract"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+528
+]
+},
+{
+"key": "lemon_extract",
+"name": "Lemon extract",
+"name_es": "Extracto de limón",
+"keywords": [
+"lemon",
+"lemon extract"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+529
+]
+},
+{
+"key": "pure_vanilla_extract",
+"name": "Pure vanilla extract",
+"name_es": "Extracto de vainilla puro",
+"keywords": [
+"vanila extract",
+"vanilla"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+530
+]
+},
+{
+"key": "butter_flavor",
+"name": "Butter flavor",
+"name_es": "Sabor a mantequilla",
+"keywords": [
+"butter",
+"butter flavor"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+531
+]
+},
+{
+"key": "coconut_flavor",
+"name": "Coconut flavor",
+"name_es": "Sabor a coco",
+"keywords": [
+"coconut",
+"coconut flavor"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+532
+]
+},
+{
+"key": "genuine_maple_syrup",
+"name": "\"Genuine\" Maple syrup",
+"name_es": "Miel de maple genuina",
+"keywords": [
+"genuine maple syrup",
+"glass",
+"syrup",
+"unopened"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+533,
+534
+]
+},
+{
+"key": "apple_juice",
+"name": "Apple juice",
+"name_es": "Jugo de manzana",
+"keywords": [
+"apple",
+"apple juice",
+"fresh squeezed",
+"juice",
+"juices",
+"squeezed"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+537
+]
+},
+{
+"key": "carrot_juice",
+"name": "Carrot juice",
+"name_es": "Jugo de zanahoria",
+"keywords": [
+"carrot juice",
+"fresh squeezed",
+"juice",
+"juices",
+"squeezed"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+538
+]
+},
+{
+"key": "cream_liquors",
+"name": "Cream liquors",
+"name_es": "Licores cremosos",
+"keywords": [
+"cream liquors",
+"liquor",
+"liquors",
+"unopened"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+540
+]
+},
+{
+"key": "macaroons",
+"name": "Macaroons",
+"name_es": "Mostachones",
+"keywords": [
+"french",
+"macaroon",
+"macaroons"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+542
+]
+},
+{
+"key": "string_cheese",
+"name": "String Cheese",
+"name_es": "Queso de hebra",
+"keywords": [
+"cheese",
+"string cheese"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+544
+]
+},
+{
+"key": "vegan_cheddar_cheese",
+"name": "Vegan Cheddar Cheese",
+"name_es": "Queso cheddar vegetariano",
+"keywords": [
+"cheddar",
+"cheese",
+"vegan cheddar cheese"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+545
+]
+},
+{
+"key": "quark",
+"name": "Quark",
+"name_es": "Queso quark",
+"keywords": [
+"cheese",
+"fresh cheese",
+"quark"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+546
+]
+},
+{
+"key": "zucchini",
+"name": "Zucchini",
+"name_es": "Calabacin",
+"keywords": [
+"fresh",
+"whole",
+"zucchini"
+],
+"family": "produce",
+"foodkeeper_ids": [
+547
+]
+},
+{
+"key": "hot_peppers",
+"name": "Hot peppers",
+"name_es": "Pimientos picantes",
+"keywords": [
+"hot peppers",
+"pepper"
+],
+"family": "produce",
+"foodkeeper_ids": [
+548
+]
+},
+{
+"key": "bean_sprouts",
+"name": "Bean sprouts",
+"name_es": "Brotes de frijol",
+"keywords": [
+"bean",
+"bean sprouts",
+"sprouts"
+],
+"family": "produce",
+"foodkeeper_ids": [
+549
+]
+},
+{
+"key": "swiss_chard",
+"name": "Swiss chard",
+"name_es": "Acelga",
+"keywords": [
+"chard",
+"swiss chard"
+],
+"family": "produce",
+"foodkeeper_ids": [
+550
+]
+},
+{
+"key": "puff_pastry",
+"name": "Puff pastry",
+"name_es": "Hojaldre",
+"keywords": [
+"pastries",
+"pastry",
+"puff",
+"puff pastry"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+551
+]
+},
+{
+"key": "biscuits",
+"name": "Biscuits",
+"name_es": "Panecillo (Biscuit)",
+"keywords": [
+"biscuits",
+"refrigerated"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+552
+]
+},
+{
+"key": "pie_crust",
+"name": "Pie crust",
+"name_es": "Masa para tarta",
+"keywords": [
+"crust",
+"pie",
+"pie crust",
+"refrigerated"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+554
+]
+},
+{
+"key": "granola",
+"name": "Granola",
+"name_es": "Granola",
+"keywords": [
+"granola"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+555
+]
+},
+{
+"key": "pork_rinds",
+"name": "Pork rinds",
+"name_es": "Chicharrones",
+"keywords": [
+"pork",
+"pork rinds",
+"rinds"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+556
+]
+},
+{
+"key": "nutrition_supplement_drinks",
+"name": "Nutrition supplement drinks",
+"name_es": "Bebidas de Suplemento Nutricional",
+"keywords": [
+"boost",
+"canned",
+"drinks",
+"ensure",
+"nutrition supplement drinks",
+"supplement"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+558,
+651
+]
+},
+{
+"key": "hot_sauce",
+"name": "Hot sauce",
+"name_es": "Salsa picante",
+"keywords": [
+"hot sauce",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+559
+]
+},
+{
+"key": "thai_red_curry_paste",
+"name": "Thai red curry paste",
+"name_es": "Pasta de curry rojo al estilo tailandés",
+"keywords": [
+"curry",
+"curry paste",
+"paste",
+"red curry paste",
+"thai red curry paste"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+560
+]
+},
+{
+"key": "yeast",
+"name": "Yeast",
+"name_es": "Levadura",
+"keywords": [
+"packaged",
+"yeast"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+561
+]
+},
+{
+"key": "cranberry_sauce",
+"name": "Cranberry sauce",
+"name_es": "Salsa de arándano",
+"keywords": [
+"canned",
+"cranberry sauce",
+"sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+565,
+566
+]
+},
+{
+"key": "vegetable_juice",
+"name": "Vegetable juice",
+"name_es": "Jugo de vegetales",
+"keywords": [
+"shelf",
+"shelf-stable",
+"stable",
+"vegetable juice"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+567,
+568,
+569
+]
+},
+{
+"key": "marinated_vegetables",
+"name": "Marinated vegetables",
+"name_es": "Vegetales marinados",
+"keywords": [
+"marinated vegetables",
+"oil",
+"vegetable",
+"vegetables"
+],
+"family": "produce",
+"foodkeeper_ids": [
+570
+]
+},
+{
+"key": "pizza",
+"name": "Pizza",
+"name_es": "Pizza",
+"keywords": [
+"frozen",
+"pizza"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+571
+]
+},
+{
+"key": "chia_seeds",
+"name": "Chia seeds",
+"name_es": "Semillas de Chía",
+"keywords": [
+"chia",
+"chia seeds",
+"seed",
+"seeds"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+573
+]
+},
+{
+"key": "bread",
+"name": "Bread",
+"name_es": "Pan",
+"keywords": [
+"bread",
+"breads",
+"homemade"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+574
+]
+},
+{
+"key": "amaranth",
+"name": "Amaranth",
+"name_es": "Amaranto",
+"keywords": [
+"amaranth",
+"grain",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+575,
+576
+]
+},
+{
+"key": "barley",
+"name": "Barley",
+"name_es": "Cebada",
+"keywords": [
+"barley",
+"grain",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+577,
+578
+]
+},
+{
+"key": "buckwheat",
+"name": "Buckwheat",
+"name_es": "Trigo sarraceno",
+"keywords": [
+"buckwheat",
+"grain",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+579,
+580
+]
+},
+{
+"key": "farro",
+"name": "Farro",
+"name_es": "Farro",
+"keywords": [
+"farro",
+"grain",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+581,
+582
+]
+},
+{
+"key": "millet",
+"name": "Millet",
+"name_es": "Millo o mijo",
+"keywords": [
+"grain",
+"millet",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+583,
+584
+]
+},
+{
+"key": "oats",
+"name": "Oats",
+"name_es": "Avena",
+"keywords": [
+"grain",
+"oat",
+"oats",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+585,
+586
+]
+},
+{
+"key": "rye",
+"name": "Rye",
+"name_es": "Centeno",
+"keywords": [
+"grain",
+"rye",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+587,
+588
+]
+},
+{
+"key": "sorghum",
+"name": "Sorghum",
+"name_es": "Sorgo",
+"keywords": [
+"grain",
+"sorghum",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+589,
+590
+]
+},
+{
+"key": "spelt",
+"name": "Spelt",
+"name_es": "Espelta",
+"keywords": [
+"grain",
+"spelt",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+591,
+592
+]
+},
+{
+"key": "teff",
+"name": "Teff",
+"name_es": "Teff",
+"keywords": [
+"grain",
+"teff",
+"whole grain"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+593,
+594
+]
+},
+{
+"key": "rabbit",
+"name": "Rabbit",
+"name_es": "Conejo",
+"keywords": [
+"fresh",
+"rabbit",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+595
+]
+},
+{
+"key": "spaghetti_squash",
+"name": "Spaghetti squash",
+"name_es": "Calabaza espagueti",
+"keywords": [
+"spaghetti squash",
+"squash",
+"whole"
+],
+"family": "produce",
+"foodkeeper_ids": [
+596,
+597
+]
+},
+{
+"key": "garam_masala",
+"name": "Garam masala",
+"name_es": "Garam masala",
+"keywords": [
+"garam masala"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+598
+]
+},
+{
+"key": "tomato_sauce",
+"name": "Tomato sauce",
+"name_es": "Salsa de tomate",
+"keywords": [
+"pizza",
+"sauce",
+"spaghetti",
+"tomato sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+599
+]
+},
+{
+"key": "cherry_tomatoes",
+"name": "Cherry tomatoes",
+"name_es": "Tomates cereza",
+"keywords": [
+"cherry",
+"tomato",
+"tomatoes"
+],
+"family": "produce",
+"foodkeeper_ids": [
+600
+]
+},
+{
+"key": "coconut_cream",
+"name": "Coconut cream",
+"name_es": "Crema de coco",
+"keywords": [
+"can",
+"canned",
+"coconut",
+"coconut cream",
+"cream"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+601
+]
+},
+{
+"key": "coleslaw",
+"name": "Coleslaw",
+"name_es": "Ensalada de repollo",
+"keywords": [
+"coleslaw",
+"homemade",
+"homemade coleslaw",
+"prepared",
+"prepared coleslaw"
+],
+"family": "deli",
+"foodkeeper_ids": [
+603
+]
+},
+{
+"key": "pumpkin_seeds",
+"name": "Pumpkin seeds",
+"name_es": "Semillas de calabaza",
+"keywords": [
+"pumpkin",
+"pumpkin seed",
+"pumpkin seeds",
+"seed",
+"seeds"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+604,
+605,
+606,
+607
+]
+},
+{
+"key": "sunflower_seeds",
+"name": "Sunflower seeds",
+"name_es": "Semillas de girasol",
+"keywords": [
+"seed",
+"seeds",
+"sunflower",
+"sunflower seed",
+"sunflower seeds"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+608,
+609,
+610
+]
+},
+{
+"key": "parsley",
+"name": "Parsley",
+"name_es": "Perejil",
+"keywords": [
+"parsley"
+],
+"family": "produce",
+"foodkeeper_ids": [
+611
+]
+},
+{
+"key": "sesame_oil",
+"name": "Sesame oil",
+"name_es": "Aceite de sésamo",
+"keywords": [
+"oil",
+"sesame",
+"sesame oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+612
+]
+},
+{
+"key": "sesame_seeds",
+"name": "Sesame seeds",
+"name_es": "Semillas de sésamo",
+"keywords": [
+"seed",
+"seeds",
+"sesame",
+"sesame seeds"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+613
+]
+},
+{
+"key": "capers",
+"name": "Capers",
+"name_es": "Alcaparras",
+"keywords": [
+"caper",
+"capers",
+"in jar",
+"jar",
+"jar capers"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+614
+]
+},
+{
+"key": "chocolate_hazlenut_spread",
+"name": "Chocolate hazlenut spread",
+"name_es": "Crema para untar de chocolate y avellanas",
+"keywords": [
+"chocolate",
+"chocolate spread",
+"cocoa",
+"cocoa spread",
+"hazelnut",
+"hazelnut spread",
+"nutella",
+"spread"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+615
+]
+},
+{
+"key": "roasted_nuts_peanuts_cashews_almonds",
+"name": "Roasted nuts (peanuts, cashews, almonds)",
+"name_es": "Nueces tostadas (cacahuete, castañas, almendras)",
+"keywords": [
+"almonds",
+"cashews",
+"nuts",
+"peanuts",
+"roasted",
+"roasted almonds",
+"roasted cashews",
+"roasted nuts",
+"roasted peanuts"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+616
+]
+},
+{
+"key": "tuna",
+"name": "Tuna",
+"name_es": "Atún",
+"keywords": [
+"packet",
+"retort",
+"retort packaging",
+"tuna",
+"tuna packet"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+617,
+618
+]
+},
+{
+"key": "seafood",
+"name": "Seafood",
+"name_es": "Mariscos",
+"keywords": [
+"canned",
+"canned seafood",
+"seafood"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+619
+]
+},
+{
+"key": "pimento_cheese",
+"name": "Pimento cheese",
+"name_es": "Queso de pimiento",
+"keywords": [
+"cheese",
+"pimento",
+"pimento cheese"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+620
+]
+},
+{
+"key": "bison",
+"name": "Bison",
+"name_es": "Bisonte",
+"keywords": [
+"bison",
+"bison whole",
+"whole"
+],
+"family": "meat",
+"foodkeeper_ids": [
+621,
+622
+]
+},
+{
+"key": "salad_dressing",
+"name": "Salad dressing",
+"name_es": "Aderezo para ensalada",
+"keywords": [
+"creamy",
+"creamy salad dressing",
+"dressing",
+"salad",
+"salad dressing"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+623,
+624,
+625,
+626,
+671
+]
+},
+{
+"key": "grits",
+"name": "Grits",
+"name_es": "Sémola",
+"keywords": [
+"box",
+"boxed",
+"boxed grits",
+"grits"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+627
+]
+},
+{
+"key": "cheese_curds",
+"name": "Cheese Curds",
+"name_es": "Cuajada de queso",
+"keywords": [
+"cheese",
+"cheese curd",
+"cheese curds",
+"curd",
+"curds"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+628
+]
+},
+{
+"key": "vegetable_soup",
+"name": "Vegetable soup",
+"name_es": "Sopa de vegetales",
+"keywords": [
+"soup",
+"vegetable",
+"vegetable soup"
+],
+"family": "deli",
+"foodkeeper_ids": [
+629
+]
+},
+{
+"key": "chorizo",
+"name": "Chorizo",
+"name_es": "Chorizo",
+"keywords": [
+"chorizo",
+"fresh chorizo"
+],
+"family": "meat",
+"foodkeeper_ids": [
+630,
+631,
+632
+]
+},
+{
+"key": "cinnamon_rolls",
+"name": "Cinnamon rolls",
+"name_es": "Rollos de canela",
+"keywords": [
+"cinnamon",
+"cinnamon roll",
+"cinnamon rolls",
+"roll",
+"rolls"
+],
+"family": "bakery",
+"foodkeeper_ids": [
+634,
+635
+]
+},
+{
+"key": "cooking_wine",
+"name": "Cooking wine",
+"name_es": "Vino para cocinar",
+"keywords": [
+"cooking",
+"cooking wine",
+"wine"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+636
+]
+},
+{
+"key": "bulgur",
+"name": "Bulgur",
+"name_es": "Bulgur",
+"keywords": [
+"bulgur"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+637
+]
+},
+{
+"key": "bratwurst",
+"name": "Bratwurst",
+"name_es": "Salchicha alemana",
+"keywords": [
+"brautwurst",
+"fresh",
+"fresh brautwurst"
+],
+"family": "meat",
+"foodkeeper_ids": [
+638,
+639
+]
+},
+{
+"key": "edamame",
+"name": "Edamame",
+"name_es": "Edamame",
+"keywords": [
+"edamame",
+"fresh",
+"fresh edamame",
+"soybean",
+"soybeans"
+],
+"family": "produce",
+"foodkeeper_ids": [
+640,
+641,
+642
+]
+},
+{
+"key": "breadcrumbs",
+"name": "Breadcrumbs",
+"name_es": "Pan rallado",
+"keywords": [
+"breadcrumb",
+"breadcrumbs"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+643
+]
+},
+{
+"key": "ghee",
+"name": "Ghee",
+"name_es": "Mantequilla pura",
+"keywords": [
+"butter",
+"clarified",
+"clarified butter",
+"ghee"
+],
+"family": "dairy",
+"foodkeeper_ids": [
+649
+]
+},
+{
+"key": "corn_syrup",
+"name": "Corn syrup",
+"name_es": "Sirope de maíz",
+"keywords": [
+"corn",
+"corn syrup",
+"syrup"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+650
+]
+},
+{
+"key": "instant_breakfast_drinks",
+"name": "Instant breakfast drinks",
+"name_es": "Bebidas para desayunar instantáneas",
+"keywords": [
+"bottled breakfast",
+"bottled instant breakfast",
+"bottled instant breakfast drink",
+"breakfast",
+"carnation",
+"drinks",
+"instant",
+"instant breakfast",
+"instant breakfast drinks",
+"instant drink"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+652
+]
+},
+{
+"key": "pine_nuts",
+"name": "Pine nuts",
+"name_es": "piñones",
+"keywords": [
+"nut",
+"nuts",
+"pine",
+"pine nut",
+"pine nuts"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+653
+]
+},
+{
+"key": "coconut_flour",
+"name": "Coconut flour",
+"name_es": "Harina de coco",
+"keywords": [
+"coconut",
+"coconut flour",
+"flour"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+654
+]
+},
+{
+"key": "polenta",
+"name": "Polenta",
+"name_es": "Polenta",
+"keywords": [
+"polenta",
+"shelf stable",
+"shelf stable polenta"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+656,
+657
+]
+},
+{
+"key": "cereal_or_granola_bars",
+"name": "Cereal or granola bars",
+"name_es": "Barras de cereal o granola",
+"keywords": [
+"bar",
+"bars",
+"breakfast",
+"breakfast bar",
+"breakfast bars",
+"cereal bar",
+"cereal bars",
+"crunchy bar",
+"crunchy bars",
+"energy bar",
+"energy bars",
+"fruit bar",
+"fruit bars",
+"granola",
+"granola bar",
+"granola bars",
+"health bar",
+"health bars",
+"nut bar",
+"nut bars",
+"nutrition bar",
+"nutrition bars",
+"seed bar",
+"seed bars",
+"snack bars",
+"snack barsnack"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+658
+]
+},
+{
+"key": "coconut_water",
+"name": "Coconut water",
+"name_es": "Agua de coco",
+"keywords": [
+"coconut",
+"coconut water",
+"water"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+660
+]
+},
+{
+"key": "celery_root",
+"name": "Celery root",
+"name_es": "Raíz de apio",
+"keywords": [
+"celeriac",
+"celery",
+"celery root"
+],
+"family": "produce",
+"foodkeeper_ids": [
+661
+]
+},
+{
+"key": "apple_cider",
+"name": "Apple cider",
+"name_es": "Sidra de manzana",
+"keywords": [
+"apple",
+"apple cider",
+"cider"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+662
+]
+},
+{
+"key": "yuzu_juice",
+"name": "Yuzu juice",
+"name_es": "Jugo de Yuzu",
+"keywords": [
+"juice",
+"yuzu",
+"yuzu juice"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+663
+]
+},
+{
+"key": "yuzu",
+"name": "Yuzu",
+"name_es": "Yuzu",
+"keywords": [
+"yuzu",
+"yuzu fruit"
+],
+"family": "drinks",
+"foodkeeper_ids": [
+664
+]
+},
+{
+"key": "pastrami",
+"name": "Pastrami",
+"name_es": "Pastrami",
+"keywords": [
+"pastrami"
+],
+"family": "meat",
+"foodkeeper_ids": [
+665
+]
+},
+{
+"key": "kugel",
+"name": "Kugel",
+"name_es": "Kugel",
+"keywords": [
+"commercial",
+"commercial kugel",
+"kugel"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+666,
+667
+]
+},
+{
+"key": "avocado_oil",
+"name": "Avocado Oil",
+"name_es": "Aceite de aguacate",
+"keywords": [
+"avocado",
+"avodaco oil",
+"oil"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+668
+]
+},
+{
+"key": "balsamic_vinegar",
+"name": "Balsamic vinegar",
+"name_es": "Vinagre balsámico",
+"keywords": [
+"balsamic",
+"balsamic vinegar",
+"vinegar"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+669
+]
+},
+{
+"key": "aioli",
+"name": "Aioli",
+"name_es": "Alioli",
+"keywords": [
+"aioli",
+"garlic",
+"garlic aioli",
+"garlic mayo",
+"garlic mayonnaise",
+"mayo",
+"mayonnaise"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+670
+]
+},
+{
+"key": "base",
+"name": "Base",
+"name_es": "Base",
+"keywords": [
+"base",
+"beef",
+"beef base",
+"vegetable",
+"vegetable base"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+672
+]
+},
+{
+"key": "anchovies",
+"name": "Anchovies",
+"name_es": "Anchoas",
+"keywords": [
+"anchovies",
+"anchovy",
+"canned anchovies"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+673
+]
+},
+{
+"key": "radicchio",
+"name": "Radicchio",
+"name_es": "Achicoria Roja",
+"keywords": [
+"radicchio"
+],
+"family": "produce",
+"foodkeeper_ids": [
+674
+]
+},
+{
+"key": "prosciutto",
+"name": "Prosciutto",
+"name_es": "Prosciutto o Jamón crudo",
+"keywords": [
+"prosciutto"
+],
+"family": "meat",
+"foodkeeper_ids": [
+675
+]
+},
+{
+"key": "arugula",
+"name": "Arugula",
+"name_es": "Arúgula",
+"keywords": [
+"arugula",
+"greens",
+"salad",
+"salad greens"
+],
+"family": "produce",
+"foodkeeper_ids": [
+678
+]
+},
+{
+"key": "mung_bean",
+"name": "Mung bean",
+"name_es": "Frijol mungo",
+"keywords": [
+"bean",
+"mung",
+"mung bean",
+"mung beans",
+"mungbean",
+"sprout",
+"sprouted mung bean",
+"sprouted mung beans",
+"sprouts"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+679,
+680,
+681
+]
+},
+{
+"key": "croutons",
+"name": "Croutons",
+"name_es": "Crutones",
+"keywords": [
+"bread",
+"crouton",
+"croutons"
+],
+"family": "pantry",
+"foodkeeper_ids": [
+682
+]
+},
+{
+"key": "salt",
+"name": "Salt",
+"keywords": [
+"salt"
+],
+"family": "pantry"
+},
+{
+"key": "bottled_water",
+"name": "Bottled water",
+"keywords": [
+"bottled water"
+],
+"family": "drinks"
+},
+{
+"key": "sparkling_water",
+"name": "Sparkling water",
+"keywords": [
+"sparkling water"
+],
+"family": "drinks"
+},
+{
+"key": "beer",
+"name": "Beer",
+"keywords": [
+"beer"
+],
+"family": "drinks"
+},
+{
+"key": "instant_noodles",
+"name": "Instant noodles",
+"keywords": [
+"instant noodles"
+],
+"family": "pantry"
+},
+{
+"key": "canned_soup",
+"name": "Canned soup",
+"keywords": [
+"canned soup"
+],
+"family": "pantry"
+},
+{
+"key": "bouillon_cubes",
+"name": "Bouillon cubes",
+"keywords": [
+"bouillon cubes"
+],
+"family": "pantry"
+},
+{
+"key": "kombucha",
+"name": "Kombucha",
+"keywords": [
+"kombucha"
+],
+"family": "drinks"
+},
+{
+"key": "frozen_dumplings",
+"name": "Frozen dumplings",
+"keywords": [
+"frozen dumplings"
+],
+"family": "frozen"
+},
+{
+"key": "frozen_pizza",
+"name": "Frozen pizza",
+"keywords": [
+"frozen pizza"
+],
+"family": "frozen"
+},
+{
+"key": "ice",
+"name": "Ice",
+"keywords": [
+"ice"
+],
+"family": "frozen"
+},
+{
+"key": "sports_drink",
+"name": "Sports drink",
+"keywords": [
+"sports drink"
+],
+"family": "drinks"
+},
+{
+"key": "protein_bars",
+"name": "Protein bars",
+"keywords": [
+"protein bars"
+],
+"family": "pantry"
+},
+{
+"key": "cooking_spray",
+"name": "Cooking spray",
+"keywords": [
+"cooking spray"
+],
+"family": "pantry"
+},
+{
+"key": "brown_sugar",
+"name": "Brown sugar",
+"keywords": [
+"brown sugar"
+],
+"family": "pantry"
+},
+{
+"key": "powdered_sugar",
+"name": "Powdered sugar",
+"keywords": [
+"powdered sugar"
+],
+"family": "pantry"
+},
+{
+"key": "maple_syrup",
+"name": "Maple syrup",
+"keywords": [
+"maple syrup"
+],
+"family": "pantry"
+},
+{
+"key": "ground_coffee",
+"name": "Ground coffee",
+"keywords": [
+"ground coffee"
+],
+"family": "drinks"
+},
+{
+"key": "green_tea",
+"name": "Green tea",
+"keywords": [
+"green tea"
+],
+"family": "drinks"
+},
+{
+"key": "paprika",
+"name": "Paprika",
+"keywords": [
+"paprika"
+],
+"family": "pantry"
+},
+{
+"key": "smoked_paprika",
+"name": "Smoked paprika",
+"keywords": [
+"smoked paprika"
+],
+"family": "pantry"
+},
+{
+"key": "turmeric",
+"name": "Turmeric",
+"keywords": [
+"turmeric"
+],
+"family": "pantry"
+},
+{
+"key": "red_pepper_flakes",
+"name": "Red pepper flakes",
+"keywords": [
+"red pepper flakes"
+],
+"family": "pantry"
+},
+{
+"key": "ground_ginger",
+"name": "Ground ginger",
+"keywords": [
+"ground ginger"
+],
+"family": "pantry"
+},
+{
+"key": "bay_leaves",
+"name": "Bay leaves",
+"keywords": [
+"bay leaves"
+],
+"family": "pantry"
+},
+{
+"key": "cardamom",
+"name": "Cardamom",
+"keywords": [
+"cardamom"
+],
+"family": "pantry"
+},
+{
+"key": "cloves",
+"name": "Cloves",
+"keywords": [
+"cloves"
+],
+"family": "pantry"
+},
+{
+"key": "curry_powder",
+"name": "Curry powder",
+"keywords": [
+"curry powder"
+],
+"family": "pantry"
+},
+{
+"key": "italian_seasoning",
+"name": "Italian seasoning",
+"keywords": [
+"italian seasoning"
+],
+"family": "pantry"
+},
+{
+"key": "vanilla_beans",
+"name": "Vanilla beans",
+"keywords": [
+"vanilla beans"
+],
+"family": "pantry"
+},
+{
+"key": "toilet_paper",
+"name": "Toilet paper",
+"keywords": [
+"toilet paper"
+],
+"family": "household"
+},
+{
+"key": "paper_towels",
+"name": "Paper towels",
+"keywords": [
+"paper towels"
+],
+"family": "household"
+},
+{
+"key": "facial_tissues",
+"name": "Facial tissues",
+"keywords": [
+"facial tissues"
+],
+"family": "household"
+},
+{
+"key": "paper_napkins",
+"name": "Paper napkins",
+"keywords": [
+"paper napkins"
+],
+"family": "household"
+},
+{
+"key": "dish_soap",
+"name": "Dish soap",
+"keywords": [
+"dish soap"
+],
+"family": "household"
+},
+{
+"key": "dishwasher_tablets",
+"name": "Dishwasher tablets",
+"keywords": [
+"dishwasher tablets"
+],
+"family": "household"
+},
+{
+"key": "laundry_detergent",
+"name": "Laundry detergent",
+"keywords": [
+"laundry detergent"
+],
+"family": "household"
+},
+{
+"key": "fabric_softener",
+"name": "Fabric softener",
+"keywords": [
+"fabric softener"
+],
+"family": "household"
+},
+{
+"key": "bleach",
+"name": "Bleach",
+"keywords": [
+"bleach"
+],
+"family": "household"
+},
+{
+"key": "all_purpose_cleaner",
+"name": "All-purpose cleaner",
+"keywords": [
+"all-purpose cleaner"
+],
+"family": "household"
+},
+{
+"key": "glass_cleaner",
+"name": "Glass cleaner",
+"keywords": [
+"glass cleaner"
+],
+"family": "household"
+},
+{
+"key": "sponges",
+"name": "Sponges",
+"keywords": [
+"sponges"
+],
+"family": "household"
+},
+{
+"key": "trash_bags",
+"name": "Trash bags",
+"keywords": [
+"trash bags"
+],
+"family": "household"
+},
+{
+"key": "aluminum_foil",
+"name": "Aluminum foil",
+"keywords": [
+"aluminum foil"
+],
+"family": "household"
+},
+{
+"key": "plastic_wrap",
+"name": "Plastic wrap",
+"keywords": [
+"plastic wrap"
+],
+"family": "household"
+},
+{
+"key": "parchment_paper",
+"name": "Parchment paper",
+"keywords": [
+"parchment paper"
+],
+"family": "household"
+},
+{
+"key": "zip_top_bags",
+"name": "Zip-top bags",
+"keywords": [
+"zip-top bags"
+],
+"family": "household"
+},
+{
+"key": "coffee_filters",
+"name": "Coffee filters",
+"keywords": [
+"coffee filters"
+],
+"family": "household"
+},
+{
+"key": "hand_soap",
+"name": "Hand soap",
+"keywords": [
+"hand soap"
+],
+"family": "household"
+},
+{
+"key": "shampoo",
+"name": "Shampoo",
+"keywords": [
+"shampoo"
+],
+"family": "household"
+},
+{
+"key": "toothpaste",
+"name": "Toothpaste",
+"keywords": [
+"toothpaste"
+],
+"family": "household"
+},
+{
+"key": "batteries",
+"name": "Batteries",
+"keywords": [
+"batteries"
+],
+"family": "household"
+},
+{
+"key": "light_bulbs",
+"name": "Light bulbs",
+"keywords": [
+"light bulbs"
+],
+"family": "household"
+},
+{
+"key": "matches",
+"name": "Matches",
+"keywords": [
+"matches"
+],
+"family": "household"
+},
+{
+"key": "candles",
+"name": "Candles",
+"keywords": [
+"candles"
+],
+"family": "household"
+},
+{
+"key": "dry_dog_food",
+"name": "Dry dog food",
+"keywords": [
+"dry dog food"
+],
+"family": "household"
+},
+{
+"key": "dry_cat_food",
+"name": "Dry cat food",
+"keywords": [
+"dry cat food"
+],
+"family": "household"
+},
+{
+"key": "cat_litter",
+"name": "Cat litter",
+"keywords": [
+"cat litter"
+],
+"family": "household"
+},
+{
+"key": "diapers",
+"name": "Diapers",
+"keywords": [
+"diapers"
+],
+"family": "household"
+},
+{
+"key": "baby_wipes",
+"name": "Baby wipes",
+"keywords": [
+"baby wipes"
+],
+"family": "household"
+}
+],
+"withheld": [
+"quail",
+"macadamias"
+]
+}

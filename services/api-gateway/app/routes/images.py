@@ -434,3 +434,90 @@ async def delete_recipe_image(
     db.commit()
 
     return {"success": True, "message": "Recipe image deleted successfully"}
+
+
+# ---------------------------------------------------------------------------
+# The household's own photo of an inventory item. Belongs to the item, so everyone signed in sees it. Stored as
+# household/items/<item>.webp in local storage (users bucket), served only through these routes.
+# Ported from pantrypal_premium 6d1214c: services/api-gateway/app/routes/images.py, on Core's local storage.
+# ---------------------------------------------------------------------------
+
+import logging  # noqa: E402
+import time  # noqa: E402
+
+import httpx  # noqa: E402
+
+from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS  # noqa: E402
+
+logger = logging.getLogger(__name__)
+
+_ITEM_PHOTO_OWNER = "household"
+
+
+def item_photo_key(item_id: int) -> str:
+    return f"{_ITEM_PHOTO_OWNER}/items/{int(item_id)}.webp"
+
+
+async def _inventory_item(item_id: int) -> dict:
+    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+        r = await client.get(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}", timeout=5.0)
+    if r.status_code == 404:
+        raise HTTPException(status_code=404, detail="Item not found")
+    r.raise_for_status()
+    return r.json()
+
+
+async def _set_photo(item_id: int, url):
+    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+        r = await client.put(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}/photo", json={"image_url": url}, timeout=5.0)
+    r.raise_for_status()
+    return r.json()
+
+
+@router.post("/item/{item_id}")
+async def upload_item_photo(
+    item_id: int,
+    file: UploadFile = File(...),
+    auth=Depends(require_write_scope),
+    storage: LocalStorageService = Depends(get_local_storage_service),
+):
+    """Add or replace the household's photo of an item."""
+    if not (file.content_type or "").startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"File too large (max {MAX_UPLOAD_BYTES // (1024 * 1024)} MB)")
+    _validate_image(data)
+    await _inventory_item(item_id)
+    try:
+        storage._write_object(storage.bucket_users, item_photo_key(item_id), storage._process_image(data, max_size=1024))
+    except Exception as e:
+        logger.error("Item photo not stored: %s", e)
+        raise HTTPException(status_code=500, detail="Failed to store the photo")
+    return await _set_photo(item_id, f"/api/images/item/{int(item_id)}?v={int(time.time())}")
+
+
+@router.get("/item/{item_id}")
+async def get_item_photo(item_id: int, auth=Depends(get_current_auth),
+                         storage: LocalStorageService = Depends(get_local_storage_service)):
+    item = await _inventory_item(item_id)
+    if not item.get("image_url"):
+        raise HTTPException(status_code=404, detail="No photo")
+    try:
+        data = storage.get_object_bytes(storage.bucket_users, item_photo_key(item_id))
+    except Exception:
+        data = None
+    if not data:
+        raise HTTPException(status_code=404, detail="No photo")
+    return Response(content=data, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000"})
+
+
+@router.delete("/item/{item_id}")
+async def delete_item_photo(item_id: int, auth=Depends(require_write_scope),
+                            storage: LocalStorageService = Depends(get_local_storage_service)):
+    await _inventory_item(item_id)
+    try:
+        storage.delete_object(bucket_name=storage.bucket_users, object_name=item_photo_key(item_id))
+    except Exception:
+        pass
+    return await _set_photo(item_id, None)

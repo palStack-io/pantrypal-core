@@ -40,8 +40,8 @@ def test_unknown_bucket_or_sort_keeps_the_list(client):
     assert _names(client.get("/items", params={"expiry": "stale"})) == ["Milk"]
 
 
-def test_items_carry_picture_key_null_until_pictures_arrive(client):
-    _item(client, name="Milk")
+def test_items_carry_picture_key_null_when_no_picture_matches(client):
+    _item(client, name="Zorbo gadget")
     row = client.get("/items").json()[0]
     assert "picture_key" in row and row["picture_key"] is None
 
