@@ -78,10 +78,10 @@ async def auth_status():
     if demo_mode:
         demo_password = os.getenv("DEMO_ACCOUNT_PASSWORD", "demo12345")
         response["demo_accounts"] = [
-            {"username": "demo1", "password": demo_password},
-            {"username": "demo2", "password": demo_password},
-            {"username": "demo3", "password": demo_password},
-            {"username": "demo4", "password": demo_password},
+            {"username": "demo1", "password": demo_password, "label": "Demo account 1"},
+            {"username": "demo2", "password": demo_password, "label": "Demo account 2"},
+            {"username": "demo3", "password": demo_password, "label": "Demo account 3"},
+            {"username": "demo4", "password": demo_password, "label": "Demo account 4"},
         ]
         response["demo_session_minutes"] = 10
 

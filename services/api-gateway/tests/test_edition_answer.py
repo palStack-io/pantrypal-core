@@ -47,3 +47,9 @@ def test_features_never_offer_ai_or_community(client):
 
 def test_features_requires_auth(client):
     assert client.get("/api/features").status_code == 401
+
+
+def test_demo_accounts_carry_a_label_for_the_phone_app(client, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    accounts = client.get("/api/auth/status").json()["demo_accounts"]
+    assert accounts and all(a.get("label") for a in accounts)
