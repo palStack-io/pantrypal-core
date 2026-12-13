@@ -3,7 +3,8 @@
 pantryPal's phone app is one app for every server, hosted or self-hosted. It reads two answers to decide what to show:
 
 - `GET /api/auth/status` includes `"server_edition": "core"` and `"api_version": 1`.
-- `GET /api/features` (signed in, or with an API key) lists what this server offers. On Core:
+- `GET /api/features` lists what this server offers. It follows the server's sign-in rules like any other read:
+  a session or API key, nothing when `AUTH_MODE=none`, and only an API key when `AUTH_MODE=api_key_only`. On Core:
 
   | Key | Core | Meaning |
   |---|---|---|
