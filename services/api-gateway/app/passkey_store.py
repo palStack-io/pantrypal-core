@@ -129,12 +129,17 @@ def needs(user_id: str) -> str:
         db.close()
 
 
-def session_age_minutes(session_token: Optional[str]) -> Optional[float]:
-    if not session_token:
+def session_age_minutes(session_token: Optional[str], user_id: Optional[str] = None) -> Optional[float]:
+    """How long ago this session started, counted only for a live session belonging to `user_id`: a token from
+    another account, or an expired one, never vouches for a recent sign-in."""
+    if not session_token or not user_id:
         return None
     db = SessionLocal()
     try:
-        s = db.query(SessionModel).filter(SessionModel.session_token == session_token).first()
+        s = (db.query(SessionModel)
+             .filter(SessionModel.session_token == session_token, SessionModel.user_id == user_id,
+                     SessionModel.expires_at > datetime.utcnow())
+             .first())
         if s is None or s.created_at is None:
             return None
         return (datetime.utcnow() - s.created_at).total_seconds() / 60

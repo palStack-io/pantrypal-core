@@ -48,9 +48,11 @@ def _session_user(auth: dict) -> dict:
 
 
 def _session_token(request: Request) -> Optional[str]:
+    """The token the way get_current_auth reads it (app/auth.py: a case-sensitive "Bearer " header first, then the
+    cookie), so the recent-sign-in check looks at the session that signed this request in."""
     header = request.headers.get("authorization") or ""
-    if header.lower().startswith("bearer "):
-        return header[7:].strip()
+    if header.startswith("Bearer "):
+        return header.replace("Bearer ", "")
     return request.cookies.get("session_token")
 
 
@@ -104,7 +106,7 @@ async def register_options(request: Request, body: RegisterOptionsBody, auth=Dep
             raise HTTPException(status_code=403, detail={"code": "reauth_failed",
                                                          "message": "That password is not right. Try again."})
     else:
-        age = store.session_age_minutes(_session_token(request))
+        age = store.session_age_minutes(_session_token(request), user["id"])
         if age is None or age > FRESH_SIGNIN_MINUTES:
             raise HTTPException(status_code=403, detail={"code": "reauth_required",
                                                          "message": "Sign out and sign in again, then add the passkey."})

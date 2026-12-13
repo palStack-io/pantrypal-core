@@ -106,6 +106,22 @@ def test_google_account_needs_a_recent_sign_in(client):
     assert r.status_code == 403 and r.json()["detail"]["code"] == "reauth_required"
 
 
+def test_a_fresh_session_of_another_account_does_not_count_as_a_recent_sign_in(client):
+    """Someone with an old session for one account sends a fresh token of their own: the check must not pass."""
+    victim, old = _user()
+    _sql("INSERT INTO oidc_connections (id, user_id, provider, provider_user_id, created_at) "
+         "VALUES (:i, :u, 'google', :p, :t)", i=str(uuid.uuid4()), u=victim, p=uuid.uuid4().hex, t=datetime.utcnow())
+    _sql("UPDATE sessions SET created_at = :t WHERE user_id = :u", t=datetime.utcnow() - timedelta(hours=1), u=victim)
+    _, fresh = _user()
+    token_old = old["Authorization"].split(" ", 1)[1]
+    client.cookies.set("session_token", token_old)
+    try:
+        r = client.post("/api/passkeys/register/options", headers={"Authorization": "bearer " + fresh["Authorization"].split(" ", 1)[1]}, json={})
+    finally:
+        client.cookies.clear()
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "reauth_required"
+
+
 def test_single_use_and_expired_challenge(client):
     from passkey_device import Device
     _, h = _user()
