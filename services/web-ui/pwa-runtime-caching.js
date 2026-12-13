@@ -47,11 +47,12 @@ export const dropCredentialHeadersPlugin = {
 // shopping list's live rereads and its "is the signal back?" check) skips
 // this route: a copy from the cache would say the server answered when it
 // did not.
-export const FRESH_HEADER = 'X-PP-Fresh';
+// The header name is written out in the function: Workbox copies these
+// functions into sw.js as text, where a constant from this file is undefined.
 export const apiGetRoute = {
   urlPattern: ({ url, request }) =>
     url.origin === self.location.origin &&
-    request?.headers?.get(FRESH_HEADER) !== '1' &&
+    !(request && request.headers && request.headers.get('X-PP-Fresh') === '1') &&
     /^\/api\/(items|shopping-list|locations|categories)(\/[^/]+)?$/.test(url.pathname),
   method: 'GET',
   handler: 'NetworkFirst',

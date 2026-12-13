@@ -166,6 +166,23 @@ describe('offline', () => {
     await waitFor(() => expect(api.deleteShoppingItem).toHaveBeenCalledWith(7));
   });
 
+  it('a refused add takes the changes queued behind it along', async () => {
+    const h = await mount();
+    api.addShoppingItem.mockRejectedValueOnce(noAnswer());
+    let cid = '';
+    await act(async () => { cid = String((await h.result.current.addItem({ name: 'Eggs' })).id); });
+    await act(async () => { await h.result.current.updateItem(cid, { quantity: 3 }); }); // folds into the waiting add
+    let refuse!: () => void;
+    api.addShoppingItem.mockImplementationOnce(() => new Promise((_, rej) => { refuse = () => rej({ isAxiosError: true, response: { status: 422 } }); }));
+    await focus();
+    await waitFor(() => expect(api.addShoppingItem).toHaveBeenCalledTimes(2));
+    await act(async () => { await h.result.current.toggleChecked(cid); }); // queued behind the add on its way
+    await act(async () => { refuse(); });
+    await waitFor(() => expect(h.result.current.pending).toBe(0));
+    expect(api.updateShoppingItem).not.toHaveBeenCalled();
+    expect(h.result.current.dropped).toBe(1);
+  });
+
   it('a 401 keeps the queue for later', async () => {
     const h = await mount();
     api.updateShoppingItem.mockRejectedValueOnce(noAnswer());

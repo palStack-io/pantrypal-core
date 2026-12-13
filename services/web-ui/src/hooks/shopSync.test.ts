@@ -75,6 +75,15 @@ describe('a change on its way', () => {
   });
 });
 
+describe('overlay after the server row arrived', () => {
+  it('applies a change still naming the temporary id to the row with that client id', () => {
+    const server: ShoppingItem[] = [{ id: 9, name: 'Eggs', quantity: 1, checked: false, client_id: 'c1' }];
+    const ops: Op[] = [{ kind: 'add', cid: 'c1', data: { name: 'Eggs' } }, { kind: 'update', id: 'c1', changes: { checked: true } }];
+    expect(overlay(server, ops, new Set())[0].checked).toBe(true);
+    expect(overlay(server, [ops[0], { kind: 'delete', id: 'c1' }], new Set())).toEqual([]);
+  });
+});
+
 describe('saved queue', () => {
   beforeEach(() => localStorage.clear());
   it('is kept per key, and an add that was on its way is sent again', () => {

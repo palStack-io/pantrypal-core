@@ -39,8 +39,6 @@ export interface UseShoppingItemsReturn {
 /** How often the list asks for the household's changes while it is on screen. */
 /** Core has one household, so one saved queue (the key hosted uses for a pantry id). */
 const HOUSEHOLD = 'household';
-/** One sender per page load: a list left and opened again while its queue was going out must not send it twice. */
-let flushLock = false;
 export const LIVE_MS = 5000;
 /** A change the server keeps failing (5xx) is given up after this many tries, so it cannot stall the queue. */
 const MAX_TRIES = 10;
@@ -77,6 +75,7 @@ export function useShoppingItems(): UseShoppingItemsReturn {
   const busy = useRef(0);         // our own requests in flight
   // A queued add's temporary id, once the server gave it a real one: a remove or change still holding the old id
   // (an undo timer, a row on screen) is pointed at the real row.
+  const flushing = useRef(false);
   const resolved = useRef(new Map<string, number>());
   const realId = (id: ItemId): ItemId => (typeof id === 'string' ? resolved.current.get(id) ?? id : id);
   const abortRef = useRef<AbortController | null>(null);
@@ -87,7 +86,8 @@ export function useShoppingItems(): UseShoppingItemsReturn {
     const value = typeof next === 'function' ? next(opsRef.current) : next;
     opsRef.current = value;
     setOps(value);
-    if (pantryRef.current) saveQueue(pantryRef.current, value);
+    // An unmounted list never writes the saved queue: the open one (or sign-out) owns it now.
+    if (pantryRef.current && alive.current) saveQueue(pantryRef.current, value);
   }, []);
 
   const putServer = useCallback((next: ShoppingItem[]) => {
@@ -109,7 +109,7 @@ export function useShoppingItems(): UseShoppingItemsReturn {
     try {
       if (!silent) setLoading(true);
       const data = await getShoppingList(controller.signal, silent);
-      if (seq.current !== started || busy.current > 0 || flushLock) return; // a change of ours is newer
+      if (seq.current !== started || busy.current > 0 || flushing.current) return; // a change of ours is newer
       putServer(data);
       setError(null);
       setOffline(false);
@@ -124,8 +124,8 @@ export function useShoppingItems(): UseShoppingItemsReturn {
 
   /** Send the queue in order. Stops at the first change that gets no answer (still offline) or a 401 (signed out). */
   const flush = useCallback(async () => {
-    if (flushLock || !opsRef.current.length) return;
-    flushLock = true;
+    if (flushing.current || !opsRef.current.length) return;
+    flushing.current = true;
     let refused = 0;
     try {
       // Ask the server something first: an answer means the signal is back, so the page says "Saving" rather than
@@ -137,7 +137,8 @@ export function useShoppingItems(): UseShoppingItemsReturn {
         if (isNoAnswer(err)) setOffline(true);
         return;
       }
-      while (opsRef.current.length) {
+      // A list that was left stops after the change in hand: the page opened next picks up what is saved.
+      while (opsRef.current.length && alive.current) {
         const op = opsRef.current[0];
         try {
           if (op.kind === 'add') {
@@ -147,8 +148,12 @@ export function useShoppingItems(): UseShoppingItemsReturn {
             resolved.current.set(op.cid, Number(saved.id));
             setHidden(prev => (prev.has(op.cid) ? new Set([...prev, Number(saved.id)]) : prev)); // removed meanwhile, waiting out its undo
             // The server makes every new item unticked: a tick folded into the add goes after it as its own change.
-            const tick: Op[] = op.data.checked && !saved.checked ? [{ kind: 'update', id: Number(saved.id), changes: { checked: true } }] : [];
-            setQueue(q => { const rest = resolveTemp(q, op.cid, Number(saved.id)); return [...tick, ...rest]; });
+            // Unless a change queued behind the add (made while it was on its way) already says otherwise.
+            setQueue(q => {
+              const later = q.some(o => o.kind !== 'add' && o.id === op.cid && (o.kind === 'delete' || 'checked' in o.changes));
+              const tick: Op[] = op.data.checked && !saved.checked && !later ? [{ kind: 'update', id: Number(saved.id), changes: { checked: true } }] : [];
+              return [...tick, ...resolveTemp(q, op.cid, Number(saved.id))];
+            });
           } else {
             // Marked as on its way, so a change made meanwhile queues behind it instead of folding into it.
             const sent = { ...op, sending: true };
@@ -175,12 +180,15 @@ export function useShoppingItems(): UseShoppingItemsReturn {
           }
           // 404: already gone (someone else removed it), which is what a delete wanted and makes an update moot.
           if (status !== 404) refused += 1;
-          setQueue(q => (op.kind === 'add' ? q.filter(o => !(o.kind === 'add' && o.cid === op.cid)) : q.filter(o => o !== q[0])));
+          // A refused add takes the changes queued behind it for the same item along: that item never existed.
+          setQueue(q => (op.kind === 'add'
+            ? q.filter(o => !(o.kind === 'add' && o.cid === op.cid) && !(o.kind !== 'add' && o.id === op.cid))
+            : q.filter(o => o !== q[0])));
         }
       }
       setOffline(false);
     } finally {
-      flushLock = false;
+      flushing.current = false;
       seq.current += 1;
       if (refused && alive.current) setDropped(n => n + refused);
     }
@@ -259,7 +267,7 @@ export function useShoppingItems(): UseShoppingItemsReturn {
   };
 
   const toggleChecked = async (itemId: ItemId): Promise<void> => {
-    const item = items.find(i => i.id === itemId);
+    const item = items.find(i => i.id === itemId) ?? items.find(i => i.id === realId(itemId));
     if (!item) return;
     await updateItem(itemId, { checked: !item.checked }); // the end state, so a resend is harmless
   };

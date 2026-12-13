@@ -51,9 +51,10 @@ export function overlay(server: ShoppingItem[], ops: Op[], hidden: ReadonlySet<I
       if (out.some(i => i.client_id === o.cid)) continue;
       out = [{ quantity: 1, checked: false, ...o.data, id: o.cid, client_id: o.cid, name: o.data.name ?? '' }, ...out];
     } else if (o.kind === 'update') {
-      out = out.map(i => (i.id === o.id ? { ...i, ...o.changes } : i));
+      // A change may still name a queued add by its temporary id after the server row (same client_id) arrived.
+      out = out.map(i => (i.id === o.id || i.client_id === o.id ? { ...i, ...o.changes } : i));
     } else {
-      out = out.filter(i => i.id !== o.id);
+      out = out.filter(i => i.id !== o.id && i.client_id !== o.id);
     }
   }
   return out.filter(i => !hidden.has(i.id));
