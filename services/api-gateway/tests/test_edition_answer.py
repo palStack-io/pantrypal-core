@@ -42,7 +42,7 @@ def test_features_never_offer_ai_or_community(client):
     assert f["quota_mode"] == "blocked" and f["ai_generations_remaining"] == 0 and f["quota_limit"] == 0
     assert f["quota_contact"] is None
     # Recipes by hand and import from a link come to Core later in the catch-up (Tasks 7 and 9).
-    assert f["recipe_management"] is False and f["url_import"] is False
+    assert f["recipe_management"] is True and f["url_import"] is False   # by hand since Task 7; links in Task 9
 
 
 def test_features_requires_auth(client):

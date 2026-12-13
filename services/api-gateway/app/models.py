@@ -332,7 +332,12 @@ class Recipe(Base):
             'imported_at': self.imported_at.isoformat() if self.imported_at else None,
             'external_provider': self.external_provider,
             'external_url': self.external_url,
+            'source': self.source,
+            'nutrition': self.nutrition,
+            'author': self.author,
+            'site_name': self.site_name,
             'imported_by_user_id': self.imported_by_user_id,
+            'system_recipe': False,   # hosted has shared library recipes; every Core recipe is the household's own
             # Default values for user-specific fields (will be overridden if user_prefs provided)
             'match_percentage': 0,
             'uses_expiring_items': False,
