@@ -9,7 +9,7 @@ vi.mock('../../api', () => ({
   getItems: vi.fn(() => Promise.resolve([])), getDateEstimate: vi.fn(() => Promise.resolve(null)), getPriceEstimate: vi.fn(() => Promise.resolve(null)),
   getItemEstimates: vi.fn(() => Promise.resolve({ items: [] })), changeItemDate: vi.fn(), getLastPrice: vi.fn(() => Promise.resolve(null)), addTypedPrice: vi.fn(),
   getFeatures: vi.fn(() => Promise.resolve({})), readDate: vi.fn(),
-  getItemStats: vi.fn(() => Promise.resolve({ locations: [] })),
+  getItemStats: vi.fn(() => Promise.resolve({ locations: [] })), getPictureKey: vi.fn(() => Promise.resolve(null)),
 }));
 import * as api from '../../api';
 
@@ -64,6 +64,18 @@ describe('item form kit (form-kit wave, 2026-11-18)', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText('What is it?')).toHaveValue('');
     expect(screen.getByRole('radio', { name: 'Fridge' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('the preview shows the picture the name matches (design pass 2026-12-03)', async () => {
+    vi.useFakeTimers();
+    vi.mocked(api.getPictureKey).mockResolvedValue('greek_yogurt');
+    wrap(<AddItemModal onClose={vi.fn()} onAdd={vi.fn()} locations={LOCS} categories={['Dairy']} />);
+    expect(screen.queryByTestId('item-preview-picture')).toBeNull();
+    fireEvent.change(screen.getByLabelText('What is it?'), { target: { value: 'Greek yogurt' } });
+    await act(async () => { vi.advanceTimersByTime(350); });
+    vi.useRealTimers();
+    expect(api.getPictureKey).toHaveBeenCalledWith('Greek yogurt', null, expect.anything());
+    expect(await screen.findByTestId('item-preview-picture')).toHaveAttribute('src', expect.stringContaining('/greek_yogurt.webp'));
   });
 
   it('Add item has no Read date with AI button (Core has no AI)', () => {

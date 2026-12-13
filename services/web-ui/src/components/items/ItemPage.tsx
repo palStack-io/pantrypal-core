@@ -11,7 +11,7 @@ import { addShoppingItem } from '../../api';
 import type { Item } from '../../types';
 import { useToast } from '../Toast';
 import Select from '../Select';
-import ItemStage from './ItemStage';
+import ItemPicture from './ItemPicture';
 import LastPrice from './LastPrice';
 import { KitHead, QtyStepper, kitVars } from './ItemFormKit';
 import { useDateAction } from './useDateAction';
@@ -112,7 +112,7 @@ export default function ItemPage({ item, onClose, onEditAll, onSave, onChanged, 
     >
       <div className="ik-dialog ip-dialog" data-testid="item-page" style={kitVars(colors, isDark)}>
         <div className="ip-pic">
-          <ItemStage item={shown} height={narrow ? '200px' : 'auto'} overlay={daysTag} />
+          <ItemPicture item={shown} onChanged={setShown} height={narrow ? '200px' : 'auto'} overlay={daysTag} />
         </div>
 
         <div className="ip-words">

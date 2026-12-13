@@ -24,6 +24,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // The 1,040 item pictures load as cards need them; precaching them all would fill the browser for nothing.
+        globIgnores: ['pictures/**'],
         runtimeCaching,
       },
     }),
