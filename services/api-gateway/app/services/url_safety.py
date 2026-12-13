@@ -277,10 +277,12 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
         # dot (_ascii_host), so curl reads the same host from the URL as we did and the entry applies; the address
         # curl actually used is checked as well. (curl_cffi passes RESOLVE as a curl list; CONNECT_TO it does not.)
         address = f"[{ip}]" if ":" in ip else ip
-        pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{address}"]}
+        # HTTP_CONTENT_DECODING=0: curl hands over the bytes as sent, and _read_capped inflates them under the cap
+        # (curl inflating itself could expand one network read far past it before we count anything).
+        pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{address}"], CurlOpt.HTTP_CONTENT_DECODING: 0}
         target = _rebuilt(current, host, port)   # the RESOLVE key matches the URL's host by construction
         async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin, trust_env=False) as session:
-            resp = await session.request("GET", target, allow_redirects=False, stream=True, accept_encoding="identity")
+            resp = await session.request("GET", target, allow_redirects=False, stream=True, accept_encoding="gzip, deflate")
             try:
                 used = (getattr(resp, "primary_ip", "") or "").strip("[]")
                 try:
@@ -300,10 +302,7 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
                     raise ValueError(f"The page answered {status}.")
                 # Asked for identity, so curl does not inflate: what arrives is counted as it came.
                 _check_headers(resp.headers)
-                # Chrome's own headers ask for compression whatever we pass, and curl inflates it itself, handing over
-                # inflated bytes in pieces no bigger than its write buffer: counting those holds the cap on the
-                # inflated size. (Content-Encoding still names the original encoding, so it is not used here.)
-                body = await _read_capped(resp.aiter_content())
+                body = await _read_capped(resp.aiter_content(), resp.headers.get("content-encoding", ""))
                 return _text(body, resp.encoding), current
             finally:
                 await resp.aclose()

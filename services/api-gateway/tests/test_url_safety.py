@@ -207,6 +207,7 @@ def _patch_curl(monkeypatch, answers):
             assert impersonate == "chrome" and trust_env is False
             from curl_cffi import CurlOpt
             pinned.append(curl_options[CurlOpt.RESOLVE][0])   # every hop is pinned to its checked address
+            assert curl_options[CurlOpt.HTTP_CONTENT_DECODING] == 0   # we inflate, under the cap
 
         async def __aenter__(self):
             return self
@@ -216,7 +217,7 @@ def _patch_curl(monkeypatch, answers):
 
         async def request(self, method, url, allow_redirects=None, stream=None, accept_encoding=None):
             assert allow_redirects is False  # we follow redirects ourselves
-            assert accept_encoding == "identity"  # the size cap counts bytes as they came
+            assert accept_encoding == "gzip, deflate"  # what _read_capped can inflate under the cap
             asked.append(url)
             return answers[url]
 
@@ -373,14 +374,11 @@ def test_curl_gets_the_rebuilt_url_and_refuses_an_unreported_address(monkeypatch
     assert asked == ["https://93.184.216.34/r"]
 
 
-def test_the_retry_counts_what_curl_hands_over(monkeypatch):
-    """curl inflates (Chrome's headers ask for compression) and hands over inflated pieces: the cap counts those."""
+def test_the_retry_inflates_under_the_cap_itself(monkeypatch):
+    """curl's decoding is off; a small gzip answer that would grow past the cap is stopped while inflating."""
     recipe_crawler, url_safety = _mods()
-
-    class Big(_FakeCurlResponse):
-        async def aiter_content(self):
-            for _ in range(300):
-                yield b"a" * 16384          # curl's write buffer size
-    _patch_curl(monkeypatch, {"https://93.184.216.34/r": Big(200, {"content-type": "text/html", "content-encoding": "gzip"})})
+    import gzip
+    bomb = gzip.compress(b"a" * (url_safety.MAX_BYTES * 20))
+    _patch_curl(monkeypatch, {"https://93.184.216.34/r": _FakeCurlResponse(200, {"content-type": "text/html", "content-encoding": "gzip"}, bomb)})
     with pytest.raises(ValueError, match="too large"):
         asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 5))
