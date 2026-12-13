@@ -16,14 +16,14 @@ interface StatsCardProps {
 }
 
 export function StatsCard({ icon: Icon, label, value, color, trend }: StatsCardProps) {
-  const { isDark } = useTheme();
-  const colors = getColors(isDark);
+  const { isDark, highContrast } = useTheme();
+  const colors = getColors(isDark, highContrast);
   const gradient = getGradient(isDark);
   const cardColor = color ?? colors.primary;
 
   return (
     <div
-      style={{ backgroundColor: colors.card, borderRadius: borderRadius.lg, boxShadow: shadows.medium, overflow: 'hidden', transition: 'transform 0.2s, box-shadow 0.2s', cursor: 'default' }}
+      style={{ backgroundColor: colors.card, borderRadius: borderRadius.lg, boxShadow: shadows.medium, overflow: 'hidden', transition: 'transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out)', cursor: 'default' }}
       onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-4px)'; e.currentTarget.style.boxShadow = shadows.large; }}
       onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = shadows.medium; }}
     >

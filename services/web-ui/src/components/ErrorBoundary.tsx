@@ -29,7 +29,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       if (this.props.fallback) return this.props.fallback;
       return (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '200px', padding: '2rem', textAlign: 'center', color: '#6b7280' }}>
-          <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>Something went wrong.</p>
+          <p style={{ fontSize: '1.1rem', marginBottom: '0.5rem' }}>That one's on us. Try reloading the page.</p>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
             style={{ marginTop: '1rem', padding: '0.5rem 1.25rem', borderRadius: '6px', border: '1px solid #d1d5db', cursor: 'pointer', background: '#fff' }}

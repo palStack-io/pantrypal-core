@@ -1,0 +1,138 @@
+/* ── Motion: tokens, shared keyframes, and the six moments ────────────────────────────────────
+   Contract (docs/design/2026-10-10-motion-and-warmth-design.md, "Reduce motion contract"):
+   - One switch: App.css shrinks every animation and transition to 0.01 ms and one iteration when
+     the person has reduced motion (OS setting, or the in-app choice). So an element's NORMAL style
+     must already be the correct END state of its animation.
+   - No `animation-fill-mode: forwards | both` anywhere, and no keyframe that ends hidden.
+   - Nothing loops on a real screen except loading indicators; the idle loop stops by 5 s.
+   Keep the numbers in sync with motion.ts (motion.test.ts checks). */
+:root {
+  --pp-dur-fast: 150ms;
+  --pp-dur-normal: 220ms;
+  --pp-dur-slow: 350ms;
+  --pp-dur-settle: 420ms;
+  --pp-dur-burst: 450ms;
+  --pp-dur-pop: 600ms;
+  --pp-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pp-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ── Shared (loading and chrome) ─────────────────────────────────────────────────────────── */
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes skeleton-pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+@keyframes btnDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+@keyframes scanDot { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+@keyframes modalBdIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px) scale(0.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes toastOut { from { opacity: 1; transform: translateX(0) scale(1); } to { opacity: 0; transform: translateX(20px) scale(0.95); } }
+
+/* ── Moment 1: an item lands (card drops in and settles) ─────────── */
+@keyframes pp-land { from { opacity: 0; transform: translateY(-14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.pp-land { animation: pp-land var(--pp-dur-settle) var(--pp-ease-spring); }
+
+/* ── Moment 2: a meal is cooked (ring closes, tick draws, six dots drift out) ────────────── */
+@keyframes pp-ring { from { stroke-dashoffset: var(--pp-ring-len, 63); } to { stroke-dashoffset: 0; } }
+@keyframes pp-tick { from { stroke-dashoffset: var(--pp-tick-len, 20); } to { stroke-dashoffset: 0; } }
+@keyframes pp-dot {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--pp-dx), var(--pp-dy)) scale(1); }
+}
+.pp-cooked-ring { stroke-dasharray: var(--pp-ring-len, 63); stroke-dashoffset: 0; animation: pp-ring var(--pp-dur-slow) var(--pp-ease-standard); }
+.pp-cooked-tick { stroke-dasharray: var(--pp-tick-len, 20); stroke-dashoffset: 0; animation: pp-tick var(--pp-dur-slow) var(--pp-ease-standard) 150ms; }
+/* Research wave 2: the week's "used in time" ring draws to its share once. Its rest state IS the share
+   (--pp-ring-off), so Reduce motion shows the finished ring. */
+@keyframes pp-week-ring { from { stroke-dashoffset: var(--pp-ring-len, 188); } }
+.pp-week-ring { stroke-dasharray: var(--pp-ring-len, 188); stroke-dashoffset: var(--pp-ring-off, 0); animation: pp-week-ring var(--pp-dur-pop) var(--pp-ease-standard); }
+/* Research wave 3: a person's bar grows in once, left to right, a little after the one above. Rest = full bar. */
+@keyframes pp-grow-x { from { transform: scaleX(0); } }
+.pp-grow-x { transform-origin: left center; animation: pp-grow-x var(--pp-dur-settle) var(--pp-ease-standard) calc(var(--i, 0) * 80ms) backwards; }
+/* The dots are invisible at rest (opacity 0), so a skipped animation leaves nothing behind. */
+.pp-cooked-dot { opacity: 0; animation: pp-dot var(--pp-dur-burst) var(--pp-ease-standard) 300ms; }
+
+/* ── Moment 3: a meal slides into its day, and the day warms ─────────────────────────────── */
+@keyframes pp-slide { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes pp-warm { 0% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 0 4px var(--pp-warm, rgba(201, 124, 36, 0.28)); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.pp-slide-in { animation: pp-slide 360ms var(--pp-ease-spring); }
+.pp-day-warm { animation: pp-warm var(--pp-dur-pop) ease-out; }
+
+/* ── Moment 4: something is about to go off (two calm pulses, then rest) ──────────────────── */
+@keyframes pp-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  25% { box-shadow: 0 0 0 5px var(--pp-nudge, rgba(201, 124, 36, 0.3)); }
+  50% { box-shadow: 0 0 0 0 transparent; }
+  75% { box-shadow: 0 0 0 5px var(--pp-nudge, rgba(201, 124, 36, 0.3)); }
+}
+.pp-breathe { animation: pp-breathe 1900ms ease-in-out; }
+
+/* ── Moment 5: an empty pantry (a jar that sways, a little steam), stopped by 5 s ──────────
+   Two passes of 2.5 s = 5 s, and every keyframe starts and ends on the same pose, so it stops
+   without a jump. Deliberately NOT infinite (WCAG 2.2.2). */
+@keyframes pp-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
+@keyframes pp-steam { 0%, 100% { opacity: 0; transform: translateY(0); } 50% { opacity: 0.7; transform: translateY(-5px); } }
+.pp-idle-jar { transform-origin: 50% 90%; animation: pp-sway 2500ms ease-in-out 2; }
+.pp-idle-steam { opacity: 0; animation: pp-steam 2500ms ease-in-out 2; }
+
+/* 2026-11-18 (polish audit X-04): a row added to a list rises in once (shopping list). Rest = the row in place. */
+@keyframes pp-row-in { from { opacity: 0; transform: translateY(6px); } }
+.pp-row-in { animation: pp-row-in 200ms var(--ease-out); }
+
+/* Tab switches crossfade (audit X-05, 2026-11-19; motion/crossfade.ts). Opacity only, the browser's own fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full'])::view-transition-old(root),
+  :root:not([data-motion='full'])::view-transition-new(root) {
+    animation: none;
+  }
+}
+[data-motion='reduced']::view-transition-old(root),
+[data-motion='reduced']::view-transition-new(root) {
+  animation: none;
+}
+
+/* Cards rise in once on a page's first render (polish wave 2, M4; motion/useStagger.ts sets the delay). No fill mode:
+   a skipped animation shows the card in place. */
+@keyframes pp-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+/* A new section fades in (polish wave 2, M3; motion/RouteFade.tsx). */
+@keyframes pp-page-in { from { opacity: 0; } } /* opacity only: a transform here would carry the fixed Add buttons with the page */
+.pp-page-in { animation: pp-page-in 250ms var(--ease-out); }
+
+/* Small feedback (polish wave 2, M5). All under 200 ms, no fill mode (rest = the final look), stilled by reduced motion.
+   Quantity: the new number slides in from the direction it moved. */
+@keyframes pp-tick-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pp-tick-down { from { opacity: 0; transform: translateY(-6px); } }
+.pp-tick-up { animation: pp-tick-up 160ms var(--ease-out); }
+.pp-tick-down { animation: pp-tick-down 160ms var(--ease-out); }
+/* Favourite: the heart grows a touch and settles, once. */
+@keyframes pp-heart-pulse { 50% { transform: scale(1.12); } }
+.pp-heart-pulse { animation: pp-heart-pulse 200ms var(--ease-out); transform-origin: center; }
+/* Shopping tick: the strike-through draws left to right instead of appearing. */
+.pp-strike { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 55%; background-size: 0% 1.5px; transition: background-size 200ms var(--ease-out); }
+.pp-strike.on { background-size: 100% 1.5px; }
+/* The sign-in shelf rises into place once (polish wave 2, G3): 900 ms on the sheet curve, 24 px. No fill mode. */
+@keyframes pp-shelf-in { from { opacity: 0; transform: translateY(24px); } }
+.pp-shelf-in { animation: pp-shelf-in 900ms cubic-bezier(0.32, 0.72, 0, 1); }
+/* Loading bones (polish wave 2, W2): a soft light sweeps across, 1.4 s, three times. The bone's own
+   background stays as the rest; reduced motion leaves just the bone. */
+@keyframes pp-sheen { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.pp-sheen {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: pp-sheen 1400ms var(--ease-in-out) 3; /* stops by 5 s, the house idle rule; a long load rests as a plain bone */
+}
+[data-theme='dark'] .pp-sheen, .dark .pp-sheen { background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%); }
+/* Drawn empty states (polish wave 2, G1, 2026-11-30): one idle part each, twice, then still. The global reduced-motion
+   rule (App.css) stops these like every other animation. Rest = the drawing as drawn. */
+.pp-idle-sway { animation: pp-sway 2600ms var(--ease-in-out) 2; transform-box: view-box; }
+.pp-idle-steam { opacity: 0; animation: pp-steam 2600ms var(--ease-in-out) 2; }
+@keyframes pp-idle-draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+.pp-idle-tick { stroke-dasharray: 40; animation: pp-idle-draw 600ms var(--ease-out); }
+@keyframes pp-idle-turn { from { transform: rotate(0deg); } to { transform: rotate(45deg); } }
+.pp-idle-spin { animation: pp-idle-turn 2600ms var(--ease-out) 1; transform-box: view-box; }

@@ -3,6 +3,17 @@
 export interface ColorScheme {
   primary: string;
   primaryDark: string;
+  /**
+   * Text/icon colour to put ON a `primary` fill.
+   *
+   * It is a token because it differs by theme and hardcoding 'white' was a
+   * measured AA failure: dark-mode `primary` is #f59e0b, and white on that is
+   * about 2.3:1 against the 4.5 required. axe flagged it on eleven surfaces --
+   * every Settings submit button, the Recipes "New Recipe" button, the active
+   * filter chip and the "Upgrade Now" CTA. Light mode's #c2690a genuinely does
+   * clear AA with white, so the answer is per-theme rather than one colour.
+   */
+  onPrimary: string;
   success: string;
   danger: string;
   warning: string;
@@ -10,15 +21,6 @@ export interface ColorScheme {
   textPrimary: string;
   textSecondary: string;
   textTertiary: string;
-  /**
-   * Text/icon colour to put ON a `primary` fill.
-   *
-   * It is a token because it differs by theme and hardcoding 'white' was a
-   * measured AA failure: dark-mode `primary` is #f59e0b, and white on that is
-   * about 2.3:1 against the 4.5 required. Light mode's primary genuinely does
-   * clear AA with white, so the answer is per-theme rather than one colour.
-   */
-  onPrimary: string;
   background: string;
   card: string;
   cardHover: string;
@@ -47,14 +49,17 @@ export const lightColors: ColorScheme = {
   // *** MEASURED 2026-09-20, AND THE PREVIOUS NOTE HERE WAS WRONG. ***
   // The comment used to say #c2690a "clears AA" for body text. axe measured it
   // at **3.95:1 on white and 3.67:1 on the page ground** -- it clears the 3:1
-  // bar for LARGE text only, and it was being used for 10-15px labels and as
-  // the fill under white text on every submit button.
+  // bar for LARGE text only, and it was being used for 10-15px labels, for the
+  // "Scan Receipt" button, for the tier line under the user's name, and as the
+  // fill under white text on every submit button. Nine distinct failures
+  // traced back to this one value.
   //
   // #a8590a is the same hue, two steps darker, and measures 5.12:1 on white,
   // 4.76:1 on the page ground, and 5.12:1 with white on top -- so it clears AA
   // as text AND as a fill, which is what lets one token do both jobs.
   primary: '#a8590a',
   primaryDark: '#8a4a06',
+  onPrimary: '#ffffff',
   success: '#3f7d55',
   danger: '#b4451f',
   warning: '#9c6109',
@@ -62,10 +67,9 @@ export const lightColors: ColorScheme = {
   textPrimary: '#231f1c',
   textSecondary: '#6d6560',
   // #a49a92 measured 2.76:1 on a card -- the worst contrast in the product. It
-  // is the colour of an item's note and of several helper lines, i.e. text
-  // people are expected to read.
+  // is the colour of an item's note ("Ripen on counter") and of several helper
+  // lines, i.e. text people are expected to read.
   textTertiary: '#756c66',
-  onPrimary: '#ffffff',
   // Cards were #fffcf7 on a #fef6ec ground — barely a step apart, so nothing
   // read as lifted. True white cards on a slightly desaturated ground give the
   // grid real figure/ground without changing the brand's warmth.
@@ -85,6 +89,8 @@ export const lightColors: ColorScheme = {
 export const darkColors: ColorScheme = {
   primary: '#f59e0b',
   primaryDark: '#d97706',
+  // Dark brown on amber: ~8.9:1. White would be ~2.3:1.
+  onPrimary: '#231f1c',
   success: '#34d399',
   danger: '#f87171',
   warning: '#f59e0b',
@@ -92,8 +98,6 @@ export const darkColors: ColorScheme = {
   textPrimary: '#fafaf9',
   textSecondary: '#d6d3d1',
   textTertiary: '#a8a29e',
-  // Dark brown on amber: ~8.9:1. White would be ~2.3:1.
-  onPrimary: '#231f1c',
   background: '#0c0a09',
   card: '#1e1a17',
   cardHover: '#292524',
@@ -107,16 +111,59 @@ export const darkColors: ColorScheme = {
   goodText: '#7fc194',
 };
 
-export function getColors(isDark: boolean): ColorScheme {
+/**
+ * High-contrast variants, used when the user or their OS asks for more contrast
+ * (`prefers-contrast: more`, forced colours, or the in-app toggle). Every text
+ * token clears 7:1 on `card` and `background`, borders clear 3:1 -- pinned by
+ * colors.contrast.test.ts. The default palettes above are untouched.
+ */
+export const highContrastLight: ColorScheme = {
+  ...lightColors,
+  textSecondary: '#3d3834',
+  textTertiary: '#4a433e',
+  primary: '#7a4104',
+  primaryDark: '#5f3303',
+  success: '#2d5e3f',
+  danger: '#8f3316',
+  warning: '#6e4405',
+  info: '#2e546e',
+  expiredText: '#7a2424',
+  warningText: '#6e4405',
+  goodText: '#2d5e3f',
+  border: '#8a7f75',
+  borderDark: '#6d6259',
+};
+
+export const highContrastDark: ColorScheme = {
+  ...darkColors,
+  textSecondary: '#f5f5f4',
+  textTertiary: '#e7e5e4',
+  success: '#6ee7b7',
+  danger: '#fca5a5',
+  warning: '#fcd34d',
+  info: '#93c5fd',
+  expiredText: '#fecaca',
+  warningText: '#fcd34d',
+  border: '#8a817a',
+  borderDark: '#a8a29e',
+};
+
+export function getColors(isDark: boolean, highContrast = false): ColorScheme {
+  if (highContrast) return isDark ? highContrastDark : highContrastLight;
   return isDark ? darkColors : lightColors;
 }
 
+// The gradient's LIGHT end is what text has to clear, so dark mode's #f0a83c
+// governs -- same reasoning as onPrimary above, and the same answer.
 // Both ends have to clear AA against onPrimary, not just the average: the text
 // sits across the whole sweep. Light ends measured with white (4.99 / 5.33),
 // dark ends with #231f1c (8.08 / 4.76). The old light end #d98219 was 2.93.
+// 2026-11-29 (polish audit #10): flat fills. The house standard has no decorative gradients; every caller
+// (Add Item, the active sidebar item, primary buttons, the shopping list) now gets the plain accent. The name stays so
+// callers need no change; a CSS `background` accepts a colour as well as a gradient.
 export const getGradient = (isDark: boolean): GradientScheme => ({
-  primary: `linear-gradient(135deg, ${isDark ? '#f0a83c' : '#ad590a'} 0%, ${isDark ? '#cf7310' : '#a8540a'} 100%)`,
-  success: `linear-gradient(135deg, ${isDark ? '#7fc194' : '#4f9268'} 0%, ${isDark ? '#4f9268' : '#3f7d55'} 100%)`,
+  primary: isDark ? '#f59e0b' : '#a8590a',
+  success: isDark ? '#7fc194' : '#3f7d55',
 });
 
 /**
@@ -168,7 +215,7 @@ export const shadows: ShadowScheme = {
  */
 export const typography = {
   size: {
-    xs: '11px', sm: '13px', base: '15px', lg: '18px',
+    xs: '12px', sm: '13px', base: '16px', lg: '18px',  // xs 11 -> 12 (2026-11-18: the 12px floor); base 15 -> 16 (2026-11-30: onto the 12 13 14 16 18 22 28 scale)
     xl: '22px', '2xl': '28px', '3xl': '34px', '4xl': '42px',
   },
   weight: {
@@ -210,6 +257,23 @@ export const getFreshness = (isDark: boolean): Record<FreshnessState, { fg: stri
         // 4.36:1 on its own chip -- the same near-miss `soon` had.
         fresh: { fg: '#336845', bg: '#eaf4ec' },
         none: { fg: '#756c66', bg: '#f2ede7' },
+      };
+
+/**
+ * Picture-stage colours per family (inventory card, 2026-11-29): [ink, ground]. Used when an item has no picture: the
+ * category icon is drawn large in `ink` on `ground`. Light inks measured >= 4.5:1 on their ground.
+ */
+export const getFamilyTints = (isDark: boolean): Record<string, [string, string]> =>
+  isDark
+    ? {
+        produce: ['#9cc2a5', '#1c2a20'], dairy: ['#a9c7e6', '#1a2330'], meat: ['#e0a5a5', '#2c1b1b'],
+        seafood: ['#9fd3d6', '#152628'], bakery: ['#e3c08f', '#2b2216'], pantry: ['#d9b36c', '#29210f'],
+        frozen: ['#b9cde0', '#1a2128'], drinks: ['#d9b8c4', '#2a1c22'], household: ['#c7c3bd', '#232120'],
+      }
+    : {
+        produce: ['#3f6649', '#e6efe7'], dairy: ['#3c5f85', '#e5edf6'], meat: ['#8f3f3f', '#f6e6e4'],
+        seafood: ['#2f6f73', '#dff0ef'], bakery: ['#7d5820', '#f5ecdc'], pantry: ['#7a5a17', '#f3ecda'],
+        frozen: ['#3d5a75', '#e6edf3'], drinks: ['#7a4256', '#f3e6eb'], household: ['#57524c', '#eeebe7'],
       };
 
 export const colors = lightColors;

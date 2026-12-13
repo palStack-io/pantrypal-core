@@ -29,22 +29,138 @@
 html, body, #root { width: 100%; height: 100%; }
 
 :focus-visible {
-  outline: 2px solid #a8590a;
+  outline: 2px solid #c2690a;
   outline-offset: 2px;
   border-radius: 3px;
 }
 :root.dark :focus-visible { outline-color: #f0a83c; }
 
+/* ── Skip link ───────────────────────────────────────────────────────────────
+   Off-screen until focused, which is the whole point: it must not be visible
+   to a mouse user and must be the first thing a keyboard user reaches. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2147483001;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus { left: 0; }
+
+/* ── Stretched link ──────────────────────────────────────────────────────────
+   Makes a whole card clickable from a single real <a> without wrapping the
+   card's own buttons in it, which would be invalid HTML. The link's ::after
+   covers the positioned ancestor; anything that needs to stay clickable sits
+   above it with `position: relative`. */
+.stretched-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* Controls that must stay clickable lift themselves explicitly with
+   `position: relative; z-index: 2` at their call site -- a sibling selector
+   here would silently miss anything nested a level deeper. */
+
+/* ── spin ────────────────────────────────────────────────────────────────────
+   Global because four components animate with it and only two of them defined
+   it. LoadingSpinner and another page each injected their own <style> tag,
+   so the keyframe existed only while one of THOSE was mounted -- measured
+   2026-09-20, `spin` was absent from every stylesheet on /recipes and
+   /inventory. TopBar's pantry-switch indicator and the Recipes "Matching…"
+   button therefore rendered a frozen glyph, which reads as stuck rather than
+   busy. */
+/* `spin` and the other shared keyframes now live in motion/motion.css. */
+
+/* ── Motion ──────────────────────────────────────────────────────────────────
+   Nothing here is load-bearing: every transition is decoration on a state the
+   DOM already expresses, so honouring the OS setting costs nothing. */
+/* The OS setting applies unless the user explicitly chose "motion on" in
+   Settings (data-motion="full"); the in-app "reduce" (data-motion="reduced")
+   applies regardless of the OS. See preferences/PreferencesContext.tsx. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* ── The demo notice is fixed to the bottom and covers things ────────────────
+   Measured 2026-09-20: it occluded the add-item modal's Cancel/Add buttons, the
+   inventory Add Item button, the sidebar's user row, and the
+   bottom of several settings pages. A fixed bar is out of flow, so nothing
+   reserves room for it unless something says so. A notice bar sets
+   `data-demo-notice` on <html> while it is mounted; these rules are the room. */
+/* *** PADDING DOES NOT MOVE A FIXED ELEMENT. ***
+   Reserving space on body/main fixed the SCROLLING content, and I thought
+   that was the whole job. It was not: the inventory FAB pair, the bulk-action
+   bar and the toast stack are all `position: fixed` and kept sitting under
+   the notice. Caught by the onboarding tour, whose last step spotlights the
+   Add Item button and drew a ring half-hidden behind the bar.
+   Anything docked to the bottom edge wears .bottom-docked and gets lifted. */
+.bottom-docked { bottom: var(--bottom-dock, 32px); }
+html[data-demo-notice] .bottom-docked {
+  bottom: calc(var(--bottom-dock, 32px) + var(--demo-notice-h, 56px));
+}
+
+/* palstack-ui-kit roles (2026-12-03): pantryPal's values. The kit's floating button sits where .bottom-docked
+   things sit, lifted above the demo notice the same way. Colours are set where the button is used (getColors). */
+:root {
+  --ui-radius-control: 10px;
+  --ui-radius-card: 16px;
+  --ui-radius-pill: 999px;
+  --ui-shadow-raised: var(--shadow-md);
+  --ui-shadow-floating: 0 8px 32px rgba(40, 28, 14, 0.18);
+  --ui-fab-right: 32px;
+  --ui-fab-bottom: var(--bottom-dock, 32px);
+}
+:root.dark { --ui-shadow-floating: 0 10px 32px rgba(0, 0, 0, 0.6); }
+html[data-demo-notice] { --ui-fab-bottom: calc(var(--bottom-dock, 32px) + var(--demo-notice-h, 56px)); }
+@media (max-width: 767px) { :root { --ui-fab-right: 16px; } }
+
+html[data-demo-notice] body { padding-bottom: var(--demo-notice-h, 56px); }
+html[data-demo-notice] .sidebar { padding-bottom: var(--demo-notice-h, 56px); }
+html[data-demo-notice] .main-content { padding-bottom: var(--demo-notice-h, 56px); }
+
 body {
-  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Instrument Sans Variable', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-feature-settings: 'cv01', 'cv02', 'cv03';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--bg-primary);
   color: var(--text-primary);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
 }
 
+/* 100% of the (possibly padded) body, not 100vh: with the demo notice mounted
+   body carries a bottom padding, and a 100vh child would ignore it and push
+   straight back under the bar. */
 .app { display: flex; height: 100%; }
 .sidebar { width: 280px; background: var(--bg-card); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
 .main-content-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -58,17 +174,19 @@ input, select, textarea {
   background-color: var(--bg-card);
   color: var(--text-primary);
   border-color: var(--border);
-  transition: all 0.2s ease;
+  transition: color 0.2s var(--ease-out), background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
 }
 
 :root.dark input, :root.dark select, :root.dark textarea { background-color: #262220; }
 
 table { background: var(--bg-card); }
-tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s; }
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.2s var(--ease-out); }
 tbody tr:hover { background: var(--bg-hover); }
 :root.dark tbody tr.expired { background: rgba(143, 45, 45, 0.22); }
 :root.dark tbody tr.warning { background: rgba(168, 105, 11, 0.22); }
 
+/* Core's current shell (App.tsx's .sidebar-toggle, useIsMobile at 1024px) keeps its own navigation rules until
+   the shell is ported; hosted's tablet rail and phone drawer rules come with that shell. */
 /* ── Mobile navigation ───────────────────────────────────────────────────────
    The toggle and backdrop exist only under the breakpoint; above it the
    sidebar is always in the layout and neither is rendered. */
@@ -114,62 +232,172 @@ tbody tr:hover { background: var(--bg-hover); }
   dialog, [role="dialog"] { width: min(500px, 95vw) !important; }
 }
 
+/* ── Touch input, any width ──────────────────────────────────────────────────
+   tbody tr:hover is the row affordance, and it does nothing on a touch screen. */
+@media (hover: none) {
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:active { background: var(--bg-hover); }
+}
+
 @media (max-width: 480px) {
   table { min-width: 480px; }
   th, td { padding: 8px 6px !important; font-size: 13px; }
 }
 
-
-/* ── Spin ────────────────────────────────────────────────────────────────────
-   Defined once, globally. It used to be injected by LoadingSpinner's inline
-   <style>, which meant `animation: spin` anywhere else only worked while a
-   spinner happened to be mounted -- the refresh icon on the Recipes page
-   silently sat still whenever it was the only thing spinning. */
-@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
-/* ── Motion ──────────────────────────────────────────────────────────────────
-   Nothing here is load-bearing: every transition is decoration on a state the
-   DOM already expresses, so honouring the OS setting costs nothing. */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* 2026-11-30: the inventory list view fits a phone (name, date, More; quantity under the name), so it opts out of the
+   generic table min-width above, which pushed its last columns off screen at 390px. */
+@media (max-width: 640px) {
+  .pp-inv-table { min-width: 0; }
 }
 
-/* ── Skip link ───────────────────────────────────────────────────────────────
-   The sidebar is ~30 focus stops. Without this, reaching the page content by
-   keyboard means tabbing through every nav row and filter on every navigation.
-   Off-screen until focused, then the first thing in the tab order. */
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 2147483001;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  border-radius: 0 0 8px 0;
+/* ── Signed-out hero ─────────────────────────────────────────────────────────
+   The marketing pane beside the sign-in card is supplementary. Below 900px the
+   card alone IS the screen, and leaving the pane in costs ~260px of headline
+   before a visitor reaches the controls — measured at 390px, where it pushed
+   the persona list under the fold. Flex-wrap alone does not hide it. */
+@media (max-width: 899px) {
+  .landing-pitch { display: none; }
+}
+
+/* The card's own brand mark is the understudy for the hidden pitch pane, so it
+   only appears once that pane is gone. Above 900px it would be the wordmark
+   twice on one screen. */
+.landing-card-brand { display: none; }
+@media (max-width: 899px) {
+  .landing-card-brand { display: flex !important; }
+}
+
+/* ── Date and time fields ────────────────────────────────────────────────────
+   These stay NATIVE on purpose. The visible mm/dd/yyyy mask is the browser's
+   locale format and cannot be restyled away — only a fully custom picker would
+   change it, and native buys the platform calendar, the mobile wheel and
+   keyboard entry for free. So the field is ours and the picker stays theirs.
+
+   accent-color recolours the picker's own UI (the highlighted day, the
+   stepper), which is the part that otherwise renders system blue. */
+input[type="date"],
+input[type="time"] {
+  accent-color: #c2690a;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--text-primary);
 }
-.skip-link:focus { left: 0; }
+:root.dark input[type="date"],
+:root.dark input[type="time"] { accent-color: #f0a83c; }
 
-/* ── Stretched link ──────────────────────────────────────────────────────────
-   Makes a whole card activate from a single real control, without wrapping
-   the card's own buttons inside it (nested buttons are invalid HTML). The
-   ::after covers the positioned ancestor; anything that must stay clickable
-   sits above it with `position: relative; z-index: 2`. */
-.stretched-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+/* The calendar/clock button is a grey glyph by default in Chromium. */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.55;
+  border-radius: 4px;
+  padding: 2px;
 }
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+:root.dark input[type="date"]::-webkit-calendar-picker-indicator,
+:root.dark input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.6; }
+
+/* Checkbox accent, for any bare input a future change reintroduces. */
+input[type="checkbox"] { accent-color: #c2690a; }
+:root.dark input[type="checkbox"] { accent-color: #f0a83c; }
+
+/* Settings: the old full-screen layout's phone rules went with it (2026-12-03). Settings is inside the shell now and
+   its sections are palstack-ui-kit's TabRow, which scrolls and fades on its own. */
+
+/* 2026-11-18 (polish audit N-05): a wide table scrolls inside its own card on a phone, with an edge fade so it is
+   clear there is more to the right. The page itself never scrolls sideways. */
+.pp-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) {
+  .pp-table-scroll { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent 100%); mask-image: linear-gradient(to right, #000 85%, transparent 100%); }
+  .pp-table-scroll table { min-width: 360px; }
+}
+
+/* 2026-11-18 (polish audit X-08): the demo notice is one line on a phone. */
+@media (max-width: 640px) { .pp-demo-notice-body { display: none; } }
+
+/* Inventory card, option E (2026-11-29; option A 2026-12-03: place and count moved under the name). On a pointer device the select box, the quantity stepper and the more button
+   wait for hover or keyboard focus (a selected card keeps its box); touch screens always show them. The picture eases
+   in a little on hover; the card itself no longer lifts. */
+.pp-item-card { transition: border-color 150ms var(--ease-out), box-shadow var(--mk-base) var(--mk-ease); } /* + the kit Lift shadow */
+.pp-item-card .pp-card-art img { transition: transform 300ms var(--ease-out); }
+.pp-item-card .pp-card-stepper { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .pp-card-check, .pp-card-more { opacity: 0; transition: opacity 150ms var(--ease-out); }
+  .pp-item-card:hover .pp-card-check, .pp-item-card:focus-within .pp-card-check, .pp-item-card.is-selected .pp-card-check,
+  .pp-item-card:hover .pp-card-more, .pp-item-card:focus-within .pp-card-more { opacity: 1; }
+  .pp-item-card:hover .pp-card-stepper, .pp-item-card:focus-within .pp-card-stepper { display: flex !important; }
+  .pp-item-card:hover .pp-card-art img { transform: scale(1.04); }
+}
+@media (hover: none), (pointer: coarse) {
+  .pp-item-card .pp-card-stepper { display: flex !important; }
+  .pp-item-card .pp-card-stepper button { width: 44px !important; height: 44px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-item-card .pp-card-art img { transition: none; }
+  .pp-item-card:hover .pp-card-art img { transform: none; }
+}
+
+/* Inventory's docked Scan / Type / Add buttons at phone width (polish pass 1, 2026-11-29): the three labelled pills
+   wrapped onto two lines and covered a card. Under 640px the two secondary ones become 52px round icon buttons (their
+   aria-label keeps the name) and the bar sits 16px from the edge; Add Item keeps its label. */
+@media (max-width: 639px) {
+}
+
+/* Text for screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Words that fold away on a phone, leaving the icon (the control keeps its aria-label). */
+@media (max-width: 639px) { .pp-hide-phone { display: none; } }
+/* Recipe page (redesign 2026-12-03). Band on top (with the recipe's picture faded in from the right; from the top on a
+   phone), then the ingredient card beside the method from 1000px, above it below that. On a phone Start cooking moves
+   to a bar that stays at the bottom of the screen. */
+.pp-rd { box-sizing: border-box; max-width: 1160px; margin: 0 auto; padding: 20px 24px 64px; display: flex; flex-direction: column; gap: 28px; }
+/* Recipe header, open page (2026-12-08, Harun's pick B wide / B2 phone): no card; words left, picture right with its
+   left edge fading into the page. The fades are masks, so they meet the page ground in light and dark alike. */
+.pp-rd-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; align-items: center; padding-top: 48px; }
+.pp-rd-hero.has-pic { grid-template-columns: minmax(0, 1fr) minmax(0, min(45%, 520px)); }
+.pp-rd-hero-pic { position: relative; grid-column: 2; grid-row: 1; height: 380px; border-radius: 28px; overflow: hidden; }
+.pp-rd-hero-pic img { width: 100%; height: 100%; object-fit: cover; display: block;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%); mask-image: linear-gradient(to right, transparent, #000 22%); }
+.pp-rd-hero-words { grid-column: 1; grid-row: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pp-rd-title { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.pp-rd-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 8px; margin: -8px 0 -4px -8px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; font-size: 14px; }
+.pp-rd-factline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pp-rd-factline b { font-weight: 600; }
+.pp-rd-dot { width: 3px; height: 3px; border-radius: 50%; }
+.pp-rd-serves { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pp-rd-pill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; font-size: 14px; }
+.pp-rd-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.pp-rd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+.pp-rd-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.pp-rd-step { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; padding: 20px 0; }
+.pp-rd-step p { font-size: 18px; }
+.pp-rd-startbar { display: none; }
+@media (min-width: 1000px) {
+  .pp-rd-body { grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); }
+  .pp-rd-ings { position: sticky; top: 16px; }
+}
+@media (max-width: 767px) {
+  .pp-rd { padding: 0 0 0; gap: 20px; }
+  .pp-rd-hero, .pp-rd-hero.has-pic { display: block; padding-top: 0; }
+  .pp-rd-hero-pic { height: 290px; border-radius: 0; }
+  .pp-rd-hero-pic img { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+  .pp-rd-hero-words { position: relative; padding: 8px 16px 0; gap: 12px; }
+  .pp-rd-hero.has-pic .pp-rd-hero-words { margin-top: -24px; }
+  .pp-rd-title { font-size: 30px; }
+  /* Back: a round arrow over the picture's top left (the words box starts 290 - 24 = 266px below the picture's top, so
+     -250px is 16px into the picture); with no picture it sits in line above the eyebrow. */
+  .pp-rd-hero.has-pic .pp-rd-back { position: absolute; top: -250px; left: 16px; margin: 0; width: 44px; padding: 0; justify-content: center; background: var(--pp-rd-chip); backdrop-filter: blur(8px); }
+  .pp-rd-hero.has-pic .pp-rd-back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pp-rd-actions { display: none; }
+  .pp-rd-body, .pp-rd-main { padding: 0 16px; }
+  .pp-rd-main { padding: 0; }
+  .pp-rd-step { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; }
+  .pp-rd-step p { font-size: 16px; }
+  .pp-rd-startbar { display: flex; gap: 12px; align-items: center; position: sticky; bottom: 0; z-index: 5; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+}
+
+/* <summary> with its own icon (EvidenceHint, design pass 2026-12-03): no browser triangle. */
+.pp-summary { list-style: none; }
+.pp-summary::-webkit-details-marker { display: none; }

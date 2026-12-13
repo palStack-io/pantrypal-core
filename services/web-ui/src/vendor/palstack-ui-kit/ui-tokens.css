@@ -1,0 +1,31 @@
+/* palstack-ui-kit role tokens. Every pal's design standard asks for 3 radii and 2 shadows; these are the roles, and
+   each pal sets the values in its own stylesheet AFTER importing this file (the numbers below are only defaults).
+   Colours are not set here: each pal maps --ui-accent, --ui-on-accent, --ui-surface, --ui-ink and --ui-line to its
+   own palette, light and dark. */
+:root {
+  /* Radii: controls (inputs, buttons), cards (panels, dialogs), pills (chips, floating buttons). */
+  --ui-radius-control: 10px;
+  --ui-radius-card: 14px;
+  --ui-radius-pill: 999px;
+
+  /* Shadows: raised (a card that lifts on hover) and floating (menus, floating buttons, dialogs). */
+  --ui-shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.12);
+  --ui-shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.22);
+
+  /* The floating action button: its height, its distance from the edges, and the room a scroll container must
+     leave below its last row so the button never covers content (add .ui-fab-clear to that container). */
+  --ui-fab-size: 52px;
+  --ui-fab-right: 24px;
+  --ui-fab-bottom: 24px;
+  --ui-fab-clearance: calc(var(--ui-fab-size) + var(--ui-fab-bottom) + 16px);
+
+  /* Colours: fallbacks only, so an unmapped page is still legible. */
+  --ui-accent: #f59e0b;
+  --ui-on-accent: #1c1917;
+  --ui-surface: #ffffff;
+  --ui-ink: #1c1917;
+  --ui-ink-muted: #57534e; /* secondary text: inactive tabs, hints (>= 4.5:1 on --ui-surface) */
+  --ui-line: rgba(0, 0, 0, 0.12);
+}
+
+.ui-fab-clear { padding-bottom: var(--ui-fab-clearance); }

@@ -10,8 +10,8 @@ export function LoadingSpinner({ size = 'md', color = colors.primary }: LoadingS
   const spinnerSize = sizes[size] || sizes.md;
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px' }}>
-      <div style={{
+    <div role="status" aria-label="Loading…" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px' }}>
+      <div aria-hidden="true" style={{
         width: spinnerSize, height: spinnerSize,
         border: `4px solid ${colors.border}`, borderTop: `4px solid ${color}`,
         borderRadius: '50%', animation: 'spin 1s linear infinite',
