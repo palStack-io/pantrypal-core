@@ -103,6 +103,10 @@ export function IntegrationsTab({ isAdmin }: { isAdmin: boolean }) {
         </div>
       )}
 
+      {!connected && !isAdmin && (
+        <p style={{ margin: 0, fontSize: '14px', color: colors.textSecondary }}>Not connected yet. An admin can connect Mealie or Tandoor here.</p>
+      )}
+
       {isAdmin && (
         <form onSubmit={save}>
           <div role="radiogroup" aria-label="Recipe manager" style={{ display: 'flex', gap: spacing.sm, marginBottom: spacing.lg }}>

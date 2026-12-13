@@ -10,6 +10,8 @@ export interface Item {
   category?: string | null;
   expiry_date?: string | null;
   notes?: string | null;
+  /** When it was added (the inventory service's field). */
+  added_date?: string;
   created_at?: string;
   image_url?: string | null;
   manually_added?: boolean;

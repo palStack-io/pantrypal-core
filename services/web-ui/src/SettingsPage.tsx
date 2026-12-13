@@ -9,7 +9,7 @@ import { getColors, spacing, borderRadius } from './colors';
 import { useToast } from './components/Toast';
 import { useDialog } from './components/DialogProvider';
 import { getDefaultLocations, getDefaultCategories } from './defaults';
-import { getItems, addItemManual, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory } from './api';
+import { getApiBaseUrlFromStorage, getItems, addItemManual, getLocations, getCategories, createLocation, deleteLocation, createCategory, deleteCategory } from './api';
 import { useTheme } from './context/ThemeContext';
 import { ApiKeysTab } from './components/settings/ApiKeysTab';
 import { ProfileTab } from './components/settings/ProfileTab';
@@ -23,6 +23,7 @@ import { AboutTab } from './components/settings/AboutTab';
 import type { User as UserType } from './types';
 import EmptyState from './components/EmptyState';
 import { withApiDetail } from './utils/apiError';
+import { profileMessageStays, profileUpdateMessage } from './profileUpdateMessage';
 import * as format from './utils/format';
 import { crossfade } from './motion/crossfade';
 
@@ -56,7 +57,8 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
   }, [currentUser]);
 
   // API base URL — always relative ('') in the hosted app; kept for the API Keys fetch calls
-  const [apiUrl] = useState('');
+  // API keys go to the server this browser uses (Settings > Connection), not always this page's origin.
+  const [apiUrl] = useState(getApiBaseUrlFromStorage());
 
   // Profile state
   const [profile, setProfile] = useState({
@@ -227,14 +229,12 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
       const data = await response.json();
 
       if (response.ok) {
-        if (usernameChanged) {
-          setProfileMessage(`✅ ${"Profile updated. Your username has changed, so please refresh the page to see it everywhere."}`);
-        } else {
-          setProfileMessage(`✅ ${"Profile updated successfully"}`);
-        }
+        // A changed email needs confirming, and the person must hear whether the link went out (Core #44).
+        const failed = data?.email_verification_sent === false;
+        setProfileMessage(`${failed ? '❌' : '✅'} ${profileUpdateMessage(data, usernameChanged)}`);
         // Reload the profile to get the latest data
         await loadProfile();
-        setTimeout(() => setProfileMessage(''), 5000);
+        if (!profileMessageStays(data)) setTimeout(() => setProfileMessage(''), 5000);
       } else {
         setProfileMessage(`❌ ${withApiDetail(data, "We couldn't update your profile. Mind trying again?")}`);
       }
@@ -688,7 +688,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
         item.expiry_date || '',
         `"${(item.notes || '').replace(/"/g, '""')}"`,
         item.barcode || '',
-        item.created_at || ''
+        item.added_date || item.created_at || ''
       ]);
 
       const csvContent = [
@@ -825,7 +825,7 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
               name: item.name || 'Unknown Item',
               brand: item.brand || null,
               category: item.category || 'Uncategorized',
-              location: item.location || 'Pantry',
+              location: item.location || 'Basement Pantry',
               quantity: parseInt(item.quantity) || 1,
               expiry_date: item.expiry_date || null,
               notes: item.notes || '',

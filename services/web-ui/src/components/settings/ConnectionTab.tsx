@@ -62,6 +62,7 @@ export function ConnectionTab() {
       <div style={{ display: 'flex', gap: spacing.sm, marginTop: spacing.md, flexWrap: 'wrap' }}>
         <button type="button" onClick={test} disabled={testing} style={ss.secondaryBtn}>{testing ? 'Testing…' : 'Test connection'}</button>
         <button type="button" onClick={save} style={ss.primaryBtn}>Save</button>
+        <button type="button" onClick={() => { removeApiBaseUrl(); setApiUrl(''); toast.success('Back to this page\'s own server. Refresh the page to use it.'); }} style={ss.secondaryBtn}>Reset to default</button>
       </div>
     </SettingsSection>
   );
