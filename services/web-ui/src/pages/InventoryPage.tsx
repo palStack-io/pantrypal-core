@@ -16,7 +16,7 @@ import { getColors, spacing, borderRadius, getFreshness } from '../colors';
 import { useItems } from '../hooks/useItems';
 import { useTheme } from '../context/ThemeContext';
 import { useLocations } from '../hooks/useLocations';
-import { exportItemsCSV, createLocation, createCategory } from '../api';
+import { exportItemsCSV } from '../api';
 import { sortByExpiry, getExpiryStatus, formatDate, formatShortDate, getFreshnessState } from '../utils/dateUtils';
 import { getEmojiForCategory, getEmojiForLocation } from '../defaults';
 import type { Item, User } from '../types';
@@ -73,7 +73,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   const toast = useToast();
   const navigate = useNavigate();
   const dialog = useDialog();
-  const { items, loading, error, removeItems, editItem, addItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
+  const { items, loading, error, removeItems, editItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
 
   // One calm pulse for the first item that is about to go off, once per session (motion/nudge.ts).
   const [nudgeId, setNudgeId] = useState<Item['id'] | null>(null);
@@ -92,20 +92,8 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
     const target = items.find((i) => getExpiryStatus(i.expiry_date) === 'critical');
     if (target && claimNudge()) setNudgeId(target.id);
   }, [items]);
-  const { locations, categories, categoryObjects, refreshLocations, refreshCategories } = useLocations();
+  const { locations, categories, categoryObjects, locationEmoji, categoryEmoji } = useLocations();
 
-  // Adding a location/category from inside the item form, so setting a required
-  // field does not mean abandoning a half-filled form for Settings. Optimism is
-  // deliberate: the chip is selected immediately and the list refreshes behind
-  // it, because the create is fast and a failed one surfaces as a toast.
-  const handleCreateLocation = async (name: string) => {
-    try { await createLocation(name); await refreshLocations(); }
-    catch { toast.error(`Could not add the location "${name}"`); }
-  };
-  const handleCreateCategory = async (name: string) => {
-    try { await createCategory(name); await refreshCategories(); }
-    catch { toast.error(`Could not add the category "${name}"`); }
-  };
   const [filters, setFilters] = useState<SidebarFilters>({ expiryStatus: 'all' });
 
   // *** FILTERING HAPPENS ON THE SERVER. ***
@@ -246,7 +234,8 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
     }
   };
 
-  if (loading) return (
+  // The skeleton only before the first load: a refetch (search, filters) keeps the filter row and its focus.
+  if (loading && !everLoaded) return (
     <div style={{ padding: spacing.xl }}>
       <div style={{ marginBottom: spacing.xl }}><h1 style={{ margin: 0, fontSize: '28px', fontWeight: 'bold' }}>{pageTitle}</h1></div>
       <InventorySkeleton count={6} />
@@ -296,13 +285,13 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
         return (
           <div key={group} style={{ marginBottom: isCollapsed ? spacing.sm : spacing.xxl }}>
             {groupBy !== 'none' && (
-              <div onClick={() => toggleGroup(group)} style={{ marginBottom: isCollapsed ? 0 : spacing.lg, display: 'flex', alignItems: 'center', gap: spacing.sm, cursor: 'pointer', userSelect: 'none', padding: spacing.md, borderRadius: borderRadius.md, transition: 'background-color 0.2s var(--ease-out)', backgroundColor: isCollapsed ? colors.background : 'transparent' }}
+              <button type="button" aria-expanded={!isCollapsed} onClick={() => toggleGroup(group)} style={{ width: '100%', border: 0, font: 'inherit', textAlign: 'left', marginBottom: isCollapsed ? 0 : spacing.lg, display: 'flex', alignItems: 'center', gap: spacing.sm, cursor: 'pointer', userSelect: 'none', padding: spacing.md, borderRadius: borderRadius.md, transition: 'background-color 0.2s var(--ease-out)', backgroundColor: isCollapsed ? colors.background : 'transparent' }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = colors.background}
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isCollapsed ? colors.background : 'transparent'; }}>
                 <Icon size={20} color={colors.textSecondary} />
-                {groupBy !== 'none' && <Glyph emoji={groupBy === 'category' ? getEmojiForCategory(group) : groupBy === 'location' ? getEmojiForLocation(group) : ''} size={18} style={{ color: colors.textSecondary }} />}
+                {groupBy !== 'none' && <Glyph emoji={groupBy === 'category' ? (categoryEmoji[group] ?? getEmojiForCategory(group)) : groupBy === 'location' ? (locationEmoji[group] ?? getEmojiForLocation(group)) : ''} size={18} style={{ color: colors.textSecondary }} />}
                 <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold', color: colors.textSecondary }}><span translate={GROUP_SENTINELS[group] ? undefined : 'no'}>{groupLabel(group)}</span> ({groupItems.length})</h2>
-              </div>
+              </button>
             )}
             {!isCollapsed && (
               viewMode === 'card' ? (
@@ -375,7 +364,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
 
       {sortedItems.length === 0 && everLoaded && !loading && !error && !(effective.search || effective.location || effective.category || expiryParam) && (
         // A pantry with nothing in it yet: the default jar (it sways and steams for 5 s, then rests).
-        <EmptyState illustration="shelf" title="Ready for your first item" body="Scan a receipt or add one by hand, and we'll show you what to use first." />
+        <EmptyState illustration="shelf" title="Ready for your first item" body="Scan a barcode or add one by hand, and we'll show you what to use first." />
       )}
       {sortedItems.length === 0 && (!everLoaded || loading || error || effective.search || effective.location || effective.category || expiryParam) && (
         <EmptyState
@@ -423,7 +412,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
         />
       )}
 
-      {editing && liveEditing && <EditItemModal item={liveEditing} onClose={() => crossfade(() => setEditing(null))} onSave={editItem} onDateChanged={refresh} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
+      {editing && liveEditing && <EditItemModal item={liveEditing} onClose={() => crossfade(() => setEditing(null))} onSave={editItem} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
       {qrLabelItem && <QRLabelModal item={qrLabelItem} onClose={() => setQrLabelItem(null)} />}
     </div>
   );

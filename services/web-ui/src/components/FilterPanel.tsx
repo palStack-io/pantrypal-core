@@ -112,7 +112,7 @@ export function FilterPanel({ filters, onFilterChange, locations, categories, ex
           value={expiryStatusValue ?? (filters.expiryStatus || 'all')}
           onChange={(e) => onFilterChange({ expiryStatus: e.target.value })}
           disabled={expiryStatusDisabled}
-          title={expiryStatusDisabled ? "Set by the current view — choose All Items in the sidebar to change" : undefined}
+          title={expiryStatusDisabled ? "Set by the current view — choose All items in the side nav to change" : undefined}
         >
           {expiryOptions.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
         </Select>

@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { getColors, borderRadius, spacing } from '../colors';
 import { useTheme } from '../context/ThemeContext';
 import { getEmojiForCategory } from '../defaults';
+import Glyph from './ui/Glyph';
 import type { Item } from '../types';
 
 interface Props {
@@ -153,7 +154,7 @@ export function QRLabelModal({ item, onClose }: Props) {
           style={{ background: 'linear-gradient(135deg, #ffffff, #f8f4ff)', borderRadius: borderRadius.lg, padding: '24px', textAlign: 'center', border: '1px solid #e5e7eb', marginBottom: spacing.lg }}
         >
           <div style={{ fontSize: '13px', color: '#6b7280', letterSpacing: '0.8px', marginBottom: '6px' }}>
-            {getEmojiForCategory(item.category ?? '')} {item.category ? <span translate="no">{item.category}</span> : "No category"}
+            <Glyph emoji={getEmojiForCategory(item.category ?? '')} size={14} style={{ verticalAlign: '-2px' }} /> {item.category ? <span translate="no">{item.category}</span> : "No category"}
           </div>
           <div style={{ fontSize: '18px', fontWeight: '700', color: '#1a1a2e', marginBottom: '4px' }}>{item.name}</div>
           {item.brand && <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '16px' }}>{item.brand}</div>}
