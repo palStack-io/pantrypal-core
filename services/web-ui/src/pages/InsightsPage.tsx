@@ -3,7 +3,8 @@ import { CountUp } from '../components/ui/CountUp';
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { useState, useEffect } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { getColors, spacing, borderRadius, getShadows, getGradient, getFreshness, typography } from '../colors';
+import { Link } from 'react-router-dom';
+import { getColors, spacing, borderRadius, getShadows, getFreshness, typography } from '../colors';
 import { getEmojiForCategory, getEmojiForLocation } from '../defaults';
 import { useTheme } from '../context/ThemeContext';
 import { getItemStats } from '../api';
@@ -12,7 +13,6 @@ import Glyph from '../components/ui/Glyph';
 
 interface InsightStats {
   total_items: number;
-  total_quantity: number;
   locations_count: number;
   categories_count: number;
   expiring_soon: number;
@@ -35,14 +35,15 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
   const { isDark, highContrast } = useTheme();
   useDocumentTitle("Insights");
   const colors = getColors(isDark, highContrast);
-  const gradient = getGradient(isDark);
   const shadows = getShadows(isDark);
   const fresh = getFreshness(isDark);
   // No useItems() here any more. Every figure on this page is pantry-wide and
   // comes from /api/items/stats, so pulling a page of 50 items was both the
   // source of the scope bug above and a wasted request on every visit.
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<InsightStats>({ total_items: 0, total_quantity: 0, locations_count: 0, categories_count: 0, expiring_soon: 0, manually_added_count: 0 });
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [stats, setStats] = useState<InsightStats>({ total_items: 0, locations_count: 0, categories_count: 0, expiring_soon: 0, manually_added_count: 0 });
   const [categoryBreakdown, setCategoryBreakdown] = useState<[string, BreakdownEntry][]>([]);
   const [locationBreakdown, setLocationBreakdown] = useState<[string, BreakdownEntry][]>([]);
   const [expiryBreakdown, setExpiryBreakdown] = useState<ExpiryBreakdown>({ expired: 0, expiringSoon: 0, fresh: 0, noDate: 0 });
@@ -71,7 +72,6 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
       setStats(prev => ({
         ...prev,
         total_items: s.total ?? 0,
-        total_quantity: s.total_quantity ?? 0,
         manually_added_count: s.manually_added ?? 0,
         expiring_soon: s.expiring_soon ?? 0,
         locations_count: s.locations?.length ?? 0,
@@ -88,16 +88,27 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
       // bar on a row whose label led with the quantity.
       setLocationBreakdown((s.locations ?? []).slice(0, 5).map(f => [f.name, { count: f.count }]));
       setCategoryBreakdown((s.categories ?? []).slice(0, 5).map(f => [f.name, { count: f.count }]));
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+    }).then(() => setFailed(false), () => setFailed(true)).finally(() => setLoading(false));
+  }, [attempt]);
 
   if (loading) return <InsightsSkeleton />;
+
+  if (failed) {
+    return (
+      <div style={{ padding: spacing.xl, maxWidth: '1400px', margin: '0 auto' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, color: colors.textPrimary, margin: `0 0 ${spacing.xl}` }}>Insights</h1>
+        <EmptyState title="We couldn't load your figures" body="Check your connection and try again."
+          action={<button type="button" onClick={() => { setLoading(true); setAttempt(n => n + 1); }} style={{ minHeight: 44, padding: '0 18px', borderRadius: borderRadius.md, border: `1px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, font: 'inherit', fontWeight: 600, cursor: 'pointer' }}>Try again</button>} />
+      </div>
+    );
+  }
 
   if (stats.total_items === 0) {
     return (
       <div style={{ padding: spacing.xl, maxWidth: '1400px', margin: '0 auto' }}>
         <h1 style={{ fontSize: '28px', fontWeight: 700, color: colors.textPrimary, margin: `0 0 ${spacing.xl}` }}>Insights</h1>
-        <EmptyState title="Nothing to show yet" body="Add a few things to your pantry and this page shows what to use first, where it all is, and what kinds of food you keep." />
+        <EmptyState title="Nothing to show yet" body="Add a few things to your pantry and this page shows what to use first, where it all is, and what kinds of food you keep."
+          action={<Link to="/inventory" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 18px', borderRadius: borderRadius.md, background: colors.primary, color: colors.onPrimary, fontWeight: 600, textDecoration: 'none' }}>Go to your pantry</Link>} />
       </div>
     );
   }
@@ -120,23 +131,28 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
         <div style={{ background: colors.card, border: `1px solid ${colors.border}`, borderRadius: borderRadius.xl, padding: spacing.xl, boxShadow: shadows.small, display: 'flex', flexWrap: 'wrap', gap: spacing.xl, alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ minWidth: '220px' }}>
             {/* Design pass 2026-12-03: the number you can act on opens the list you act on. */}
-            <a
-              href="/inventory"
-              data-testid="insights-hero-link"
-              onClick={(e) => {
-                if (!onShowExpiring || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                e.preventDefault();
-                onShowExpiring();
-              }}
-              style={{ display: 'block', textDecoration: 'none', color: 'inherit', borderRadius: borderRadius.md }}
-            >
+            {/* The filter lives in App state, not the address, so this is a button (like the side nav's filter rows): a
+                link would open an unfiltered pantry in a new tab. Nothing due this week: just the number. */}
+            {stats.expiring_soon > 0 && onShowExpiring ? (
+            <button type="button" data-testid="insights-hero-link" onClick={onShowExpiring}
+              style={{ display: 'block', textAlign: 'left', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer', color: 'inherit', borderRadius: borderRadius.md }}>
             <div style={{ fontSize: '52px', fontWeight: typography.weight.bold, letterSpacing: '-0.035em', lineHeight: 0.95, color: stats.expiring_soon > 0 ? fresh.urgent.fg : fresh.fresh.fg, fontVariantNumeric: 'tabular-nums' }}>
               <CountUp value={stats.expiring_soon} />
             </div>
             <div style={{ fontSize: typography.size.base, fontWeight: typography.weight.semibold, marginTop: spacing.sm, color: colors.textPrimary }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>{((stats.expiring_soon) === 1 ? `item needs using this week` : `items need using this week`)}<ChevronRight size={16} aria-hidden="true" style={{ color: colors.textSecondary }} /></span>
             </div>
-            </a>
+            </button>
+            ) : (
+            <div>
+            <div style={{ fontSize: '52px', fontWeight: typography.weight.bold, letterSpacing: '-0.035em', lineHeight: 0.95, color: stats.expiring_soon > 0 ? fresh.urgent.fg : fresh.fresh.fg, fontVariantNumeric: 'tabular-nums' }}>
+              <CountUp value={stats.expiring_soon} />
+            </div>
+            <div style={{ fontSize: typography.size.base, fontWeight: typography.weight.semibold, marginTop: spacing.sm, color: colors.textPrimary }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>{((stats.expiring_soon) === 1 ? `item needs using this week` : `items need using this week`)}<ChevronRight size={16} aria-hidden="true" style={{ color: colors.textSecondary }} /></span>
+            </div>
+            </div>
+            )}
             <div style={{ fontSize: typography.size.sm, color: colors.textSecondary, marginTop: '4px' }}>
               {expiryBreakdown.expired > 0 ? `${expiryBreakdown.expired} past ${expiryBreakdown.expired === 1 ? 'its' : 'their'} date · ` : ''}{`${stats.total_items} tracked in total`}
             </div>
@@ -149,8 +165,8 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
           dropped (a sum of cans and grams means nothing), and how items got here joined this line. */}
       <dl style={{ margin: `0 0 ${spacing.xl}`, display: 'flex', flexWrap: 'wrap', gap: `${spacing.sm} ${spacing.xl}`, padding: `0 ${spacing.xs}` }}>
         {[
-          { value: stats.locations_count, label: "Locations" },
-          { value: stats.categories_count, label: "Categories" },
+          { value: stats.locations_count, label: stats.locations_count === 1 ? "Location" : "Locations" },
+          { value: stats.categories_count, label: stats.categories_count === 1 ? "Category" : "Categories" },
         ].map((m) => (
           <div key={m.label} style={{ display: 'flex', alignItems: 'baseline', gap: spacing.sm }}>
             <dt style={{ order: 1, fontSize: typography.size.sm, color: colors.textSecondary }}>{m.label}</dt>
@@ -201,16 +217,6 @@ export function InsightsPage({ onShowExpiring }: { onShowExpiring?: () => void }
   );
 }
 
-const ss = {
-  legendRow: { display: 'flex' as const, alignItems: 'center' as const, gap: spacing.sm },
-  legendDot: { width: '10px', height: '10px', borderRadius: '5px' },
-  breakdownRow: { display: 'flex' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, padding: '14px' },
-  breakdownLeft: { display: 'flex' as const, alignItems: 'center' as const, gap: '12px', flex: 1 },
-  breakdownIcon: { fontSize: '24px', width: '32px' },
-  breakdownContent: { flex: 1 },
-  breakdownBadge: { padding: '6px 12px', borderRadius: '12px', minWidth: '40px', textAlign: 'center' as const },
-};
-
 /**
  * Expiry split as a proportion. A conic gradient, so there is no chart library
  * and no SVG arc maths — the four slices are just stops around a circle.
@@ -237,7 +243,9 @@ function ExpiryDonut({ breakdown, colors, fresh }: {
       const from = (cursor / total) * 100;
       cursor += s.v;
       const to = (cursor / total) * 100;
-      return `${s.c} ${from}% ${to}%`;
+      // A hairline of the card's colour between slices: neighbouring colours are close in lightness.
+      const gap = slices.filter(x => x.v > 0).length > 1 ? 0.8 : 0;
+      return `${s.c} ${from}% ${Math.max(from, to - gap)}%, ${colors.card} ${Math.max(from, to - gap)}% ${to}%`;
     })
     .join(', ');
 

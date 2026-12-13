@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ThemeProvider } from '../context/ThemeContext';
 import { PreferencesProvider } from '../preferences/PreferencesContext';
@@ -13,7 +14,7 @@ const stats = {
   locations: [{ name: 'Pantry', count: 49 }], categories: [{ name: 'Dairy', count: 7 }],
 };
 const show = (onShowExpiring = vi.fn()) => {
-  render(<PreferencesProvider><ThemeProvider><InsightsPage onShowExpiring={onShowExpiring} /></ThemeProvider></PreferencesProvider>);
+  render(<MemoryRouter><PreferencesProvider><ThemeProvider><InsightsPage onShowExpiring={onShowExpiring} /></ThemeProvider></PreferencesProvider></MemoryRouter>);
   return onShowExpiring;
 };
 
@@ -31,12 +32,24 @@ describe('InsightsPage (design pass 2026-12-03)', () => {
     show();
     expect(await screen.findByText('Nothing to show yet')).toBeInTheDocument();
     expect(screen.queryByTestId('insights-hero-link')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to your pantry' })).toHaveAttribute('href', '/inventory');
+  });
+  it('a failed load says so and can try again, instead of looking empty', async () => {
+    api.getItemStats.mockRejectedValueOnce(new Error('down'));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('insights-hero-link')).toBeInTheDocument();
+  });
+  it('nothing due this week: the number is not a control', async () => {
+    api.getItemStats.mockResolvedValue({ ...stats, expiring_soon: 0, fresh: 82 });
+    show();
+    await screen.findByText(/tracked in total/);
+    expect(screen.queryByTestId('insights-hero-link')).toBeNull();
   });
 
   it('the expiring number opens the pantry filtered to expiring', async () => {
     const onShow = show();
     const link = await screen.findByTestId('insights-hero-link');
-    expect(link).toHaveAttribute('href', '/inventory');
     fireEvent.click(link);
     expect(onShow).toHaveBeenCalledTimes(1);
   });
