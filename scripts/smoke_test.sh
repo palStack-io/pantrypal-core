@@ -250,6 +250,35 @@ if [[ -n "$API_KEY" ]]; then
   API_KEY_HEADER=""
 fi
 
+# ── 8b. dates and a typed list ──────────────────────────────────────────────
+info "8b. Dates and a typed list"
+
+http POST "$BASE_URL/api/items/manual" \
+  "{\"name\":\"Smoke Ketchup\",\"location\":\"Pantry\",\"category\":\"Condiments\",\"quantity\":1,\"expiry_date\":\"$(date -d '+300 days' +%F 2>/dev/null || date -v+300d +%F)\"}"
+DATE_ITEM_ID=$(json "$RESP" ".id")
+if [[ -n "$DATE_ITEM_ID" ]]; then
+  http POST "$BASE_URL/api/items/$DATE_ITEM_ID/opened"
+  check "POST /api/items/:id/opened → 200" 200
+  http POST "$BASE_URL/api/items/$DATE_ITEM_ID/undo-date"
+  check "POST /api/items/:id/undo-date → 200" 200
+  http DELETE "$BASE_URL/api/items/$DATE_ITEM_ID"
+fi
+http POST "$BASE_URL/api/items/manual" \
+  "{\"name\":\"Smoke chicken thighs\",\"location\":\"Refrigerator\",\"category\":\"Meat & Seafood\",\"quantity\":1,\"expiry_date\":\"$(date -d '+2 days' +%F 2>/dev/null || date -v+2d +%F)\"}"
+FROZEN_ID=$(json "$RESP" ".id")
+if [[ -n "$FROZEN_ID" ]]; then
+  http POST "$BASE_URL/api/items/$FROZEN_ID/frozen"
+  check "POST /api/items/:id/frozen → 200" 200
+  http DELETE "$BASE_URL/api/items/$FROZEN_ID"
+fi
+
+http POST "$BASE_URL/api/inventory/scan-receipt/confirm" \
+  "{\"items\":[{\"name\":\"Smoke list A\",\"action\":\"add\"},{\"name\":\"Smoke list B\",\"action\":\"add\"},{\"name\":\"Smoke list C\",\"action\":\"add\"}]}"
+check "POST /api/inventory/scan-receipt/confirm (typed list of three) → 200" 200 ".added" "3"
+for id in $(echo "$RESP" | python3 -c 'import sys,json; print(" ".join(json.load(sys.stdin).get("item_ids", [])))' 2>/dev/null); do
+  http DELETE "$BASE_URL/api/items/$id"
+done
+
 # ── 9. tidy up what this run made (while still signed in) ────────────────────
 info "9. Tidy up"
 
