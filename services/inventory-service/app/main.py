@@ -13,6 +13,9 @@ import csv
 import io
 import logging
 
+from app.models import Base, ItemDB, ShoppingListDB, CategoryDB, LocationDB
+from app.db import DATABASE_URL, engine, SessionLocal, get_db, run_migrations
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -29,67 +32,12 @@ async def verify_internal_token(request: Request, call_next):
             return JSONResponse(status_code=403, content={"detail": "Forbidden"})
     return await call_next(request)
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL:
-    raise ValueError(
-        "DATABASE_URL environment variable is required. "
-        "Example: postgresql://pantrypal:yourpassword@postgres:5432/pantrypal"
-    )
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
 
 BACKUP_ENABLED = os.getenv("BACKUP_ENABLED", "false").lower() == "true"
 BACKUP_SCHEDULE = os.getenv("BACKUP_SCHEDULE", "0 2 * * *")
 BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "7"))
 BACKUP_PATH = os.getenv("BACKUP_PATH", "/app/backups")
 
-class ItemDB(Base):
-    __tablename__ = "items"
-    id = Column(Integer, primary_key=True, index=True)
-    barcode = Column(String, index=True, nullable=True)
-    name = Column(String, nullable=False)
-    brand = Column(String, nullable=True)
-    image_url = Column(String, nullable=True)
-    category = Column(String, default="Uncategorized")
-    location = Column(String, default="Basement Pantry")
-    quantity = Column(Integer, default=1)
-    expiry_date = Column(Date, nullable=True)
-    notes = Column(String, nullable=True)
-    manually_added = Column(Boolean, default=False)
-    qr_label_generated = Column(Boolean, default=False)
-    added_date = Column(DateTime, default=datetime.utcnow)
-    updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-class ShoppingListDB(Base):
-    __tablename__ = "shopping_list"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, nullable=False)
-    brand = Column(String, nullable=True)
-    category = Column(String, default="Uncategorized")
-    quantity = Column(Integer, default=1)
-    notes = Column(String, nullable=True)
-    checked = Column(Boolean, default=False)
-    inventory_item_id = Column(Integer, nullable=True)
-    added_date = Column(DateTime, default=datetime.utcnow)
-    updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    checked_date = Column(DateTime, nullable=True)
-
-class CategoryDB(Base):
-    __tablename__ = "categories"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, nullable=False)
-    emoji = Column(String, default="📦")
-    sort_order = Column(Integer, default=0)
-    user_defined = Column(Boolean, default=False)
-
-class LocationDB(Base):
-    __tablename__ = "locations"
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, nullable=False)
-    emoji = Column(String, default="📍")
-
-Base.metadata.create_all(bind=engine)
 
 CATEGORIES_SEED = [
     {"name": "Produce",        "emoji": "🥦",  "sort_order": 1},
@@ -768,12 +716,6 @@ class ShoppingListResponse(BaseModel):
     class Config:
         from_attributes = True
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 @app.get("/health")
 async def health_check():
@@ -1414,18 +1356,6 @@ def seed_locations(db: Session):
             db.add(LocationDB(**loc))
     db.commit()
     logger.info("Locations seeded")
-
-def run_migrations():
-    """Add columns introduced after initial schema creation."""
-    from sqlalchemy import text
-    with engine.connect() as conn:
-        conn.execute(text(
-            "ALTER TABLE items ADD COLUMN IF NOT EXISTS qr_label_generated BOOLEAN DEFAULT FALSE"
-        ))
-        conn.execute(text(
-            "ALTER TABLE categories ADD COLUMN IF NOT EXISTS user_defined BOOLEAN DEFAULT FALSE"
-        ))
-        conn.commit()
 
 
 @app.on_event("startup")
