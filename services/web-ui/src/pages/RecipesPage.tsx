@@ -218,6 +218,17 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
     return () => { cancelled = true; };
   }, [recipeId, detailTry]);
 
+  // After cooking: the same recipe, fetched again, so "Have" and the ring follow what is left in the pantry.
+  const routeRef = useRef(recipeId);
+  routeRef.current = recipeId;
+  const refreshDetail = () => {
+    const asked = recipeId;
+    if (!asked) return;
+    // Only if the person is still on this recipe when the answer lands.
+    getRecipe(asked).then(full => { if (routeRef.current === asked) setSelectedRecipe(full); }).catch(() => { /* the page keeps what it shows */ });
+    loadRecipes(); loadFilterCounts();
+  };
+
   const handleAddMissingToShoppingList = async (recipe: Recipe, e: React.MouseEvent) => {
     if (e) e.stopPropagation();
     const missingIngredients = missingMatches(recipe);
@@ -245,7 +256,7 @@ export function RecipesPage({ currentUser }: RecipesPageProps) {
       return <div style={{ padding: spacing.xl }}><RecipeSkeleton count={1} /></div>;
     }
     // Keyed on the fetch landing: the view keeps its own state (notes, favourite), seeded from the full recipe.
-    return <RecipeDetailView key={`${recipeId}-${detailState}`} recipe={selectedRecipe} colors={colors} onBack={() => navigate('/recipes')} onToggleFavorite={handleToggleFavorite} showSuccess={showSuccess} />;
+    return <RecipeDetailView key={`${recipeId}-${detailState}`} recipe={selectedRecipe} colors={colors} onBack={() => navigate('/recipes')} onToggleFavorite={handleToggleFavorite} showSuccess={showSuccess} onChanged={refreshDetail} />;
   }
 
   const filterTabs = [{ id: 'expiring', label: "Uses what's expiring", count: filterCounts.expiring, icon: '' }, { id: 'canMake', label: "Can make now", count: filterCounts.canMake, icon: '' }, { id: 'all', label: "All recipes", count: filterCounts.all, icon: '' }, { id: 'favorites', label: "Favorites", count: filterCounts.favorites, icon: '' }];

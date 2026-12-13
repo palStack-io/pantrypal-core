@@ -26,8 +26,8 @@ export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
   rows: IngredientRow[];
   colors: ReturnType<typeof getColors>;
   onClose: () => void;
-  /** `note` says what could not be taken out of the pantry, when something could not. */
-  onDone: (note?: string) => void;
+  /** note: a warning, when something could not be taken out of the pantry; taken: the names of what did come out. */
+  onDone: (note?: string, taken?: string[]) => void;
   /** The servings the page was scaled to: what was actually cooked. */
   servings?: number;
 }) {
@@ -70,8 +70,10 @@ export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
     setError(false);
     try {
       const result = await cookRecipeWithInventory(recipe.id, canReduce && reduce, servings);
+      const taken = (result?.deducted ?? []).map((d: { name?: string | null }) => d.name).filter(Boolean) as string[];
       onDone(result?.pantry_unreachable ? "The pantry couldn't be reached, so nothing was taken out."
-        : result?.failed ? "Some items couldn't be taken out of the pantry." : undefined);
+        : result?.failed && !(result?.deducted ?? []).length ? "Nothing could be taken out of the pantry."
+        : result?.failed ? "Some items couldn't be taken out of the pantry." : undefined, taken);
     } catch (err) {
       console.error('Cook failed:', err);
       setMarking(false);

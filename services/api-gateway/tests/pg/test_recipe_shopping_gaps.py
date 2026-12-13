@@ -95,8 +95,8 @@ def test_add_to_shopping_list_skips_what_is_already_waiting(db, make_user, inven
 
 def test_inventory_down_is_503_not_everything_missing(db, make_user, inventory):
     from app.routes.recipes import get_shopping_gaps
+    inventory["down"] = True               # down from the start: the recipe saves, but no match is stored to fall back on
     user, rid = _recipe(db, make_user)
-    inventory["down"] = True
     with pytest.raises(HTTPException) as e:
         _run(get_shopping_gaps(rid, current_user=user, db=db))
     assert e.value.status_code == 503

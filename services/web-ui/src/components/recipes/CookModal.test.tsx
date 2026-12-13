@@ -142,6 +142,14 @@ describe('CookModal', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
+  it('passes on the names of what came out of the pantry', async () => {
+    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 1, deducted: [{ item_id: 1, deducted: 1, name: 'Chicken Breast' }, { item_id: 2, deducted: 1, name: null }] });
+    const onDone = open();
+    fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
+    expect(onDone).toHaveBeenCalledWith(undefined, ['Chicken Breast']);
+  });
+
   it('records the meal without touching the pantry when the box is cleared', async () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
@@ -157,7 +165,7 @@ describe('CookModal', () => {
   });
 
   it('sends the servings cooked, and says what the pantry could not take', async () => {
-    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 1, deducted: [], failed: 1 });
+    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 1, deducted: [{ item_id: 1, deducted: 2, name: 'Carrots' }], failed: 1 });
     const onDone = vi.fn();
     render(
       <PreferencesProvider><ThemeProvider>
@@ -167,7 +175,15 @@ describe('CookModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
     expect(api.cookRecipeWithInventory).toHaveBeenCalledWith('r1', true, 8);
-    expect(onDone).toHaveBeenCalledWith("Some items couldn't be taken out of the pantry.");
+    expect(onDone).toHaveBeenCalledWith("Some items couldn't be taken out of the pantry.", ['Carrots']);
+  });
+
+  it('says nothing came out when every item failed', async () => {
+    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 1, deducted: [], failed: 2 });
+    const onDone = open();
+    fireEvent.click(screen.getByRole('button', { name: /Return the chicken/ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
+    expect(onDone).toHaveBeenCalledWith('Nothing could be taken out of the pantry.', []);
   });
 
   it('offers no pantry box for a recipe with no ingredients, and says it has no steps', () => {

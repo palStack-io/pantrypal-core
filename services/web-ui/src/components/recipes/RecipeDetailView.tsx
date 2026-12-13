@@ -1,3 +1,4 @@
+import * as format from '../../utils/format';
 import { useEffect, useMemo, useState } from 'react';
 import { ChefHat } from 'lucide-react';
 import { getColors } from '../../colors';
@@ -18,6 +19,8 @@ interface RecipeDetailViewProps {
   onBack: () => void;
   onToggleFavorite: (id: string | number, e: React.MouseEvent) => void | Promise<void>;
   showSuccess: (msg: string) => void;
+  /** Fetch this recipe again: cooking took food out, so what you have has changed. */
+  onChanged?: () => void;
 }
 
 /**
@@ -25,7 +28,7 @@ interface RecipeDetailViewProps {
  * nav"). Top: option B's band, with the recipe's picture faded in. Body: option A's ingredient card beside the method
  * on a wide screen, above it on a phone. One readiness figure (the ring) replaces the three panels that repeated it.
  */
-export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, showSuccess }: RecipeDetailViewProps) {
+export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, showSuccess, onChanged }: RecipeDetailViewProps) {
   const { isDark } = useTheme();
   const toast = useToast();
   const original = recipe.servings || 1;
@@ -94,7 +97,16 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
       </div>
 
       {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} servings={servings} onClose={() => setCooking(false)}
-        onDone={(note) => { setCooking(false); if (note) toast?.warning(`Marked as cooked. ${note}`); else showSuccess("Marked as cooked."); }} />}
+        onDone={(note, taken) => {
+          setCooking(false);
+          const names = taken ?? [];
+          const tookOut = names.length
+            ? `Taken out of the pantry: ${names.length > 5 ? `${names.slice(0, 5).join(', ')} and ${names.length - 5} more` : format.list(names)}.`
+            : '';
+          if (note) toast?.warning(['Marked as cooked.', tookOut, note].filter(Boolean).join(' '));
+          else showSuccess(['Marked as cooked.', tookOut].filter(Boolean).join(' '));
+          onChanged?.();
+        }} />}
     </div>
   );
 }

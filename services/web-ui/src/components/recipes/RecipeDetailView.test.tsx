@@ -5,7 +5,7 @@ import { PreferencesProvider } from '../../preferences/PreferencesContext';
 import { getColors } from '../../colors';
 import type { Recipe } from './types';
 
-const api = vi.hoisted(() => ({ updateRecipeNotes: vi.fn(), scaleSaveRecipe: vi.fn(), addShoppingItem: vi.fn() }));
+const api = vi.hoisted(() => ({ updateRecipeNotes: vi.fn(), scaleSaveRecipe: vi.fn(), addShoppingItem: vi.fn(), cookRecipeWithInventory: vi.fn() }));
 vi.mock('../../api', async (orig) => ({ ...(await orig<typeof import('../../api')>()), ...api }));
 
 import { RecipeDetailView } from './RecipeDetailView';
@@ -131,5 +131,21 @@ describe('RecipeNotFound', () => {
     expect(screen.getByText("This recipe isn't here")).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Back to recipes/ }));
     expect(back).toHaveBeenCalled();
+  });
+
+  it('after cooking says what came out of the pantry and fetches the recipe again', async () => {
+    api.cookRecipeWithInventory.mockResolvedValue({ times_cooked: 5, deducted: [{ item_id: 1, deducted: 2, name: 'Chicken' }] });
+    const showSuccess = vi.fn();
+    const onChanged = vi.fn();
+    render(
+      <PreferencesProvider><ThemeProvider>
+        <RecipeDetailView recipe={biryani} colors={colors} onBack={() => {}} onToggleFavorite={() => {}} showSuccess={showSuccess} onChanged={onChanged} />
+      </ThemeProvider></PreferencesProvider>,
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start cooking' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /next step/i }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done cooking' })); });
+    expect(showSuccess).toHaveBeenCalledWith('Marked as cooked. Taken out of the pantry: Chicken.');
+    expect(onChanged).toHaveBeenCalled();
   });
 });
