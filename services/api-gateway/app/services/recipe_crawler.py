@@ -7,8 +7,12 @@ recipe-scrapers reads 500+ sites, and any page that publishes schema.org Recipe 
 Returns a RecipeDraft-compatible preview, not saved until the person confirms it with POST /api/recipes.
 """
 import re
+import logging
 from typing import Any, Dict
 
+
+
+logger = logging.getLogger(__name__)
 
 
 def _scraper_to_dict(scraper) -> dict:
@@ -117,7 +121,8 @@ async def import_from_url(url: str) -> dict:
     except UnsafeURL:
         raise
     except Exception as e:
-        raise ValueError(f"Could not fetch that page: {e}")
+        logger.info("Recipe page fetch failed (%s): %s", type(e).__name__, e)
+        raise ValueError("Could not fetch that page.")
 
     # recipe-scrapers 15 with supported_only=False also reads the page's own schema.org Recipe JSON-LD, which most
     # recipe blogs publish for search engines even when there is no dedicated scraper for the site.
@@ -126,6 +131,10 @@ async def import_from_url(url: str) -> dict:
         options: Dict[str, Any] = {"supported_only": False}
         scraper = scrape_html(html, org_url=final_url, **options)
         draft = _scraper_to_dict(scraper)
+        draft["instructions"] = [step for step in draft["instructions"] if str(step).strip()]
+        draft["ingredients"] = [ing for ing in draft["ingredients"] if str(ing).strip()]
+        if len(draft.get("source_url") or "") > 500:   # the saved link holds 500 characters
+            draft["source_url"] = None
         # A roundup post can "succeed" with a Recipe stub that has no ingredients or steps: that is not a recipe.
         if draft["ingredients"] and draft["instructions"]:
             return draft

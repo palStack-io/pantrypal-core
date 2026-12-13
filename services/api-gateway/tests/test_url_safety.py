@@ -202,10 +202,10 @@ def _patch_curl(monkeypatch, answers):
     pinned = []
 
     class FakeSession:
-        def __init__(self, impersonate=None, timeout=None, curl_options=None):
-            assert impersonate == "chrome"
+        def __init__(self, impersonate=None, timeout=None, curl_options=None, trust_env=True):
+            assert impersonate == "chrome" and trust_env is False
             from curl_cffi import CurlOpt
-            pinned.append(curl_options[CurlOpt.RESOLVE][0])   # every hop is pinned to its checked address
+            pinned.append(curl_options[CurlOpt.CONNECT_TO][0])   # every hop connects to its checked address
 
         async def __aenter__(self):
             return self
@@ -315,3 +315,36 @@ def test_the_whole_fetch_has_one_deadline(monkeypatch):
     monkeypatch.setattr(url_safety, "TOTAL_DEADLINE", 0.05)
     with pytest.raises(ValueError, match="too long"):
         asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/"))
+
+
+@pytest.mark.parametrize("url", ["http://93.184.216.34:22/", "http://93.184.216.34:6379/", "http://93.184.216.34:0/",
+                                 "http://exa_mple.com/", "http://exa%2Fmple.com/"])
+def test_odd_ports_and_odd_host_names_are_refused(url):
+    recipe_crawler, url_safety = _mods()
+    assert url_safety.is_public_http_url(url) is False
+
+
+def test_an_international_name_is_resolved_as_its_ascii_form(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    asked = []
+    monkeypatch.setattr(url_safety.socket, "getaddrinfo", lambda h, p, **k: asked.append(h) or [(0, 0, 0, "", ("93.184.216.34", p))])
+    host, port, ip = url_safety._resolve_public("https://bücher.example/r")
+    assert host == asked[0] == "xn--bcher-kva.example" and ip == "93.184.216.34"
+
+
+@pytest.mark.parametrize("headers, message", [
+    ({"content-type": "application/octet-stream"}, "not a web page"),
+    ({"content-type": "text/html", "content-length": str(10 * 1024 * 1024)}, "too large"),
+])
+def test_an_answer_that_is_not_a_page_or_too_big_is_refused_before_reading(monkeypatch, headers, message):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, lambda request: httpx.Response(200, headers=headers, content=b"x"))
+    with pytest.raises(ValueError, match=message):
+        asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+
+
+def test_an_unknown_charset_still_reads(monkeypatch):
+    recipe_crawler, url_safety = _mods()
+    _patch_client(monkeypatch, lambda request: httpx.Response(200, headers={"content-type": "text/html; charset=nonsense-9"}, content=b"<html>ok</html>"))
+    html, _ = asyncio.run(url_safety.fetch_public_html("https://93.184.216.34/r"))
+    assert "ok" in html

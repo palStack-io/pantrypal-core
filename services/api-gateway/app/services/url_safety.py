@@ -55,6 +55,8 @@ class UnsafeURL(ValueError):
 
 
 TOTAL_DEADLINE = 25.0   # seconds for the whole fetch: every hop, and the retry
+ALLOWED_PORTS = frozenset({80, 443, 8080, 8443})   # web pages; anything else on a public host is not a recipe page
+HTML_TYPES = ("text/html", "application/xhtml+xml", "text/plain", "")   # what a recipe page is served as
 # IPv6 prefixes that carry (or translate to) an IPv4 address chosen by whoever controls the name.
 _V4_IN_V6 = [ipaddress.ip_network(n) for n in ("64:ff9b::/96", "64:ff9b:1::/48", "2002::/16", "2001::/32")]
 
@@ -75,8 +77,11 @@ def _resolve_public(url: str) -> Tuple[str, int, str]:
         parsed = urlparse(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
             raise UnsafeURL("not http(s)")
-        port = parsed.port or (443 if parsed.scheme == "https" else 80)
-        infos = socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+        port = parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
+        if port not in ALLOWED_PORTS:
+            raise UnsafeURL("port")
+        host = _ascii_host(parsed.hostname)
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         ips = [ipaddress.ip_address(sockaddr[0].split("%")[0]) for _, _, _, _, sockaddr in infos]
     except UnsafeURL:
         raise UnsafeURL("That address can't be imported — only public web pages are supported.")
@@ -84,7 +89,22 @@ def _resolve_public(url: str) -> Tuple[str, int, str]:
         raise UnsafeURL("That address can't be imported — only public web pages are supported.")
     if not ips or not all(_address_ok(ip) for ip in ips):
         raise UnsafeURL("That address can't be imported — only public web pages are supported.")
-    return parsed.hostname, port, str(ips[0])
+    return host, port, str(ips[0])
+
+
+_HOST_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789.-:")
+
+
+def _ascii_host(name: str) -> str:
+    """The name as DNS sees it (IDNA), lower case, letters, digits, dots and hyphens only (an IPv6 literal keeps its
+    colons). Anything else is refused, so every client that reads the URL means the same host."""
+    try:
+        ascii_name = name.encode("idna").decode("ascii").lower() if not name.isascii() else name.lower()
+    except (UnicodeError, ValueError):
+        raise UnsafeURL("host")
+    if not ascii_name or set(ascii_name) - _HOST_CHARS:
+        raise UnsafeURL("host")
+    return ascii_name
 
 
 def is_public_http_url(url: str) -> bool:
@@ -93,6 +113,34 @@ def is_public_http_url(url: str) -> bool:
         return True
     except UnsafeURL:
         return False
+
+
+async def _resolve_public_async(url: str) -> Tuple[str, int, str]:
+    """_resolve_public off the event loop (getaddrinfo blocks)."""
+    return await asyncio.to_thread(_resolve_public, url)
+
+
+def _text(body: bytes, charset) -> str:
+    """Decode with the page's charset when Python knows it, else UTF-8 (an unknown charset is not an error)."""
+    import codecs
+    try:
+        codecs.lookup(charset or "utf-8")
+        return body.decode(charset or "utf-8", errors="replace")
+    except LookupError:
+        return body.decode("utf-8", errors="replace")
+
+
+def _check_headers(headers) -> None:
+    """Refuse before reading: an answer that says it is bigger than the cap, or is not a page."""
+    try:
+        if int(headers.get("content-length") or 0) > MAX_BYTES:
+            raise ValueError("That page is too large to import.")
+    except (TypeError, ValueError) as e:
+        if "too large" in str(e):
+            raise
+    ctype = (headers.get("content-type") or "").split(";")[0].strip().lower()
+    if ctype not in HTML_TYPES:
+        raise ValueError("That link is not a web page.")
 
 
 def _pinned(url: str, host: str, port: int, ip: str) -> Tuple[str, dict]:
@@ -178,9 +226,10 @@ async def _fetch_with_retry(url: str, timeout: float) -> Tuple[str, str]:
 
 async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
     current = url
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+    # trust_env=False: proxy settings from the environment never route these fetches somewhere else.
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
-            host, port, ip = _resolve_public(current)
+            host, port, ip = await _resolve_public_async(current)
             target, host_header = _pinned(current, host, port, ip)
             headers = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity", **host_header}
             async with client.stream("GET", target, headers=headers, extensions={"sni_hostname": host}) as resp:
@@ -188,7 +237,7 @@ async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
                     location = resp.headers.get("location")
                     if not location:
                         raise httpx.HTTPStatusError("Redirect without a Location", request=resp.request, response=resp)
-                    current = urljoin(current, location)
+                    current = urljoin(current, location.strip())
                     continue
                 if resp.status_code in BLOCKED_STATUSES:
                     try:
@@ -196,9 +245,9 @@ async def _fetch_plain(url: str, timeout: float) -> Tuple[str, str]:
                     except httpx.HTTPStatusError as e:
                         raise _Blocked(e) from None
                 resp.raise_for_status()
+                _check_headers(resp.headers)
                 body = await _read_capped(*_raw_body(resp))
-                encoding = resp.encoding or "utf-8"
-                return body.decode(encoding, errors="replace"), current
+                return _text(body, resp.charset_encoding), current
     raise ValueError("Too many redirects.")
 
 
@@ -210,24 +259,30 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
 
     current = url
     for _ in range(MAX_REDIRECTS + 1):
-        host, port, ip = _resolve_public(current)
-        # curl connects to the checked address for this name and port, and to nothing else.
-        pin = {CurlOpt.RESOLVE: [f"{host}:{port}:{'[' + ip + ']' if ':' in ip else ip}"]}
-        async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin) as session:
+        host, port, ip = await _resolve_public_async(current)
+        # CONNECT_TO with an empty host and port applies to whatever host curl reads from the URL: it connects to the
+        # checked address and nowhere else, however it parses the name. The address it used is checked afterwards.
+        address = f"[{ip}]" if ":" in ip else ip
+        pin = {CurlOpt.CONNECT_TO: [f"::{address}:{port}"]}
+        async with AsyncSession(impersonate="chrome", timeout=timeout, curl_options=pin, trust_env=False) as session:
             resp = await session.request("GET", current, allow_redirects=False, stream=True, accept_encoding="identity")
             try:
+                used = getattr(resp, "primary_ip", "") or ""
+                if used and ipaddress.ip_address(used.strip("[]")) != ipaddress.ip_address(ip):
+                    raise UnsafeURL("That address can't be imported — only public web pages are supported.")
                 status = resp.status_code
                 if status in (301, 302, 303, 307, 308):
                     location = resp.headers.get("location")
                     if not location:
                         raise ValueError("Redirect without a Location")
-                    current = urljoin(current, location)
+                    current = urljoin(current, location.strip())
                     continue
                 if status >= 400:
                     raise ValueError(f"The page answered {status}.")
                 # Asked for identity, so curl does not inflate: what arrives is counted as it came.
+                _check_headers(resp.headers)
                 body = await _read_capped(resp.aiter_content())
-                return body.decode(resp.encoding or "utf-8", errors="replace"), current
+                return _text(body, resp.encoding), current
             finally:
                 await resp.aclose()
     raise ValueError("Too many redirects.")

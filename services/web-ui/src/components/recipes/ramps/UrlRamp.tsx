@@ -27,7 +27,9 @@ export function UrlRamp({ colors, onDraft }: {
     try {
       const res = await importRecipeFromUrl(url.trim());
       const raw = (res as any).draft || res;
-      onDraft(draftFromApi({ ...raw, source_url: raw.source_url ?? url.trim() }, 'url_import'));
+      // The page's own link when it gave one, else the typed one; the saved link holds 500 characters.
+      const typed = url.trim();
+      onDraft(draftFromApi({ ...raw, source_url: raw.source_url ?? (typed.length <= 500 ? typed : undefined) }, 'url_import'));
     } catch (e: any) {
       setError(apiErrorMessage(e, "We couldn't import a recipe from that link. Mind checking it and trying again?"));
     } finally {
