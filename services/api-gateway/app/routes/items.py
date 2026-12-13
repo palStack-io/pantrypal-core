@@ -430,9 +430,13 @@ async def delete_item(item_id: int, auth = Depends(require_write_scope)):
         async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
             response = await client.delete(f"{INVENTORY_SERVICE_URL}/items/{item_id}", timeout=5.0)
             response.raise_for_status()
-            return response.json()
+        # The item's own photo goes with it (no orphaned file in local storage).
+        from .images import remove_item_photo_file
+        from ..local_storage_service import get_local_storage_service
+        remove_item_photo_file(get_local_storage_service(), item_id)
+        return response.json()
     except httpx.HTTPError as e:
-        if e.response.status_code == 404:
+        if getattr(getattr(e, "response", None), "status_code", None) == 404:
             raise HTTPException(status_code=404, detail="Item not found")
         logger.error("Inventory service error: %s", e)
         raise HTTPException(status_code=500, detail="Inventory service unavailable")

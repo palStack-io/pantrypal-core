@@ -459,19 +459,36 @@ def item_photo_key(item_id: int) -> str:
 
 
 async def _inventory_item(item_id: int) -> dict:
-    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
-        r = await client.get(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}", timeout=5.0)
+    try:
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+            r = await client.get(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}", timeout=5.0)
+    except httpx.HTTPError as e:
+        logger.error("Inventory service error: %s", e)
+        raise HTTPException(status_code=500, detail="Inventory service unavailable")
     if r.status_code == 404:
         raise HTTPException(status_code=404, detail="Item not found")
-    r.raise_for_status()
+    if r.status_code >= 400:
+        raise HTTPException(status_code=500, detail="Inventory service unavailable")
     return r.json()
 
 
-async def _set_photo(item_id: int, url):
-    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
-        r = await client.put(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}/photo", json={"image_url": url}, timeout=5.0)
-    r.raise_for_status()
-    return r.json()
+async def _set_photo(item_id: int, url) -> Optional[dict]:
+    """Point the item at its photo (or at none). None when the inventory service did not take it."""
+    try:
+        async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+            r = await client.put(f"{INVENTORY_SERVICE_URL}/items/{int(item_id)}/photo", json={"image_url": url}, timeout=5.0)
+    except httpx.HTTPError as e:
+        logger.error("Inventory service error: %s", e)
+        return None
+    return r.json() if r.status_code == 200 else None
+
+
+def remove_item_photo_file(storage: LocalStorageService, item_id: int) -> None:
+    """Delete the stored photo file of an item, if any (on photo removal and when the item itself is deleted)."""
+    try:
+        storage.delete_object(bucket_name=storage.bucket_users, object_name=item_photo_key(item_id))
+    except Exception:
+        pass
 
 
 @router.post("/item/{item_id}")
@@ -494,7 +511,12 @@ async def upload_item_photo(
     except Exception as e:
         logger.error("Item photo not stored: %s", e)
         raise HTTPException(status_code=500, detail="Failed to store the photo")
-    return await _set_photo(item_id, f"/api/images/item/{int(item_id)}?v={int(time.time())}")
+    # Milliseconds, so two uploads in one second still get different addresses (the photo is cached for a year).
+    updated = await _set_photo(item_id, f"/api/images/item/{int(item_id)}?v={time.time_ns() // 1_000_000}")
+    if updated is None:
+        remove_item_photo_file(storage, item_id)       # keep the disk and the item in step
+        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+    return updated
 
 
 @router.get("/item/{item_id}")
@@ -516,8 +538,8 @@ async def get_item_photo(item_id: int, auth=Depends(get_current_auth),
 async def delete_item_photo(item_id: int, auth=Depends(require_write_scope),
                             storage: LocalStorageService = Depends(get_local_storage_service)):
     await _inventory_item(item_id)
-    try:
-        storage.delete_object(bucket_name=storage.bucket_users, object_name=item_photo_key(item_id))
-    except Exception:
-        pass
-    return await _set_photo(item_id, None)
+    updated = await _set_photo(item_id, None)
+    if updated is None:
+        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+    remove_item_photo_file(storage, item_id)
+    return updated

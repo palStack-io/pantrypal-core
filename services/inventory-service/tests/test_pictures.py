@@ -24,7 +24,7 @@ from app import pictures as P
     ("Corn", "corn_on_the_cob"),
     ("Salsa", "salsa"),
     ("Smoked Salmon", "fatty_fish"),
-    # Harun 2026-11-29: "smoked paprika has wrong image" (it fell back to the mixed-spices picture)
+    # 2026-11-29: "smoked paprika has wrong image" (it fell back to the mixed-spices picture)
     ("Smoked Paprika", "smoked_paprika"),
     ("Paprika", "paprika"),
     ("Red Pepper Flakes", "red_pepper_flakes"),
@@ -110,7 +110,8 @@ def test_the_photo_route_only_takes_our_own_photo_path(client):
     iid = _add(client)
     out = client.put(f"/items/{iid}/photo", json={"image_url": f"/api/images/item/{iid}?v=123"}).json()
     assert out["image_url"] == f"/api/images/item/{iid}?v=123"
-    for bad in ("https://evil.example/x.png", "/api/images/view/x/u/r.webp", "javascript:alert(1)"):
+    for bad in ("https://evil.example/x.png", "/api/images/view/x/u/r.webp", "javascript:alert(1)",
+                f"/api/images/item/{iid}\n<script>"):
         with pytest.raises(ValidationError):
             R.ItemPhoto(image_url=bad)
     assert client.put(f"/items/{iid}/photo", json={"image_url": None}).json()["image_url"] is None

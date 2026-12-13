@@ -17,8 +17,8 @@ One picture per pantry item, in two styles, for the inventory card:
 
 ## Provenance
 
-- **Items:** USDA FSIS FoodKeeper (CC0), the 464 distinct product names in `foodkeeper.json`, plus 20 common extras
-  and 30 household basics. 511 items.
+- **Items:** USDA FSIS FoodKeeper (CC0) product names from `foodkeeper.json`, plus common extras and household
+  basics: 522 items in the catalogue (2 withheld after review), each drawn in two styles.
 - **Model:** FLUX.2 klein 4B, distilled (Black Forest Labs, Apache-2.0), from `Comfy-Org/Flux-2-Klein-4B`:
   `flux-2-klein-4b.safetensors`, text encoder `qwen_3_4b_fp4_flux2.safetensors`, VAE `flux2-vae.safetensors`.
   Run locally in ComfyUI on a single GPU, about 4 s a picture.
@@ -32,7 +32,8 @@ One picture per pantry item, in two styles, for the inventory card:
 ```bash
 python3 scripts/pictures/build_catalog.py services/inventory-service/app/data/foodkeeper.json catalog.json prompts.json
 # with ComfyUI on 127.0.0.1:8188 and the three model files in its models folder:
-python3 gen.py prompts.json full      # resumable: skips pictures that already exist
+python3 scripts/pictures/gen.py prompts.json full      # resumable: skips pictures that already exist
+# then convert each PNG to WebP into services/web-ui/public/pictures/v1/{cream,tint}/<key>.webp
 ```
 
 Every picture is reviewed by eye before it ships: no text or logos, the right item, nothing warped, nothing that

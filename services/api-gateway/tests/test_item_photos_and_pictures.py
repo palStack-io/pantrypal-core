@@ -115,3 +115,40 @@ def test_picture_key_and_wrong_picture_pass_through(env):
     r = client.post("/api/items/7/picture-report", json={"reason": "looks_off"}, headers=H)
     assert r.status_code == 200 and calls[-1][2] == {"reason": "looks_off"}
     assert client.post("/api/items/7/picture-report", json={"reason": "other"}, headers=H).status_code == 422
+
+
+def test_deleting_an_item_deletes_its_photo_file(env, monkeypatch):
+    client, store, item, calls = env
+    client.post("/api/images/item/7", files={"file": ("p.png", _png(), "image/png")}, headers=H)
+    assert ("users", "household/items/7.webp") in store.files
+    import app.local_storage_service as lss
+
+    class FakeClient2:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def delete(self, url, **k):
+            return Resp(200, {"message": "Item deleted successfully", "id": 7})
+
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient2)
+    monkeypatch.setattr(lss, "get_local_storage_service", lambda: store)
+    assert client.delete("/api/items/7", headers=H).status_code == 200
+    assert ("users", "household/items/7.webp") not in store.files
+
+
+def test_a_failed_link_leaves_no_photo_file_behind(env, monkeypatch):
+    client, store, item, calls = env
+
+    async def refuse(self, url, json=None, **k):
+        return Resp(500, {})
+
+    import app.routes.images as images
+    monkeypatch.setattr(httpx.AsyncClient, "put", refuse, raising=False)
+    r = client.post("/api/images/item/7", files={"file": ("p.png", _png(), "image/png")}, headers=H)
+    assert r.status_code == 500 and ("users", "household/items/7.webp") not in store.files
