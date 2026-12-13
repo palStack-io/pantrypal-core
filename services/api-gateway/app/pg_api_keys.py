@@ -111,7 +111,9 @@ def validate_api_key(plain_key: str) -> Optional[Dict]:
                     "description": api_key.description,
                     "last_used_at": api_key.last_used_at.isoformat(),
                     "expires_at": api_key.expires_at.isoformat() if api_key.expires_at else None,
-                    "is_read_only": api_key.is_read_only
+                    "is_read_only": api_key.is_read_only,
+                    # The account that made the key (None for keys made before keys had owners).
+                    "user_id": api_key.user_id,
                 }
 
         return None

@@ -31,16 +31,36 @@ def _validate_image(data: bytes) -> None:
 from ..database import get_db
 from ..models import ProductImage, UserImage, RecipeImage, Recipe, User
 from ..local_storage_service import get_local_storage_service, LocalStorageService
-from ..auth import get_current_user, require_write_scope
+from ..auth import get_current_auth, get_current_user, require_write_scope
 
 router = APIRouter(prefix="/api/images", tags=["images"])
 
 
 # Product and recipe pictures are shared household data and are served without sign-in (the phone app's image
-# component cannot send a session). Anything in the users bucket belongs to one account: it needs a signed-in caller
-# and is served only to the account whose id starts the object path. Any other bucket name is refused.
+# component cannot send a session). Anything in the users bucket belongs to one account: it needs a real account (a
+# session, or an API key with an owner) and is served only to the account whose id starts the object path. Any other
+# bucket name is refused.
 PUBLIC_BUCKETS = ("products", "recipes")
 PRIVATE_BUCKETS = ("users",)
+
+
+async def get_image_owner_id(
+    request: Request,
+    x_api_key: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None, alias="session_token"),
+    authorization: Optional[str] = Header(None),
+) -> str:
+    """The real account a private photo belongs to: a session's own account, or the account that made the API key.
+
+    A caller with no account behind it (a key made before keys had owners, a trusted-network caller in smart mode,
+    or AUTH_MODE=none) gets 401. It never falls back to one shared folder.
+    """
+    auth = await get_current_auth(request, x_api_key, session_token, authorization)
+    if auth.get("type") == "session" and auth.get("id"):
+        return str(auth["id"])
+    if auth.get("type") == "api_key" and auth.get("user_id"):
+        return str(auth["user_id"])
+    raise HTTPException(status_code=401, detail="Sign in to see your own photos")
 
 
 @router.get("/file/{bucket_name}/{object_path:path}")
@@ -58,8 +78,8 @@ async def get_local_file_image(
     if bucket_name in PUBLIC_BUCKETS:
         cache = 'public, max-age=3600'
     elif bucket_name in PRIVATE_BUCKETS:
-        user = await get_current_user(request, x_api_key, session_token, authorization, db)
-        if not storage.is_owned_by(bucket_name, object_path, str(user.id)):
+        owner_id = await get_image_owner_id(request, x_api_key, session_token, authorization)
+        if not storage.is_owned_by(bucket_name, object_path, owner_id):
             raise HTTPException(status_code=404, detail="Image not found")
         cache = 'private, max-age=3600'
     else:
@@ -116,7 +136,7 @@ async def get_product_image(
 @router.get("/custom/{item_id}")
 async def get_custom_image(
     item_id: str,
-    current_user: User = Depends(get_current_user),
+    owner_id: str = Depends(get_image_owner_id),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
 ):
@@ -127,7 +147,7 @@ async def get_custom_image(
     # Find image record
     user_image = db.query(UserImage).filter(
         UserImage.item_id == item_id,
-        UserImage.user_id == current_user.id
+        UserImage.user_id == owner_id
     ).first()
 
     if not user_image:
@@ -203,7 +223,7 @@ async def upload_custom_image(
     item_id: str,
     file: UploadFile = File(...),
     _write=Depends(require_write_scope),
-    current_user: User = Depends(get_current_user),
+    owner_id: str = Depends(get_image_owner_id),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
 ):
@@ -226,7 +246,7 @@ async def upload_custom_image(
     # Upload to local storage
     try:
         object_name = storage.upload_custom_image(
-            user_id=current_user.id,
+            user_id=owner_id,
             item_id=item_id,
             image_data=image_data
         )
@@ -237,7 +257,7 @@ async def upload_custom_image(
 
     # Check if image record exists
     existing_image = db.query(UserImage).filter(
-        UserImage.user_id == current_user.id,
+        UserImage.user_id == owner_id,
         UserImage.item_id == item_id
     ).first()
 
@@ -248,7 +268,7 @@ async def upload_custom_image(
     else:
         # Create new record
         user_image = UserImage(
-            user_id=current_user.id,
+            user_id=owner_id,
             item_id=item_id,
             bucket_name=storage.bucket_users,
             object_name=object_name,
@@ -341,7 +361,7 @@ async def upload_recipe_image(
 async def delete_custom_image(
     item_id: str,
     _write=Depends(require_write_scope),
-    current_user: User = Depends(get_current_user),
+    owner_id: str = Depends(get_image_owner_id),
     storage: LocalStorageService = Depends(get_local_storage_service),
     db: Session = Depends(get_db)
 ):
@@ -352,7 +372,7 @@ async def delete_custom_image(
     # Find image record
     user_image = db.query(UserImage).filter(
         UserImage.item_id == item_id,
-        UserImage.user_id == current_user.id
+        UserImage.user_id == owner_id
     ).first()
 
     if not user_image:
