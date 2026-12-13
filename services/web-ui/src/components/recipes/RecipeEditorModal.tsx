@@ -17,13 +17,10 @@ import { useToast } from '../Toast';
 
 type Colors = ReturnType<typeof getColors>;
 
-const SOURCE_LABEL: Record<RecipeDraft['source'], string> = {
+// Core makes drafts two ways; the draft type keeps hosted's other values so the shape is shared.
+const SOURCE_LABEL: Partial<Record<RecipeDraft['source'], string>> = {
   manual: 'Typed by hand',
   url_import: 'From a link',
-  ai_generated: 'Written by AI',
-  web_search: 'Found online',
-  community: 'From your library',
-  photo: 'From a photo',
 };
 
 /**
@@ -161,8 +158,8 @@ export function RecipeEditorModal({ colors, draft: initialDraft, onClose, onSave
         <div style={{ display: 'flex', gap: spacing.xs, flexWrap: 'wrap' }}>
           <span style={chip(colors, draft.source === 'manual' ? 'neutral' : 'accent')}>
             {draft.siteName.trim()
-              ? `${SOURCE_LABEL[draft.source]} · ${draft.siteName.trim()}`
-              : SOURCE_LABEL[draft.source]}
+              ? `${SOURCE_LABEL[draft.source] ?? 'Your recipe'} · ${draft.siteName.trim()}`
+              : SOURCE_LABEL[draft.source] ?? 'Your recipe'}
           </span>
           {flaggedCount > 0 && (
             <span style={chip(colors, 'warning')}>
