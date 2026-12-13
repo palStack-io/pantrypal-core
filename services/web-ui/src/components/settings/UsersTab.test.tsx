@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { PreferencesProvider } from '../../preferences/PreferencesContext';
 import { UsersTab } from './UsersTab';
@@ -52,7 +52,7 @@ describe('Settings, User management', () => {
 
   it('sets a member password and says to tell them', async () => {
     const set = mount(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Set a password for jordan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set password for jordan' }));
     fireEvent.change(screen.getByLabelText('New password for jordan'), { target: { value: 'Kitchen-table-7' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
     await waitFor(() => expect(set).toHaveBeenCalledWith('j', 'Kitchen-table-7'));
@@ -61,7 +61,7 @@ describe('Settings, User management', () => {
 
   it('shows why a password was refused', async () => {
     mount(false, vi.fn(async () => 'Password must be at least 8 characters long'));
-    fireEvent.click(screen.getByRole('button', { name: 'Set a password for jordan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set password for jordan' }));
     fireEvent.change(screen.getByLabelText('New password for jordan'), { target: { value: 'short' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save password' }));
     expect(await screen.findByText(/at least 8 characters/)).toBeInTheDocument();
@@ -69,6 +69,19 @@ describe('Settings, User management', () => {
 
   it('never offers to set your own password here', () => {
     mount(false);
-    expect(screen.queryByRole('button', { name: 'Set a password for admin' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Set password for admin' })).toBeNull();
+  });
+
+  it('Cancel closes the row and puts focus back on Set password', async () => {
+    mount(false);
+    const open = screen.getByRole('button', { name: 'Set password for jordan' });
+    fireEvent.click(open);
+    fireEvent.change(screen.getByLabelText('New password for jordan'), { target: { value: 'half typed' } });
+    const form = screen.getByLabelText('New password for jordan').closest('form') as HTMLElement;
+    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByLabelText('New password for jordan')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(open));
+    fireEvent.click(open);
+    expect((screen.getByLabelText('New password for jordan') as HTMLInputElement).value).toBe('');
   });
 });

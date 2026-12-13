@@ -475,6 +475,9 @@ function SettingsPage({ currentUser, onReplayTour, initialTab, onLogout }: Setti
       if (response.ok) {
         if (data.email_sent) {
           setInviteMessage(`✅ ${`${inviteData.username} is added. We've emailed them a link to set a password.`}`);
+        } else if (inviteData.send_welcome_email && emailConfigured) {
+          // Asked for a welcome email and it did not go out: say so, and the way in that still works.
+          setInviteMessage(`❌ ${`${inviteData.username} is added, but the welcome email didn't go out. Use Set password on their row and tell them the password.`}`);
         } else if (!emailConfigured) {
           setInviteMessage(`✅ ${`${inviteData.username} is added. They can sign in with the password you chose; tell them what it is.`}`);
         } else {

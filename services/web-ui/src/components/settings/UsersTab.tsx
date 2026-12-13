@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import { getColors, spacing, borderRadius } from '../../colors';
 import { useTheme } from '../../context/ThemeContext';
@@ -56,6 +56,14 @@ export function UsersTab({
     width: '100%', padding: spacing.md, borderRadius: borderRadius.md, border: `2px solid ${colors.border}`,
     backgroundColor: colors.card, color: colors.textPrimary,
   };
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
+  /** Close the Set password row and put focus back on that member's button. */
+  const closeSetPassword = (userId: any) => {
+    if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; }
+    setSettingFor(null); setNewPassword(''); setSetPwMessage('');
+    requestAnimationFrame(() => document.getElementById(`set-pw-button-${userId}`)?.focus());
+  };
   const submitSetPassword = async (e: React.FormEvent, user: any) => {
     e.preventDefault();
     if (setPwBusy) return;
@@ -65,7 +73,7 @@ export function UsersTab({
     if (error) { setSetPwMessage(`❌ ${error}`); return; }
     setSetPwMessage(`✅ ${`${user.username} can sign in with the new password now. Tell them what it is.`}`);
     setNewPassword('');
-    setTimeout(() => { setSettingFor(null); setSetPwMessage(''); }, 4000);
+    closeTimer.current = setTimeout(() => closeSetPassword(user.id), 4000);
   };
   return (
     <div style={{
@@ -232,6 +240,8 @@ export function UsersTab({
                   id="invite-first-password"
                   type="text"
                   autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="off"
                   value={inviteData.password || ''}
                   onChange={(e) => setInviteData({ ...inviteData, password: e.target.value })}
                   aria-describedby="invite-first-password-help"
@@ -383,9 +393,10 @@ export function UsersTab({
                             {user.is_active ? "Disable" : "Enable"}
                           </button>
                           <button
-                            onClick={() => { setSettingFor(settingFor === user.id ? null : user.id); setNewPassword(''); setSetPwMessage(''); }}
+                            id={`set-pw-button-${user.id}`}
+                            onClick={() => (settingFor === user.id ? closeSetPassword(user.id) : (setSettingFor(user.id), setNewPassword(''), setSetPwMessage('')))}
                             aria-expanded={settingFor === user.id}
-                            aria-label={`Set a password for ${user.username}`}
+                            aria-label={`Set password for ${user.username}`}
                             style={{
                               padding: '6px 12px',
                               background: isDark ? '#44403c' : '#e7e5e4',
@@ -449,15 +460,20 @@ export function UsersTab({
                           <label htmlFor={`set-pw-${user.id}`} style={{ fontSize: '13px', fontWeight: 600, color: colors.textPrimary }}>
                             {`New password for ${user.username}`}
                           </label>
-                          <input id={`set-pw-${user.id}`} type="text" autoComplete="off" autoFocus value={newPassword}
+                          {/* Visible on purpose: the admin reads it to pass it on. Not spell-checked, so it is not sent anywhere. */}
+                          <input id={`set-pw-${user.id}`} type="text" autoComplete="off" spellCheck={false} autoCapitalize="off" autoFocus value={newPassword}
+                            aria-describedby={`set-pw-help-${user.id}`}
                             onChange={(e) => setNewPassword(e.target.value)} style={inputStyle} />
+                          <p id={`set-pw-help-${user.id}`} style={{ margin: 0, fontSize: '13px', color: colors.textSecondary }}>
+                            At least 8 characters, with a number or a symbol. Their other sign-ins end.
+                          </p>
                           {setPwMessage && <StatusLine message={setPwMessage} />}
                           <div style={{ display: 'flex', gap: spacing.sm }}>
                             <button type="submit" disabled={setPwBusy || newPassword.length === 0} style={{
                               padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: 'none', background: colors.primary,
                               color: colors.onPrimary, fontWeight: 600, cursor: setPwBusy ? 'not-allowed' : 'pointer', opacity: setPwBusy || !newPassword ? 0.6 : 1,
                             }}>{setPwBusy ? "Saving…" : "Save password"}</button>
-                            <button type="button" onClick={() => setSettingFor(null)} style={{
+                            <button type="button" onClick={() => closeSetPassword(user.id)} style={{
                               padding: '8px 14px', minHeight: '44px', borderRadius: borderRadius.sm, border: `1px solid ${colors.border}`,
                               background: 'transparent', color: colors.textSecondary, fontWeight: 600, cursor: 'pointer',
                             }}>Cancel</button>
