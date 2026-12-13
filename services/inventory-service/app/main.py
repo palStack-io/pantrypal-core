@@ -1,26 +1,16 @@
-from fastapi import FastAPI, HTTPException, Depends, Request
-from fastapi.responses import StreamingResponse, JSONResponse
-from sqlalchemy import create_engine, Column, Integer, String, DateTime, Boolean, Date
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, Session
-from datetime import datetime, date, timedelta
-from typing import Optional, List
-from pydantic import BaseModel
-from apscheduler.schedulers.background import BackgroundScheduler
-from apscheduler.triggers.cron import CronTrigger
-import os
-import csv
-import io
 import logging
+import os
 
-from app.models import Base, ItemDB, ShoppingListDB, CategoryDB, LocationDB
-from app.db import DATABASE_URL, engine, SessionLocal, get_db, run_migrations
-from app.schemas import ItemCreate, ItemUpdate, ItemResponse, ShoppingListCreate, ShoppingListUpdate, ShoppingListResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
 from app.categorize import CATEGORIES_SEED, auto_categorize
-from app.seed import seed_categories, seed_locations, seed_demo_inventory, DEMO_MODE, DEMO_INVENTORY_ITEMS, LOCATIONS_SEED
 from app.csv_export import escape_csv_field, generate_csv_content
-from app.scheduler import BACKUP_ENABLED, BACKUP_SCHEDULE, BACKUP_RETENTION_DAYS, BACKUP_PATH, save_backup, cleanup_old_backups, scheduled_backup, start_backup_scheduler
+from app.db import SessionLocal, engine, get_db, run_migrations
+from app.models import Base, CategoryDB, ItemDB, LocationDB, ShoppingListDB
 from app.routes import categories, items, locations, misc, shopping
+from app.scheduler import start_backup_scheduler
+from app.seed import DEMO_INVENTORY_ITEMS, DEMO_MODE, LOCATIONS_SEED, seed_categories, seed_demo_inventory, seed_locations
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -71,3 +61,12 @@ async def startup_event():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8001)
+
+
+# Re-exported so `from app.main import ...` (tests, scripts) keeps working after the split.
+__all__ = [
+    "app", "engine", "SessionLocal", "get_db", "run_migrations",
+    "Base", "ItemDB", "ShoppingListDB", "CategoryDB", "LocationDB",
+    "CATEGORIES_SEED", "auto_categorize", "escape_csv_field", "generate_csv_content",
+    "DEMO_INVENTORY_ITEMS", "DEMO_MODE", "LOCATIONS_SEED", "seed_categories", "seed_demo_inventory", "seed_locations",
+]
