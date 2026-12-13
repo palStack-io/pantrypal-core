@@ -458,6 +458,31 @@ class CategoryOverride(Base):
     )
 
 
+class UserCookingPreferences(Base):
+    """Per-person cooking preferences. The meal planner leaves out recipes with anyone's allergen and the asking
+    person's own diet (services/restrictions.py)."""
+    __tablename__ = "user_cooking_preferences"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
+    dietary = Column(JSON, nullable=True)      # e.g. ["vegetarian", "gluten-free"]
+    allergens = Column(JSON, nullable=True)    # e.g. ["nuts", "dairy"]
+    cuisines = Column(JSON, nullable=True)
+    skill_level = Column(String(20), nullable=True)
+    max_cook_time = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class HouseholdSettings(Base):
+    """The household's own settings, one row (id 1). Hosted keeps these on its pantry row; Core has one household."""
+    __tablename__ = "household_settings"
+
+    id = Column(Integer, primary_key=True)
+    meal_times = Column(JSON, nullable=True)   # slot -> "HH:MM"; empty means the defaults
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 class MealPlanEntry(Base):
     """One planned meal: a recipe (or a free-text note) on a date, in a slot.
 
@@ -481,9 +506,15 @@ class MealPlanEntry(Base):
     title = Column(String(255), nullable=False)
     servings = Column(Integer, nullable=True)
     notes = Column(Text, nullable=True)
-    source = Column(String(20), nullable=False, default="manual")  # 'manual'
+    source = Column(String(20), nullable=False, default="manual")  # 'manual' | 'suggested'
     created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     cooked_at = Column(DateTime, nullable=True)
+    # Planned leftovers point at the meal they come from (left off the shopping list: same food again).
+    leftover_of = Column(String(36), nullable=True)
+    # A short note on when to do something ("take the chicken out at 5") and a reminder time "HH:MM", which the
+    # calendar download carries as an alarm. No push: Core sends nothing.
+    cue = Column(String(160), nullable=True)
+    remind_time = Column(String(5), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 

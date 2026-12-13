@@ -112,3 +112,83 @@ def test_fold_line_respects_75_octets_and_utf8():
 
 def test_short_line_not_folded():
     assert fold_line("SUMMARY:short") == "SUMMARY:short"
+
+
+# ── Per-pantry meal times (Phase 3) ──────────────────────────────────────────
+
+import pytest  # noqa: E402
+
+from app.services.mealplan_ics import DEFAULT_MEAL_TIMES, normalize_meal_times  # noqa: E402
+
+
+def test_meal_times_default_when_unset():
+    assert normalize_meal_times(None) == DEFAULT_MEAL_TIMES
+    assert normalize_meal_times({}) == DEFAULT_MEAL_TIMES
+
+
+def test_meal_times_override_one_slot_and_pad_the_leading_zero():
+    out = normalize_meal_times({"dinner": "19:05", "breakfast": "07:30"})
+    assert out["dinner"] == "19:05" and out["breakfast"] == "07:30"
+    assert out["lunch"] == DEFAULT_MEAL_TIMES["lunch"]
+
+
+@pytest.mark.parametrize("bad", [
+    {"brunch": "10:00"},          # unknown meal
+    {"dinner": "7pm"},            # not HH:MM
+    {"dinner": "25:00"},          # hour out of range
+    {"dinner": "18:61"},          # minute out of range
+    {"dinner": 1830},             # not a string
+    {"dinner": "12:30"},          # same minute as the default lunch
+])
+def test_meal_times_reject_bad_input(bad):
+    with pytest.raises(ValueError):
+        normalize_meal_times(bad)
+
+
+def test_the_calendar_uses_the_pantrys_times():
+    from datetime import date, datetime
+    entry = {"id": "e1", "plan_date": date(2026, 10, 14), "slot": "dinner", "title": "Soup"}
+    body = build_ics([entry], now=datetime(2026, 10, 1), slot_times=normalize_meal_times({"dinner": "19:15"}))
+    assert "DTSTART:20261014T191500" in body
+    default = build_ics([entry], now=datetime(2026, 10, 1))
+    assert "DTSTART:20261014T183000" in default
+
+
+# ── If-then cue and ONE reminder (Phase 3d) ──────────────────────────────────
+
+from app.services.mealplan_ics import normalize_hhmm  # noqa: E402
+
+
+def test_hhmm_accepts_and_pads_and_clears():
+    assert normalize_hhmm("17:30") == "17:30"
+    assert normalize_hhmm("07:05") == "07:05"
+    assert normalize_hhmm("") is None and normalize_hhmm(None) is None
+
+
+@pytest.mark.parametrize("bad", ["5pm", "25:00", "12:61", "1730", 1730])
+def test_hhmm_rejects_bad_input(bad):
+    with pytest.raises(ValueError):
+        normalize_hhmm(bad)
+
+
+def _event(**extra):
+    from datetime import date, datetime
+    entry = {"id": "e1", "plan_date": date(2026, 10, 14), "slot": "dinner", "title": "Soup", **extra}
+    return build_ics([entry], now=datetime(2026, 10, 1))
+
+
+def test_a_reminder_is_one_relative_alarm_so_floating_times_stay_correct():
+    body = _event(remind_time="17:00")        # dinner is 18:30: 90 minutes before
+    assert body.count("BEGIN:VALARM") == 1
+    assert "TRIGGER:-PT90M" in body
+    assert "ACTION:DISPLAY" in body
+
+
+def test_a_reminder_after_the_start_is_positive_and_no_reminder_means_no_alarm():
+    assert "TRIGGER;RELATED=START:PT30M" in _event(remind_time="19:00")
+    assert "VALARM" not in _event()
+    assert "VALARM" not in _event(remind_time=None)
+
+
+def test_the_cue_appears_in_the_event_description():
+    assert "When: after work" in _event(cue="after work").replace("\r\n ", "")

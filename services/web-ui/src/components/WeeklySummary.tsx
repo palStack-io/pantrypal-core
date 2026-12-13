@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
 import { useCountUp } from '../motion/countUp';
 import { getCheckinWeek, type CheckinWeek } from '../api';
 import { getColors, spacing } from '../colors';
@@ -71,10 +72,11 @@ export function WeeklySummary() {
       </div>
       <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap' }}>
         {week.used_checkin > 0 && tile(week.used_checkin, "used from your check-in", true)}
-        {week.cooked > 0 && tile(week.cooked, "cooked from your plan", true)}
+        {week.cooked > 0 && tile(week.cooked, "used in cooking", true)}
         {week.lost > 0 && tile(week.lost, "lost to waste", false)}
       </div>
-      {/* "Cooking from your meal plan counts too" joins with cooking mode (catch-up Task 10), which takes what a meal used out of the pantry. */}
+      {/* Cooking a recipe or a planned meal takes what it used out of the pantry, and that counts as used in time. */}
+      <Link to="/meal-plan" style={{ fontSize: '14px', color: colors.textSecondary, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Cooking from your meal plan counts too</Link>
     </section>
   );
 }

@@ -4,8 +4,10 @@ import logging
 from fastapi import APIRouter
 from fastapi import HTTPException, Depends, Request
 from typing import Optional
-from pydantic import BaseModel, EmailStr
-from ..auth import get_current_auth, require_admin
+from pydantic import BaseModel, EmailStr, Field, field_validator
+from sqlalchemy.orm import Session
+from ..auth import get_current_auth, get_current_user, require_admin
+from ..database import get_db
 from .. import pg_auth
 from ..email_service import send_verification_email, is_email_configured
 from ..gateway_common import APP_URL
@@ -138,3 +140,68 @@ async def change_my_password(
 
     logger.info("AUDIT password_changed user_id=%s username=%s", auth["id"], auth["username"])
     return {"message": "Password changed successfully"}
+
+
+# ============================================
+# Cooking preferences (catch-up Task 12; ported from pantrypal_premium 6d1214c)
+# ============================================
+
+def _short_words(values, what: str):
+    if values is None:
+        return values
+    if len(values) > 30:
+        raise ValueError(f"Up to 30 {what}")
+    out = []
+    for v in values:
+        v = str(v).strip()
+        if not v or len(v) > 40:
+            raise ValueError(f"Each of the {what} is 1 to 40 characters")
+        out.append(v)
+    return out
+
+
+class CookingPreferencesUpdate(BaseModel):
+    dietary: Optional[list] = None
+    allergens: Optional[list] = None
+    cuisines: Optional[list] = None
+    skill_level: Optional[str] = Field(None, max_length=20)
+    max_cook_time: Optional[int] = Field(None, ge=1, le=1440)
+
+    @field_validator("dietary", "allergens", "cuisines")
+    @classmethod
+    def _lists(cls, v, info):
+        return _short_words(v, info.field_name)
+
+
+def _prefs_dict(prefs) -> dict:
+    if not prefs:
+        return {"dietary": [], "allergens": [], "cuisines": [], "skill_level": None, "max_cook_time": None}
+    return {"dietary": prefs.dietary or [], "allergens": prefs.allergens or [], "cuisines": prefs.cuisines or [],
+            "skill_level": prefs.skill_level, "max_cook_time": prefs.max_cook_time}
+
+
+@router.get("/api/user/cooking-preferences")
+async def get_cooking_preferences(current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Your own allergens and diet. The meal planner leaves out recipes with anyone's allergen."""
+    from ..models import UserCookingPreferences
+    return _prefs_dict(db.query(UserCookingPreferences).filter(UserCookingPreferences.user_id == current_user.id).first())
+
+
+@router.put("/api/user/cooking-preferences")
+async def update_cooking_preferences(body: CookingPreferencesUpdate, current_user=Depends(get_current_user),
+                                     db: Session = Depends(get_db)):
+    from datetime import datetime as _dt
+    from ..models import User as UserModel, UserCookingPreferences
+    if db.get(UserModel, current_user.id) is None:
+        # Sign-in off, or an API key: there is no person to keep these for.
+        raise HTTPException(status_code=400, detail="Sign in to save your allergies and diet.")
+    prefs = db.query(UserCookingPreferences).filter(UserCookingPreferences.user_id == current_user.id).first()
+    if not prefs:
+        prefs = UserCookingPreferences(user_id=current_user.id)
+        db.add(prefs)
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(prefs, field, value)
+    prefs.updated_at = _dt.utcnow()
+    db.commit()
+    db.refresh(prefs)
+    return _prefs_dict(prefs)

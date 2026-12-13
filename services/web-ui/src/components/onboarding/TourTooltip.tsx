@@ -1,11 +1,14 @@
 // Ported from pantrypal_premium 6d1214c: services/web-ui/src/components/onboarding/TourTooltip.tsx, without the
-// language and dietary pickers.
-import React from 'react';
+// language picker. The dietary picker came back with the meal planner (catch-up Task 12).
+import React, { useEffect, useState } from 'react';
+import { getCookingPreferences, updateCookingPreferences } from '../../api';
+import { ALLERGEN_CHOICES, DIET_CHOICES } from '../../utils/cookingOptions';
 import { stepsForWidth } from './tourSteps';
 import { useTheme } from '../../context/ThemeContext';
 import { getColors } from '../../colors';
 
 const TOOLTIP_WIDTH = 280;
+const TOOLTIP_WIDTH_ASK = 340;
 const TOOLTIP_HEIGHT = 200;
 const GAP = 14;
 
@@ -23,7 +26,7 @@ export default function TourTooltip({ step, total, spotRect, onNext, onPrev, onG
   const { isDark, highContrast } = useTheme();
   const colors = getColors(isDark, highContrast);
   const s = stepsForWidth(window.innerWidth)[step];
-  const width = TOOLTIP_WIDTH;
+  const width = s?.ask === 'diet' ? TOOLTIP_WIDTH_ASK : TOOLTIP_WIDTH;
   const { top: sTop, left: sLeft, width: sW, height: sH } = spotRect;
 
   const vw = window.innerWidth;
@@ -110,6 +113,8 @@ export default function TourTooltip({ step, total, spotRect, onNext, onPrev, onG
         {s.body}
       </div>
 
+      {s.ask === 'diet' && <DietPicker colors={colors} />}
+
       {/* Footer */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Pip dots */}
@@ -154,3 +159,55 @@ export default function TourTooltip({ step, total, spotRect, onNext, onPrev, onG
   );
 }
 
+
+
+/**
+ * The allergies-and-diet ask (hosted's, with the options the planner can check). Saves on every tap rather than behind
+ * a button: the step is skippable, and a selection that vanished because someone pressed Skip would be worse than no
+ * question. Loads what is set first, so replaying the tour shows it.
+ */
+function DietPicker({ colors }: { colors: ReturnType<typeof getColors> }) {
+  const [dietary, setDietary] = useState<string[]>([]);
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    getCookingPreferences()
+      .then((p) => { setDietary(p.dietary || []); setAllergens(p.allergens || []); })
+      .catch(() => { /* first run, or offline: an empty slate is right */ })
+      .finally(() => setReady(true));
+  }, []);
+
+  const toggle = (list: string[], set: (v: string[]) => void, key: 'dietary' | 'allergens', value: string) => {
+    const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+    set(next);
+    // Fire and forget: a failed save is fixable in Settings and must not block the tour.
+    updateCookingPreferences({ [key]: next }).catch(() => {});
+  };
+
+  const row = (label: string, options: [string, string][], selected: string[], set: (v: string[]) => void, key: 'dietary' | 'allergens') => (
+    <div role="group" aria-label={label} style={{ marginBottom: '10px' }}>
+      <div style={{ fontSize: '12px', fontWeight: 700, color: colors.textSecondary, marginBottom: '6px' }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+        {options.map(([value, text]) => {
+          const on = selected.includes(value);
+          return (
+            <button key={value} type="button" aria-pressed={on} onClick={() => toggle(selected, set, key, value)}
+              style={{ minHeight: 32, padding: '5px 9px', borderRadius: '999px', cursor: 'pointer', border: `1px solid ${on ? colors.primary : colors.border}`,
+                background: on ? colors.primary : 'transparent', color: on ? colors.onPrimary : colors.textSecondary, fontSize: '12px', fontWeight: 600, fontFamily: 'inherit' }}>
+              {text}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  if (!ready) return null;
+  return (
+    <div style={{ marginBottom: '14px' }}>
+      {row('Allergies', ALLERGEN_CHOICES, allergens, setAllergens, 'allergens')}
+      {row('Diet', DIET_CHOICES, dietary, setDietary, 'dietary')}
+    </div>
+  );
+}

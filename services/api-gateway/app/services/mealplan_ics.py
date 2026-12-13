@@ -25,19 +25,59 @@ from typing import Iterable, Optional
 PRODID = "-//PalStack//PantryPal Meal Plan//EN"
 
 # slot -> ((hour, minute), duration in minutes). Wall-clock defaults; a later
-# per-pantry setting can override these without touching the format code.
+# household setting can override these without touching the format code.
 SLOT_TIMES = {
     "breakfast": ((8, 0), 30),
     "lunch": ((12, 30), 45),
     "dinner": ((18, 30), 60),
     "snack": ((15, 30), 15),
 }
+DEFAULT_MEAL_TIMES = {"breakfast": "08:00", "lunch": "12:30", "dinner": "18:30", "snack": "15:30"}
 SLOT_LABELS = {
     "breakfast": "Breakfast",
     "lunch": "Lunch",
     "dinner": "Dinner",
     "snack": "Snack",
 }
+
+
+def normalize_meal_times(raw: Optional[dict]) -> dict:
+    """Validate the household's meal times and fill any missing slot from the defaults.
+
+    Accepts a mapping of slot -> "HH:MM". Raises ValueError (with a message safe to
+    show) on an unknown slot, a malformed or out-of-range time, or two slots set to
+    the same minute. None or {} gives the defaults.
+    """
+    out = dict(DEFAULT_MEAL_TIMES)
+    for slot, value in (raw or {}).items():
+        if slot not in DEFAULT_MEAL_TIMES:
+            raise ValueError(f"Unknown meal: {slot}")
+        if not isinstance(value, str) or len(value) != 5 or value[2] != ":" \
+                or not (value[:2].isdigit() and value[3:].isdigit()):
+            raise ValueError(f"{SLOT_LABELS[slot]} needs a time like 18:30")
+        hour, minute = int(value[:2]), int(value[3:])
+        if hour > 23 or minute > 59:
+            raise ValueError(f"{SLOT_LABELS[slot]} needs a time between 00:00 and 23:59")
+        out[slot] = f"{hour:02d}:{minute:02d}"
+    if len(set(out.values())) != len(out):
+        raise ValueError("Each meal needs its own time")
+    return out
+
+
+def normalize_hhmm(value: Optional[str]) -> Optional[str]:
+    """One "HH:MM" time, zero-padded; None or "" clears it. Raises ValueError with a message safe to show."""
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str) or len(value) != 5 or value[2] != ":" or not (value[:2].isdigit() and value[3:].isdigit()):
+        raise ValueError("A reminder needs a time like 17:30")
+    hour, minute = int(value[:2]), int(value[3:])
+    if hour > 23 or minute > 59:
+        raise ValueError("A reminder needs a time between 00:00 and 23:59")
+    return f"{hour:02d}:{minute:02d}"
+
+
+def _hhmm(value: str) -> tuple:
+    return int(value[:2]), int(value[3:])
 
 
 def escape_text(value: str) -> str:
@@ -93,6 +133,8 @@ def _sequence(updated_at: Optional[datetime]) -> int:
 
 def _description(entry: dict) -> str:
     lines = []
+    if entry.get("cue"):
+        lines.append(f"When: {entry['cue']}")
     if entry.get("servings"):
         lines.append(f"Serves {entry['servings']}")
     if entry.get("notes"):
@@ -102,10 +144,12 @@ def _description(entry: dict) -> str:
     return "\n".join(lines)
 
 
-def build_event(entry: dict, now: datetime) -> list:
+def build_event(entry: dict, now: datetime, slot_times: Optional[dict] = None) -> list:
     """One VEVENT as a list of unfolded content lines."""
     slot = entry.get("slot") or "dinner"
     (hour, minute), minutes = SLOT_TIMES.get(slot, SLOT_TIMES["dinner"])
+    if slot_times and slot_times.get(slot):
+        hour, minute = _hhmm(slot_times[slot])
     start = entry["plan_date"]
     start_dt = datetime(start.year, start.month, start.day, hour, minute)
     end_dt = start_dt + timedelta(minutes=minutes)
@@ -126,6 +170,19 @@ def build_event(entry: dict, now: datetime) -> list:
     description = _description(entry)
     if description:
         lines.append(f"DESCRIPTION:{escape_text(description)}")
+    if entry.get("remind_time"):
+        # ONE reminder. Times here are floating (no time zone), and an absolute alarm must be UTC, so the alarm is
+        # RELATIVE to the event's start: the calendar app places it correctly in the viewer's own zone.
+        rh, rm = _hhmm(entry["remind_time"])
+        offset = (rh * 60 + rm) - (start_dt.hour * 60 + start_dt.minute)
+        trigger = f"-PT{-offset}M" if offset <= 0 else f"PT{offset}M"
+        lines += [
+            "BEGIN:VALARM",
+            "ACTION:DISPLAY",
+            f"DESCRIPTION:{escape_text(title)}",
+            f"TRIGGER;RELATED=START:{trigger}" if offset > 0 else f"TRIGGER:{trigger}",
+            "END:VALARM",
+        ]
     lines.append("END:VEVENT")
     return lines
 
@@ -136,6 +193,7 @@ def build_ics(
     name: str = "PantryPal meal plan",
     now: Optional[datetime] = None,
     refresh_hours: Optional[int] = None,
+    slot_times: Optional[dict] = None,
 ) -> str:
     """Render entries as a complete VCALENDAR document (CRLF line endings).
 
@@ -156,7 +214,7 @@ def build_ics(
         lines.append(f"X-PUBLISHED-TTL:PT{int(refresh_hours)}H")
 
     for entry in sorted(entries, key=lambda e: (e["plan_date"], e.get("slot") or "", e["id"])):
-        lines.extend(build_event(entry, now))
+        lines.extend(build_event(entry, now, slot_times))
 
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold_line(line) for line in lines) + "\r\n"
