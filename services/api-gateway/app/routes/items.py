@@ -2,7 +2,7 @@
 import logging
 
 from fastapi import APIRouter
-from fastapi import HTTPException, Depends, Response, Request
+from fastapi import HTTPException, Depends, Query, Response, Request
 from typing import List, Literal, Optional
 import httpx
 from pydantic import BaseModel, Field, field_validator
@@ -279,6 +279,19 @@ async def get_last_price(item_id: Optional[int] = None, name: Optional[str] = No
         except httpx.HTTPError:
             return {"price": None}
     return r.json() if r.status_code == 200 else {"price": None}
+
+
+@router.get("/api/prices/by-store")
+async def get_prices_by_store(name: str = Query("", max_length=200), auth = Depends(get_current_auth)):
+    """What the household last paid for a thing at each store (the shopping list's Where to get). [] on any failure."""
+    if not name.strip():
+        return {"stores": []}
+    async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
+        try:
+            r = await client.get(f"{INVENTORY_SERVICE_URL}/prices/by-store", params={"name": name}, timeout=5.0)
+        except httpx.HTTPError:
+            return {"stores": []}
+    return r.json() if r.status_code == 200 else {"stores": []}
 
 
 class TypedPrice(BaseModel):

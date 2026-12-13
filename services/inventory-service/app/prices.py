@@ -65,6 +65,40 @@ def last_price(db: Session, *, item_id: Optional[int] = None, name: Optional[str
     return None
 
 
+BY_STORE_DAYS = 365
+BY_STORE_MAX = 5
+
+
+def by_store(db: Session, *, name: str, today: date,
+             days: int = BY_STORE_DAYS, limit: int = BY_STORE_MAX) -> list[ItemPriceDB]:
+    """What the household last paid for a thing at each store.
+
+    Matched by name (plurals and case folded, as `last_price`), newest first per store, only the last `days`, at most
+    `limit` stores, newest store first. A row with no store is left out: it cannot say where. Store names are
+    compared without case or spaces, so "Trader Joe's" and "TRADER JOE'S " are one store; the newest spelling is kept.
+    """
+    key = name_key(name)
+    if not key:
+        return []
+    since = date.fromordinal(today.toordinal() - days)
+    rows = (db.query(ItemPriceDB)
+            .filter(ItemPriceDB.name_key == key,
+                    ItemPriceDB.store.isnot(None), ItemPriceDB.bought_on >= since)
+            .order_by(ItemPriceDB.bought_on.desc(), ItemPriceDB.id.desc())
+            .all())
+    seen: set[str] = set()
+    out: list[ItemPriceDB] = []
+    for r in rows:
+        k = " ".join((r.store or "").lower().split())
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        out.append(r)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def view(p: Optional[ItemPriceDB]) -> Optional[dict]:
     if not p:
         return None

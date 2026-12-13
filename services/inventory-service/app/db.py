@@ -39,4 +39,9 @@ def run_migrations():
                              ("opened_on", "DATE"), ("frozen_on", "DATE"), ("prev_state", "VARCHAR"),
                              ("picture_hidden", "BOOLEAN DEFAULT FALSE")):
             conn.execute(text(f"ALTER TABLE items ADD COLUMN IF NOT EXISTS {column} {kind}"))
+        # Store aisles and offline adds (catch-up Task 11): nullable, so existing rows stay "any store", aisle guessed.
+        # NULL client_ids never clash in a unique index, so old rows survive it.
+        for column, kind in (("store_id", "INTEGER"), ("aisle", "VARCHAR"), ("client_id", "VARCHAR(64)")):
+            conn.execute(text(f"ALTER TABLE shopping_list ADD COLUMN IF NOT EXISTS {column} {kind}"))
+        conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ux_shopping_list_client ON shopping_list (client_id)"))
         conn.commit()

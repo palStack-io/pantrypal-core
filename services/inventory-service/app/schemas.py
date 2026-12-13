@@ -1,7 +1,7 @@
 from datetime import datetime, date
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class ItemCreate(BaseModel):
     barcode: Optional[str] = None
@@ -79,6 +79,10 @@ class ShoppingListCreate(BaseModel):
     quantity: int = 1
     notes: Optional[str] = None
     inventory_item_id: Optional[int] = None
+    store_id: Optional[int] = None
+    aisle: Optional[str] = None
+    # Offline adds: the browser's id for this item; sending the same one again returns the first row.
+    client_id: Optional[str] = Field(None, max_length=64)
 
 class ShoppingListUpdate(BaseModel):
     name: Optional[str] = None
@@ -87,6 +91,8 @@ class ShoppingListUpdate(BaseModel):
     quantity: Optional[int] = None
     notes: Optional[str] = None
     checked: Optional[bool] = None
+    store_id: Optional[int] = None
+    aisle: Optional[str] = None
 
 class ShoppingListResponse(BaseModel):
     id: int
@@ -100,6 +106,11 @@ class ShoppingListResponse(BaseModel):
     added_date: datetime
     updated_date: datetime
     checked_date: Optional[datetime]
+    store_id: Optional[int] = None
+    # The aisle to show: the household's choice when there is one (aisle_set), else the guess from app/aisles.py.
+    aisle: Optional[str] = None
+    aisle_set: bool = False
+    client_id: Optional[str] = None
 
     class Config:
         from_attributes = True
