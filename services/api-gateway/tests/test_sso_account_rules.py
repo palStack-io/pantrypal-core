@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import main, oidc, pg_auth
+from app.routes import auth as auth_routes
 from app.models import Base, PasswordResetToken, User
 
 
@@ -63,7 +64,7 @@ def _login(monkeypatch, claims, registration="false"):
     async def fake_verify(provider, token):
         return claims
 
-    monkeypatch.setattr(main, "verify_id_token", fake_verify)
+    monkeypatch.setattr(auth_routes, "verify_id_token", fake_verify)
     monkeypatch.setenv("ALLOW_REGISTRATION", registration)
     return TestClient(main.app).post("/api/auth/oidc", json={"provider": "apple", "id_token": "t"})
 
@@ -89,7 +90,7 @@ def test_unverified_local_account_is_refused_generically_and_logged(db, monkeypa
     caplog.set_level("WARNING", logger=main.logger.name)
     r = _login(monkeypatch, {"sub": "a4", "email": "bob@example.com", "email_verified": "true"}, "true")
     assert r.status_code == 403
-    assert r.json()["detail"] == main.SSO_REFUSED_DETAIL
+    assert r.json()["detail"] == auth_routes.SSO_REFUSED_DETAIL
     assert "account u2 already uses the address" in caplog.text
     assert pg_auth.find_oidc_connection("apple", "a4") is None
     assert db.query(User).filter(User.email == "bob@example.com").count() == 1
@@ -99,13 +100,13 @@ def test_refusal_does_not_say_whether_an_account_exists(db, monkeypatch):
     taken = _login(monkeypatch, {"sub": "a5", "email": "bob@example.com", "email_verified": "true"})
     missing = _login(monkeypatch, {"sub": "a6", "email": "nobody@example.com", "email_verified": "true"})
     assert taken.status_code == missing.status_code == 403
-    assert taken.json() == missing.json() == {"detail": main.SSO_REFUSED_DETAIL}
+    assert taken.json() == missing.json() == {"detail": auth_routes.SSO_REFUSED_DETAIL}
 
 
 def test_unverified_provider_claim_does_not_join_a_verified_account(db, monkeypatch):
     r = _login(monkeypatch, {"sub": "a7", "email": "ann@example.com", "email_verified": "false"}, "true")
     assert r.status_code == 403
-    assert r.json()["detail"] == main.SSO_REFUSED_DETAIL
+    assert r.json()["detail"] == auth_routes.SSO_REFUSED_DETAIL
     assert pg_auth.find_oidc_connection("apple", "a7") is None
 
 
@@ -131,7 +132,7 @@ def test_email_change_stops_old_reset_links(db):
 
 def test_self_registration_without_email_leaves_the_address_unverified(db, monkeypatch):
     monkeypatch.setenv("ALLOW_REGISTRATION", "true")
-    monkeypatch.setattr(main, "is_email_configured", lambda: False)
+    monkeypatch.setattr(auth_routes, "is_email_configured", lambda: False)
     r = TestClient(main.app).post("/api/auth/register", json={
         "username": "carl", "password": "Carl-password-123", "email": "carl@example.com"})
     assert r.status_code == 200, r.text

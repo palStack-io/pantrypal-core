@@ -12,4 +12,4 @@ def _default(path):
 
 
 def test_shown_demo_password_matches_created_one():
-    assert _default("app/main.py") == _default("init_demo_data.py")
+    assert _default("app/routes/auth.py") == _default("init_demo_data.py")

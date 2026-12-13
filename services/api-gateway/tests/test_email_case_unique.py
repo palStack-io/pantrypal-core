@@ -16,6 +16,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import email_index, main, pg_auth
+from app.routes import auth as auth_routes
 from app.models import Base, User
 
 
@@ -95,7 +96,7 @@ def _sso(monkeypatch, claims, registration="false"):
     async def fake_verify(provider, token):
         return claims
 
-    monkeypatch.setattr(main, "verify_id_token", fake_verify)
+    monkeypatch.setattr(auth_routes, "verify_id_token", fake_verify)
     monkeypatch.setenv("ALLOW_REGISTRATION", registration)
     return TestClient(main.app).post("/api/auth/oidc", json={"provider": "apple", "id_token": "t"})
 
