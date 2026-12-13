@@ -95,7 +95,7 @@ async def _inventory_stats() -> dict:
             location_counts: dict[str, int] = {}
             category_counts: dict[str, int] = {}
             for item in items:
-                total_quantity += item.get("quantity", 0)
+                total_quantity += item.get("quantity") or 0   # an old row can have no quantity
                 if item.get("manually_added"):
                     manually_added += 1
 

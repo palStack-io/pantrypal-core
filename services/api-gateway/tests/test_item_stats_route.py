@@ -13,6 +13,7 @@ ITEMS = [
     {"quantity": 2, "location": "Fridge", "category": "Dairy", "expiry_date": "2000-01-01", "manually_added": True},
     {"quantity": 1, "location": "Fridge", "category": None, "expiry_date": None},
     {"quantity": 3, "location": "Pantry", "category": "Dry", "expiry_date": "2999-01-01"},
+    {"quantity": None, "location": None, "category": None, "expiry_date": None},   # an old row with no quantity
 ]
 
 
@@ -53,8 +54,8 @@ def test_item_stats_has_hosted_shape(client):
     r = client.get("/api/items/stats", headers={"Authorization": "Bearer t"})
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["total"] == 3 and body["total_quantity"] == 6
-    assert body["expired"] == 1 and body["no_date"] == 1 and body["fresh"] == 1 and body["expiring_soon"] == 0
+    assert body["total"] == 4 and body["total_quantity"] == 6
+    assert body["expired"] == 1 and body["no_date"] == 2 and body["fresh"] == 1 and body["expiring_soon"] == 0
     assert body["manually_added"] == 1
     assert body["locations"][0] == {"name": "Fridge", "count": 2}
     assert {c["name"] for c in body["categories"]} == {"Dairy", "Dry"}
