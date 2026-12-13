@@ -72,7 +72,7 @@ export function CookModal({ recipe, rows, colors, onClose, onDone, servings }: {
       const result = await cookRecipeWithInventory(recipe.id, canReduce && reduce, servings);
       const taken = (result?.deducted ?? []).map((d: { name?: string | null }) => d.name).filter(Boolean) as string[];
       onDone(result?.pantry_unreachable ? "The pantry couldn't be reached, so nothing was taken out."
-        : result?.failed && !taken.length ? "Nothing could be taken out of the pantry."
+        : result?.failed && !(result?.deducted ?? []).length ? "Nothing could be taken out of the pantry."
         : result?.failed ? "Some items couldn't be taken out of the pantry." : undefined, taken);
     } catch (err) {
       console.error('Cook failed:', err);
