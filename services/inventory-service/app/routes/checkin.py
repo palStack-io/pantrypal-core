@@ -1,8 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import checkin as C
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/checkin")
 
 
 class CookedUse(BaseModel):
-    quantity: int = 1
+    quantity: int = Field(default=1, ge=1, le=1000)
     user_id: Optional[str] = None
 
 
@@ -41,7 +41,8 @@ async def list_due(db: Session = Depends(get_db)):
 @router.get("/week")
 async def this_week(start: Optional[date] = None, db: Session = Depends(get_db)):
     """The pantry's "used in time" week (roadmap 5e). `start` is any day of the week wanted; default this week."""
-    return C.week(db, C.week_start(start or date.today()))
+    # The week is UTC, like the answers' created_at: a local date put Sunday evening answers in the wrong week.
+    return C.week(db, C.week_start(start or datetime.utcnow().date()))
 
 
 @router.post("/cooked/{item_id}")

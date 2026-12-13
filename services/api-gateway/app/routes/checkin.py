@@ -8,7 +8,7 @@ from typing import Optional
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..auth import get_current_auth, require_write_scope
 from ..gateway_common import INVENTORY_SERVICE_URL, _INTERNAL_HEADERS
@@ -24,7 +24,7 @@ class CheckinAnswer(BaseModel):
 
 
 class CookedUse(BaseModel):
-    quantity: int = 1
+    quantity: int = Field(default=1, ge=1, le=1000)
 
 
 @router.get("/checkin")
@@ -36,7 +36,7 @@ async def get_checkin(auth = Depends(get_current_auth)):
             return response.json()
     except httpx.HTTPError as e:
         logger.error("Inventory service error: %s", e)
-        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
 
 
 @router.get("/checkin/week")
@@ -46,11 +46,14 @@ async def get_checkin_week(start: Optional[str] = None, auth = Depends(get_curre
     try:
         async with httpx.AsyncClient(headers=_INTERNAL_HEADERS) as client:
             response = await client.get(f"{INVENTORY_SERVICE_URL}/checkin/week", params=params, timeout=5.0)
-            response.raise_for_status()
-            week = response.json()
     except httpx.HTTPError as e:
         logger.error("Inventory service error: %s", e)
-        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
+    if response.status_code == 422:
+        raise HTTPException(status_code=422, detail="start must be a date (YYYY-MM-DD)")
+    if response.status_code >= 400:
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
+    week = response.json()
     week.pop("by_person", None)
     # Core has no per-person switch for the weekly card; the browser can hide it on its own.
     return {**week, "people": [], "enabled": True}
@@ -62,14 +65,18 @@ async def _post(path: str, body: dict):
             response = await client.post(f"{INVENTORY_SERVICE_URL}{path}", json=body, timeout=5.0)
         except httpx.HTTPError as e:
             logger.error("Inventory service error: %s", e)
-            raise HTTPException(status_code=500, detail="Inventory service unavailable")
+            raise HTTPException(status_code=503, detail="Inventory service unavailable")
     if response.status_code == 409:
         # a use-by date is never "still good": the app shows why
-        raise HTTPException(status_code=409, detail=response.json().get("detail", "refused"))
+        try:
+            detail = response.json().get("detail", "refused")
+        except ValueError:
+            detail = "refused"
+        raise HTTPException(status_code=409, detail=detail)
     if response.status_code in (400, 404, 422):
         raise HTTPException(status_code=400 if response.status_code == 422 else response.status_code, detail="Could not save that answer")
     if response.status_code >= 400:
-        raise HTTPException(status_code=500, detail="Inventory service unavailable")
+        raise HTTPException(status_code=503, detail="Inventory service unavailable")
     return response.json()
 
 

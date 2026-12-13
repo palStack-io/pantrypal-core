@@ -91,6 +91,12 @@ def test_checkin_never_keeps_a_use_by_item(client):
     assert client.post(f"/checkin/{iid}", json={"outcome": "tossed"}).json()["outcome"] == "tossed"
 
 
+def test_cooking_needs_at_least_one(client):
+    iid = client.post("/items", json={"name": "Rice", "quantity": 2}).json()["id"]
+    assert client.post(f"/checkin/cooked/{iid}", json={"quantity": 0}).status_code == 422
+    assert client.post(f"/checkin/cooked/{iid}", json={"quantity": 1}).json()["left"] == 1
+
+
 def test_checkin_empty_pantry(client):
     assert client.get("/checkin").json() == {"count": 0, "items": []}
     w = client.get("/checkin/week").json()
