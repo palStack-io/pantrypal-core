@@ -3,7 +3,7 @@ import { T } from './tokens';
 import { useReducedMotion } from './provider';
 
 /**
- * Numbers count up on arrival (palStack house rule, Harun 2026-11-21; from pantryPal's CountUp): T.moves.count
+ * Numbers count up on arrival (palStack house rule since 2026-11-21; from pantryPal's CountUp): T.moves.count
  * duration on an ease-out curve, from 0 on arrival and from the old value when it changes. Reduced motion shows the
  * final value from the first frame. Under a test runner the value is final at once too, so other tests never wait
  * for frames; a test of the count itself opts in with setCountInTests(true).
