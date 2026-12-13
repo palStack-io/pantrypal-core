@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, Date
+from sqlalchemy import Column, Integer, String, DateTime, Boolean, Date, Float
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
@@ -21,6 +21,29 @@ class ItemDB(Base):
     qr_label_generated = Column(Boolean, default=False)
     added_date = Column(DateTime, default=datetime.utcnow)
     updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    # Amounts and dates (ported from hosted pantryPal): what one of it is, which kind of date it carries and where the
+    # date came from, the FoodKeeper product an estimate matched, opened and frozen days, and what the last "Opened it"
+    # or "Moved to the freezer" changed (prev_state), so one tap can undo it.
+    unit = Column(String, nullable=True)
+    package_quantity = Column(Float, nullable=True)
+    package_unit = Column(String, nullable=True)
+    date_kind = Column(String, nullable=True)          # best_before | use_by
+    date_source = Column(String, nullable=True)        # printed | estimate | opened | freezer | typed
+    foodkeeper_id = Column(Integer, nullable=True)
+    opened_on = Column(Date, nullable=True)
+    frozen_on = Column(Date, nullable=True)
+    prev_state = Column(String, nullable=True)
+
+    @property
+    def undo_action(self):
+        """"opened" or "frozen" when the last of those can still be undone."""
+        if not self.prev_state:
+            return None
+        try:
+            import json
+            return json.loads(self.prev_state).get("action")
+        except ValueError:
+            return None
 
 class ShoppingListDB(Base):
     __tablename__ = "shopping_list"
@@ -49,3 +72,36 @@ class LocationDB(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, nullable=False)
     emoji = Column(String, default="📍")
+
+
+class ItemPriceDB(Base):
+    """What was paid: one row per purchase, typed or from a list. Integer cents. `name_key` is the normalised name, so
+    "you paid ... last time" finds an item bought again under a new id. (Hosted's table, without the pantry id: Core
+    has one household.)"""
+    __tablename__ = "item_prices"
+    id = Column(Integer, primary_key=True, index=True)
+    item_id = Column(Integer, nullable=True, index=True)
+    name = Column(String, nullable=False)
+    name_key = Column(String, nullable=False, index=True)
+    barcode = Column(String, nullable=True, index=True)
+    store = Column(String, nullable=True)
+    quantity = Column(Integer, nullable=False, default=1)
+    unit_price_cents = Column(Integer, nullable=False)
+    line_total_cents = Column(Integer, nullable=True)
+    currency = Column(String, nullable=False, default="USD")
+    source = Column(String, nullable=False)              # receipt | typed
+    bought_on = Column(Date, nullable=False)
+    user_id = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class CatalogDB(Base):
+    """What a barcode is: the name, brand and category it was saved with, and the FoodKeeper product an estimate for
+    it matched, so a later scan of the same product knows. Product facts only."""
+    __tablename__ = "product_catalog"
+    barcode = Column(String, primary_key=True)
+    name = Column(String, nullable=False)
+    brand = Column(String, nullable=True)
+    category = Column(String, nullable=True)
+    foodkeeper_id = Column(Integer, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

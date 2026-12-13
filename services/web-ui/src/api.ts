@@ -3,7 +3,7 @@ import { clearOfflineData } from './offlineData';
 import { notifySessionExpired } from './authEvents';
 // Every item write tells the side nav and the top bar (they listen for ITEMS_CHANGED_EVENT), as hosted's API does.
 import { emitInventoryChanged } from './utils/inventoryEvents';
-import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats } from './types';
+import type { Item, ShoppingItem, AuthStatus, User, Location, Category, Recipe, RecipeIntegration, ApiKey, InventoryStats, MealPlanEntry, NewMealEntry, ItemStats, DateEstimate, LastPrice, LineEstimate, ConfirmItem } from './types';
 
 const DEFAULT_API_URL = '';
 
@@ -447,3 +447,58 @@ export const getItemStats = async (): Promise<ItemStats> => {
   const response = await api.get<ItemStats>('/api/items/stats');
   return response.data;
 };
+
+
+// ── Dates, estimates, prices and the reviewed list (catch-up Task 4). Ported from pantrypal_premium 6d1214c:
+//    src/api/items.ts and src/api/receipt.ts (the confirm only; Core reads no receipts). ─────────────────────────
+
+export type DateAction = 'opened' | 'frozen' | 'undo-date';
+
+/** `keep_in_fridge`: the new date is FoodKeeper's time for the fridge, and the item is in the pantry. */
+export interface DateChange { item: Item; date_changed: boolean; keep_in_fridge?: boolean }
+
+/** "Opened it", "Moved to the freezer", or undo the last of those. A refusal is a 409 whose detail is the reason code. */
+export const changeItemDate = async (itemId: string | number, action: DateAction): Promise<DateChange> => {
+  const api = createApiInstance();
+  const response = await api.post<DateChange>(`/api/items/${itemId}/${action}`);
+  emitInventoryChanged();
+  return response.data;
+};
+
+/** The last price for an item (by id, then barcode, then name), or null. */
+export const getLastPrice = async (q: { item_id?: number | string; name?: string; barcode?: string }): Promise<LastPrice | null> => {
+  const api = createApiInstance();
+  const response = await api.get<{ price: LastPrice | null }>('/api/prices/last', { params: q });
+  return response.data.price;
+};
+
+/** A price the person typed for this item. */
+export const addTypedPrice = async (itemId: number | string, unitPriceCents: number, store?: string | null): Promise<void> => {
+  const api = createApiInstance();
+  await api.post(`/api/items/${itemId}/price`, { unit_price_cents: unitPriceCents, quantity: 1, store: store || null });
+};
+
+/** USDA FoodKeeper's "about" date for an item being added, or null when we are not sure. */
+export const getDateEstimate = async (name: string, category: string, location: string, signal?: AbortSignal): Promise<DateEstimate | null> => {
+  const api = createApiInstance();
+  const response = await api.get<{ estimate: DateEstimate | null }>('/api/items/date-estimate', { params: { name, category, location }, signal });
+  return response.data.estimate;
+};
+
+/** The "about" price and date for each line of a typed list. */
+export async function estimateLines(lines: { name: string; category?: string; location?: string; barcode?: string }[]):
+  Promise<{ lines: LineEstimate[] }> {
+  const api = createApiInstance();
+  return (await api.post('/api/items/estimates', { lines })).data;
+}
+
+/** Save a reviewed list: new lines are added, lines matched to an item top it up. */
+export async function confirmReceiptScan(
+  items: ConfirmItem[],
+  storeName: string | null = null,
+): Promise<{ added: number; merged: number; item_ids?: string[] }> {
+  const api = createApiInstance();
+  const resp = await api.post('/api/inventory/scan-receipt/confirm', { items, store_name: storeName });
+  emitInventoryChanged();
+  return resp.data;
+}

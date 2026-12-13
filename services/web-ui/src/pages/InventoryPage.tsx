@@ -1,13 +1,16 @@
 import { useDocumentTitle } from '../utils/useDocumentTitle';
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ChevronDown, Grid, List, MoreHorizontal, Plus, Minus, PackageOpen } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronRight, ChevronDown, Grid, List, ListPlus, MoreHorizontal, Plus, Minus, PackageOpen } from 'lucide-react';
 import ItemCard from '../components/ItemCard';
 import FilterPanel from '../components/FilterPanel';
 import BulkActions from '../components/BulkActions';
 import { InventorySkeleton } from '../components/SkeletonLoader';
 import Alert from '../components/Alert';
 import EditItemModal from '../components/EditItemModal';
+import ItemPage, { type EditFocus } from '../components/items/ItemPage';
+import AddItemModal from '../components/AddItemModal';
+import TypedListModal from '../components/TypedListModal';
 import { claimNudge } from '../motion/nudge';
 import QRLabelModal from '../components/QRLabelModal';
 import { useToast } from '../components/Toast';
@@ -16,7 +19,7 @@ import { getColors, spacing, borderRadius, getFreshness } from '../colors';
 import { useItems } from '../hooks/useItems';
 import { useTheme } from '../context/ThemeContext';
 import { useLocations } from '../hooks/useLocations';
-import { exportItemsCSV } from '../api';
+import { exportItemsCSV, createLocation, createCategory } from '../api';
 import { sortByExpiry, getExpiryStatus, formatDate, formatShortDate, getFreshnessState } from '../utils/dateUtils';
 import { getEmojiForCategory, getEmojiForLocation } from '../defaults';
 import type { Item, User } from '../types';
@@ -73,7 +76,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   const toast = useToast();
   const navigate = useNavigate();
   const dialog = useDialog();
-  const { items, loading, loaded, error, removeItems, editItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
+  const { items, loading, loaded, error, removeItems, editItem, addItem, page, totalPages, total, goToPage, refresh, updateFilters } = useItems();
 
   // One calm pulse for the first item that is about to go off, once per session (motion/nudge.ts).
   const [nudgeId, setNudgeId] = useState<Item['id'] | null>(null);
@@ -87,7 +90,15 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
     const target = items.find((i) => getExpiryStatus(i.expiry_date) === 'critical');
     if (target && claimNudge()) setNudgeId(target.id);
   }, [items]);
-  const { locations, categories, categoryObjects, locationEmoji, categoryEmoji } = useLocations();
+  const { locations, categories, categoryObjects, locationEmoji, categoryEmoji, refreshLocations, refreshCategories } = useLocations();
+  const handleCreateLocation = async (name: string) => {
+    try { await createLocation(name); await refreshLocations(); }
+    catch { toast.error(`Could not add the location "${name}"`); }
+  };
+  const handleCreateCategory = async (name: string) => {
+    try { await createCategory(name); await refreshCategories(); }
+    catch { toast.error(`Could not add the category "${name}"`); }
+  };
 
   const [filters, setFilters] = useState<SidebarFilters>({ expiryStatus: 'all' });
 
@@ -123,7 +134,24 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
   // A card opens the item's page (option B, 2026-12-08); "Edit everything" there, or Edit in a menu, opens the form.
   // The page reads its item from the list so a change made in it shows at once.
   // Core: the item page arrives with catch-up Task 4; until then a card opens the edit form.
-  const [editing, setEditing] = useState<{ item: Item } | null>(null);
+  // A card opens the item's page; "Edit everything" there, or Edit in a menu, opens the form. The page reads its item
+  // from the list so a change made in it shows at once.
+  const [openItem, setOpenItem] = useState<Item | null>(null);
+  const [editing, setEditing] = useState<{ item: Item; focus?: EditFocus } | null>(null);
+  const liveOpen = openItem ? (items.find(i => i.id === openItem.id) ?? openItem) : null;
+  // `?add=1` is how /add gets here; consumed at once so a refresh does not reopen the form.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showAddModal, setShowAddModal] = useState(() => searchParams.get('add') === '1');
+  useEffect(() => {
+    if (searchParams.get('add') === '1') {
+      setShowAddModal(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('add');
+      setSearchParams(next, { replace: true });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  const [typedListOpen, setTypedListOpen] = useState(false);
   const liveEditing = editing ? (items.find(i => i.id === editing.item.id) ?? editing.item) : null;
   const [qrLabelItem, setQrLabelItem] = useState<Item | null>(null);
   const phone = useMediaQuery('(max-width: 639px)');
@@ -294,7 +322,7 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
                   {groupItems.map((item, i) => (
                     <ItemCard key={item._key ?? item.id} item={item} hidePlace={groupBy === 'location'} nudge={item.id === nudgeId} isSelected={selectedItems.has(item.id)} onSelect={handleSelect}
                       style={stagger(i)}
-                      onOpen={() => crossfade(() => setEditing({ item }))} onEdit={() => crossfade(() => setEditing({ item }))} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} onChanged={refresh} />
+                      onOpen={() => crossfade(() => setOpenItem(item))} onEdit={() => crossfade(() => setEditing({ item }))} onDelete={() => handleDeleteItem([item.id])} onQRLabel={(item) => setQrLabelItem(item)} onQuantityChange={(id, qty) => editItem(id, { quantity: qty })} onChanged={refresh} />
                   ))}
                 </div>
               ) : (
@@ -387,8 +415,10 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
         <div style={{ display: 'contents', ['--ui-accent' as string]: colors.primary, ['--ui-on-accent' as string]: colors.onPrimary, ['--ui-surface' as string]: colors.card, ['--ui-ink' as string]: colors.textPrimary, ['--ui-line' as string]: colors.border }}>
           <FabMenu
             primaryId="tour-add-item"
-            primary={{ id: 'add', label: "Add item", icon: <Plus size={18} strokeWidth={2.5} />, onSelect: () => navigate('/add') }}
-            actions={[]}   /* Type a list joins with catch-up Task 4; receipt scanning is hosted-only */
+            primary={{ id: 'add', label: "Add item", icon: <Plus size={18} strokeWidth={2.5} />, onSelect: () => setShowAddModal(true) }}
+            actions={[
+              { id: 'typed-list', label: "Type a list", icon: <ListPlus size={18} />, onSelect: () => setTypedListOpen(true) },
+            ]}
             moreLabel="More ways to add"
           />
         </div>
@@ -407,7 +437,33 @@ export function InventoryPage({ sidebarFilters = {}, currentUser }: InventoryPag
         />
       )}
 
-      {editing && liveEditing && <EditItemModal item={liveEditing} onClose={() => crossfade(() => setEditing(null))} onSave={editItem} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
+      {showAddModal && (
+        <AddItemModal
+          onClose={() => setShowAddModal(false)}
+          onAdd={addItem}
+          locations={locations}
+          categories={categories}
+          categoryObjects={categoryObjects}
+          onQRRequest={(item) => setQrLabelItem(item)}
+          onCreateLocation={handleCreateLocation}
+          onCreateCategory={handleCreateCategory}
+        />
+      )}
+      {liveOpen && !editing && (
+        <ItemPage item={liveOpen} onClose={() => crossfade(() => setOpenItem(null))} onEditAll={(focus) => crossfade(() => setEditing({ item: liveOpen, focus }))}
+          onSave={editItem} onChanged={refresh} locations={locations} categories={categories} />
+      )}
+      <TypedListModal
+        isOpen={typedListOpen}
+        onClose={() => setTypedListOpen(false)}
+        onSuccess={(added, merged) => {
+          setTypedListOpen(false);
+          refresh();
+          const words = (n: number) => (n === 1 ? `${n} item` : `${n} items`);
+          toast.success(merged > 0 ? `Added ${words(added)}, topped up ${words(merged)}` : `Added ${words(added)}`);
+        }}
+      />
+      {editing && liveEditing && <EditItemModal item={liveEditing} focus={editing.focus} onClose={() => crossfade(() => setEditing(null))} onSave={editItem} onDateChanged={refresh} locations={locations} categories={categories} categoryObjects={categoryObjects} />}
       {qrLabelItem && <QRLabelModal item={qrLabelItem} onClose={() => setQrLabelItem(null)} />}
     </div>
   );

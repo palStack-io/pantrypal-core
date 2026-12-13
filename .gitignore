@@ -4,6 +4,8 @@
 # Data & Databases (User Data)
 # ===================================
 data/
+# Shipped reference data (USDA FoodKeeper and the like), not runtime data
+!services/inventory-service/app/data/
 backups/
 *.db
 *.db-journal

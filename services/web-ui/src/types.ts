@@ -42,7 +42,10 @@ export interface ShoppingItem {
   name: string;
   quantity?: number;
   checked: boolean;
+  category?: string | null;
+  brand?: string | null;
   notes?: string | null;
+  inventory_item_id?: number | null;
   created_at?: string;
 }
 
@@ -223,4 +226,79 @@ export interface ItemStats {
   manually_added?: number;
   locations: ItemFacet[];
   categories: ItemFacet[];
+}
+
+
+/** USDA FoodKeeper's "about" date for an item (GET /api/items/date-estimate). Ported from pantrypal_premium 6d1214c. */
+export interface DateEstimate {
+  product: { id: number; name: string; sub?: string | null; name_es?: string | null; sub_es?: string | null };
+  place: 'pantry' | 'fridge' | 'freezer';
+  days?: [number, number];
+  package?: boolean;
+  expiry_date?: string | null;
+  source?: string;
+}
+
+/** What was paid last time (GET /api/prices/last). */
+export interface LastPrice {
+  unit_price_cents: number;
+  quantity: number;
+  line_total_cents?: number | null;
+  currency: string;
+  store?: string | null;
+  source: 'receipt' | 'typed';
+  bought_on: string;
+}
+
+/** One line's "about" price and date (POST /api/items/estimates). Core has no shared pool or US-average prices. */
+export interface LineEstimate {
+  price: { cents: number; unit: string | null; source: 'receipt' | 'yours'; as_of: string } | null;
+  date: { expiry_date: string | null; source: 'foodkeeper' | 'receipt' | 'category' | 'package'; rough: boolean; foodkeeper_id: number | null } | null;
+  /** The category and place the estimate assumed (typed lines): shown and saved with the line. */
+  category?: string;
+  location?: string;
+}
+
+/** One reviewed line to save (POST /api/inventory/scan-receipt/confirm). */
+export interface ConfirmItem {
+  name: string;
+  brand: string | null;
+  category: string;
+  quantity: number;
+  unit?: string | null;
+  package_quantity?: number | null;
+  package_unit?: string | null;
+  expiry_date: string | null;
+  location?: string;
+  action: 'add' | 'merge';
+  merge_target_id?: number | null;
+  line_total_cents?: number | null;
+  price_quantity?: number | null;
+  price_source?: 'receipt' | 'typed' | null;
+  date_source?: 'estimate' | 'typed' | null;
+  date_kind?: 'best_before' | 'use_by' | null;
+  foodkeeper_id?: number | null;
+  barcode?: string | null;
+}
+
+/** One line on the review list before it is saved (typed list, barcode run). */
+export interface ScannedItem {
+  name: string;
+  brand: string | null;
+  category: string;
+  quantity: number;
+  unit?: string | null;
+  package_quantity?: number | null;
+  package_unit?: string | null;
+  expiry_date: string | null;
+  duplicate_of: number | null;
+  line_total_cents?: number | null;
+  price_quantity?: number | null;
+  price_source?: 'receipt' | 'typed' | null;
+  location?: string | null;
+  estimate?: LineEstimate | null;
+  date_source?: 'estimate' | 'typed' | null;
+  date_kind?: 'best_before' | 'use_by' | null;
+  foodkeeper_id?: number | null;
+  barcode?: string | null;
 }
