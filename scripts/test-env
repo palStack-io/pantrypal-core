@@ -1,11 +1,11 @@
 #!/bin/sh
 # scripts/test-env: start this repo's throwaway test database and run its tests, the same way for a person or an agent.
-# One copy per repo from the monorepo's tools/test-env/test-env.template.sh; only the block below differs between repos.
+# Only the block below is specific to this repository.
 #   scripts/test-env           start the database (if needed) and run the whole suite
 #   scripts/test-env test ARGS run the suite with extra arguments (passed to the test command)
 #   scripts/test-env up        only start the database and print TEST_DATABASE_URL
 #   scripts/test-env down      stop and remove the database (it is --rm: nothing is kept)
-# A TEST_DATABASE_URL already set in the environment wins: no container is started (CI, the palStack builder).
+# A TEST_DATABASE_URL already set in the environment wins: no container is started (CI).
 set -e
 # ---- per repo -------------------------------------------------------------------------------------------------------
 NAME=pantrypal-core-test-db                 # container name

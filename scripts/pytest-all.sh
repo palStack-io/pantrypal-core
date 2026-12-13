@@ -5,6 +5,7 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="${PYTHON:-python3}"
+case "$PY" in */*) PY="$(cd "$(dirname "$PY")" && pwd)/$(basename "$PY")" ;; esac   # a relative venv path, before any cd
 PG_TEST_URL="${PG_TEST_URL:-${TEST_DATABASE_URL:-}}"
 if [ -n "$PG_TEST_URL" ]; then export PG_TEST_URL PG_TEST_REQUIRED=1; fi
 echo "== api-gateway"
