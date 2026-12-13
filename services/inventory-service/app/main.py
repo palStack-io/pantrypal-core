@@ -9,7 +9,7 @@ from app.categorize import CATEGORIES_SEED, auto_categorize
 from app.csv_export import escape_csv_field, generate_csv_content
 from app.db import SessionLocal, engine, get_db, run_migrations
 from app.models import Base, CategoryDB, ItemDB, LocationDB, ShoppingListDB
-from app.routes import categories, items, locations, misc, shopping
+from app.routes import categories, items, locations, misc, prices, shopping
 from app.scheduler import start_backup_scheduler
 from app.seed import DEMO_INVENTORY_ITEMS, DEMO_MODE, LOCATIONS_SEED, seed_categories, seed_demo_inventory, seed_locations
 
@@ -35,6 +35,7 @@ app.include_router(items.router)
 app.include_router(locations.router)
 app.include_router(categories.router)
 app.include_router(shopping.router)
+app.include_router(prices.router)
 
 
 @app.on_event("startup")

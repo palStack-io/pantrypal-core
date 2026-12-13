@@ -33,4 +33,9 @@ def run_migrations():
         conn.execute(text(
             "ALTER TABLE categories ADD COLUMN IF NOT EXISTS user_defined BOOLEAN DEFAULT FALSE"
         ))
+        # Amounts and dates (catch-up Task 4); the new tables are made by create_all.
+        for column, kind in (("unit", "VARCHAR"), ("package_quantity", "DOUBLE PRECISION"), ("package_unit", "VARCHAR"),
+                             ("date_kind", "VARCHAR"), ("date_source", "VARCHAR"), ("foodkeeper_id", "INTEGER"),
+                             ("opened_on", "DATE"), ("frozen_on", "DATE"), ("prev_state", "VARCHAR")):
+            conn.execute(text(f"ALTER TABLE items ADD COLUMN IF NOT EXISTS {column} {kind}"))
         conn.commit()

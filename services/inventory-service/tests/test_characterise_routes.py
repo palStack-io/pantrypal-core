@@ -10,7 +10,9 @@ import pytest
 from app import main
 
 ITEM_KEYS = {"id", "barcode", "name", "brand", "image_url", "category", "location", "quantity", "expiry_date",
-             "notes", "manually_added", "qr_label_generated", "added_date", "updated_date", "picture_key"}
+             "notes", "manually_added", "qr_label_generated", "added_date", "updated_date", "picture_key",
+             "unit", "package_quantity", "package_unit", "date_kind", "date_source", "foodkeeper_id", "opened_on",
+             "frozen_on", "undo_action"}
 SHOP_KEYS = {"id", "name", "brand", "category", "quantity", "notes", "checked", "inventory_item_id", "added_date",
              "updated_date", "checked_date"}
 

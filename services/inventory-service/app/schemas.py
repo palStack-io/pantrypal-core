@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from typing import Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel
 
@@ -14,6 +14,15 @@ class ItemCreate(BaseModel):
     expiry_date: Optional[date] = None
     notes: Optional[str] = None
     manually_added: bool = False
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
+    date_kind: Optional[Literal["best_before", "use_by"]] = None
+    date_source: Optional[Literal["printed", "estimate", "opened", "freezer", "typed"]] = None
+    foodkeeper_id: Optional[int] = None
+
+class BulkItemCreate(BaseModel):
+    items: List[ItemCreate]
 
 class ItemUpdate(BaseModel):
     name: Optional[str] = None
@@ -24,6 +33,11 @@ class ItemUpdate(BaseModel):
     expiry_date: Optional[date] = None
     notes: Optional[str] = None
     qr_label_generated: Optional[bool] = None
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
+    date_kind: Optional[Literal["best_before", "use_by"]] = None
+    date_source: Optional[Literal["printed", "estimate", "opened", "freezer", "typed"]] = None
 
 class ItemResponse(BaseModel):
     id: int
@@ -41,6 +55,15 @@ class ItemResponse(BaseModel):
     qr_label_generated: Optional[bool] = False
     added_date: Optional[datetime] = None
     updated_date: Optional[datetime] = None
+    unit: Optional[str] = None
+    package_quantity: Optional[float] = None
+    package_unit: Optional[str] = None
+    date_kind: Optional[str] = None
+    date_source: Optional[str] = None
+    foodkeeper_id: Optional[int] = None
+    opened_on: Optional[date] = None
+    frozen_on: Optional[date] = None
+    undo_action: Optional[str] = None
     # The item picture's key (hosted's catalogue pictures). Always null until item pictures arrive; the web card
     # draws the category icon for null.
     picture_key: Optional[str] = None
