@@ -118,9 +118,11 @@ export const deleteMealEntry = async (id: string): Promise<void> => {
 };
 
 /** `deducted`: what cooking took out of the pantry (each counts as used in time this week). */
-export const markMealCooked = async (id: string, reduceInventory = false): Promise<MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }> }> => {
+export type CookedEntry = MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }>; failed?: number; pantry_unreachable?: boolean };
+
+export const markMealCooked = async (id: string, reduceInventory = false): Promise<CookedEntry> => {
   const api = createApiInstance();
-  const out = (await api.post<MealPlanEntry & { deducted?: Array<{ item_id: number; name?: string }> }>(`/api/meal-plan/entries/${id}/cooked`, { reduce_inventory: reduceInventory })).data;
+  const out = (await api.post<CookedEntry>(`/api/meal-plan/entries/${id}/cooked`, { reduce_inventory: reduceInventory })).data;
   if (reduceInventory) emitInventoryChanged();   // the pantry views and counts refresh
   return out;
 };
@@ -142,7 +144,7 @@ export const setMealTimes = async (times: Partial<MealTimes>): Promise<MealTimes
   return (await api.put<{ times: MealTimes }>('/api/meal-plan/times', { times })).data.times;
 };
 
-export const mealPlanToShoppingList = async (start: string, end: string): Promise<{ added: number; recipes: number }> => {
+export const mealPlanToShoppingList = async (start: string, end: string): Promise<{ added: number; recipes: number; already_on_list?: number; failed?: number }> => {
   const api = createApiInstance();
   return (await api.post('/api/meal-plan/shopping-list', { start, end })).data;
 };

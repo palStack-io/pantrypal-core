@@ -110,12 +110,14 @@ export function useMealPlan() {
     }
   }, [toast]);
 
-  /** `takeOut`: also take what the recipe used out of the pantry, which counts each as used in time (research wave 2). */
+  /** `takeOut`: also take what the recipe used out of the pantry, which counts each as used in time this week. */
   const cook = useCallback(async (e: MealPlanEntry, takeOut = false) => {
     try {
       const done = await markMealCooked(e.id, takeOut);
       const n = done?.deducted?.length ?? 0;
-      toast.success(takeOut && n > 0 ? ((n) === 1 ? `Cooked. 1 thing taken out of the pantry, counted as used in time.` : `Cooked. ${n} things taken out of the pantry, counted as used in time.`) : "Marked cooked");
+      if (takeOut && done?.pantry_unreachable) toast.warning("Marked cooked. The pantry couldn't be reached, so nothing was taken out.");
+      else if (takeOut && done?.failed) toast.warning("Marked cooked. Some things couldn't be taken out of the pantry.");
+      else toast.success(takeOut && n > 0 ? (n === 1 ? `Cooked. 1 thing taken out of the pantry, counted as used in time.` : `Cooked. ${n} things taken out of the pantry, counted as used in time.`) : "Marked cooked");
       setJustCooked(e.id);
       setTimeout(() => setJustCooked(null), MOTION_MS);
       await reload(false);

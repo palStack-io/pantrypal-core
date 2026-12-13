@@ -150,9 +150,13 @@ export function MealPlanPage({ currentUser }: Props) {
     plan.setBusy(true);
     try {
       const res = await mealPlanToShoppingList(plan.range.start, plan.range.end);
-      toast.success(res.added ? ((res.added) === 1 ? `Added ${res.added} item to your shopping list` : `Added ${res.added} items to your shopping list`) : "Nothing to add, you have everything planned.");
-    } catch {
-      toast.error("We couldn't update the shopping list. Try again.");
+      const added = res.added === 1 ? 'Added 1 item to your shopping list' : `Added ${res.added} items to your shopping list`;
+      if (res.failed) toast.warning(`${added}. Some couldn't be added; try again.`);
+      else if (res.added) toast.success(added);
+      else if (res.already_on_list) toast.info("Everything missing is already on your shopping list.");
+      else toast.success("Nothing to add, you have everything planned.");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "We couldn't update the shopping list. Try again."));
     } finally {
       plan.setBusy(false);
     }
