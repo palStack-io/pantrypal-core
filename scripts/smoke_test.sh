@@ -270,7 +270,7 @@ if [[ -n "$ADMIN_PASS" ]] && [[ "$USING_ADMIN_ACCOUNT" == "0" ]]; then
     USER_ID=$(echo "$RESP" | python3 -c "
 import sys, json
 data = json.load(sys.stdin)
-users = data["users"] if isinstance(data, dict) else data
+users = data['users'] if isinstance(data, dict) else data
 u = next((x for x in users if x.get('username')=='${TEST_USER}'), None)
 print(u['id'] if u else '')
 " 2>/dev/null || true)
@@ -278,6 +278,8 @@ print(u['id'] if u else '')
       http DELETE "$BASE_URL/api/admin/users/$USER_ID"
       if [[ "$STATUS" == "200" ]]; then pass "Deleted test user $TEST_USER"
       else fail "Could not delete test user ($STATUS)"; fi
+    else
+      fail "Could not find test user $TEST_USER in /api/admin/users"
     fi
   fi
 else
