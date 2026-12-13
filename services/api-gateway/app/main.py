@@ -1786,6 +1786,8 @@ async def update_my_profile(
             send_verification_email(after["email"], after.get("username") or "", token, base_url)
         except Exception as e:
             logger.warning("Failed to send verification email after an email change: %s", e)
+            return {"message": "Profile updated, but the confirmation email could not be sent.",
+                    "email_verification_sent": False}
         return {"message": "Profile updated. Check your new email address for a link to confirm it.",
                 "email_verification_sent": True}
     return {"message": "Profile updated successfully"}
