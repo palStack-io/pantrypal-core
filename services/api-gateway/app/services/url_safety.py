@@ -300,7 +300,10 @@ async def _fetch_like_chrome(url: str, timeout: float) -> Tuple[str, str]:
                     raise ValueError(f"The page answered {status}.")
                 # Asked for identity, so curl does not inflate: what arrives is counted as it came.
                 _check_headers(resp.headers)
-                body = await _read_capped(resp.aiter_content(), resp.headers.get("content-encoding", ""))
+                # Chrome's own headers ask for compression whatever we pass, and curl inflates it itself, handing over
+                # inflated bytes in pieces no bigger than its write buffer: counting those holds the cap on the
+                # inflated size. (Content-Encoding still names the original encoding, so it is not used here.)
+                body = await _read_capped(resp.aiter_content())
                 return _text(body, resp.encoding), current
             finally:
                 await resp.aclose()

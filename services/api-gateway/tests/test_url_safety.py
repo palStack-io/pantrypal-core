@@ -373,10 +373,14 @@ def test_curl_gets_the_rebuilt_url_and_refuses_an_unreported_address(monkeypatch
     assert asked == ["https://93.184.216.34/r"]
 
 
-def test_the_retry_inflates_under_the_cap_too(monkeypatch):
+def test_the_retry_counts_what_curl_hands_over(monkeypatch):
+    """curl inflates (Chrome's headers ask for compression) and hands over inflated pieces: the cap counts those."""
     recipe_crawler, url_safety = _mods()
-    import gzip
-    bomb = gzip.compress(b"a" * (url_safety.MAX_BYTES + 10))
-    _patch_curl(monkeypatch, {"https://93.184.216.34/r": _FakeCurlResponse(200, {"content-type": "text/html", "content-encoding": "gzip"}, bomb)})
+
+    class Big(_FakeCurlResponse):
+        async def aiter_content(self):
+            for _ in range(300):
+                yield b"a" * 16384          # curl's write buffer size
+    _patch_curl(monkeypatch, {"https://93.184.216.34/r": Big(200, {"content-type": "text/html", "content-encoding": "gzip"})})
     with pytest.raises(ValueError, match="too large"):
         asyncio.run(url_safety._fetch_like_chrome("https://93.184.216.34/r", 5))
