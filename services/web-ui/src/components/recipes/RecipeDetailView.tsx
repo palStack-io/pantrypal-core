@@ -18,6 +18,8 @@ interface RecipeDetailViewProps {
   onBack: () => void;
   onToggleFavorite: (id: string | number, e: React.MouseEvent) => void | Promise<void>;
   showSuccess: (msg: string) => void;
+  /** Fetch this recipe again: cooking took food out, so what you have has changed. */
+  onChanged?: () => void;
 }
 
 /**
@@ -25,7 +27,7 @@ interface RecipeDetailViewProps {
  * nav"). Top: option B's band, with the recipe's picture faded in. Body: option A's ingredient card beside the method
  * on a wide screen, above it on a phone. One readiness figure (the ring) replaces the three panels that repeated it.
  */
-export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, showSuccess }: RecipeDetailViewProps) {
+export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, showSuccess, onChanged }: RecipeDetailViewProps) {
   const { isDark } = useTheme();
   const toast = useToast();
   const original = recipe.servings || 1;
@@ -94,7 +96,12 @@ export function RecipeDetailView({ recipe, colors, onBack, onToggleFavorite, sho
       </div>
 
       {cooking && <CookModal recipe={recipe} rows={rows} colors={colors} servings={servings} onClose={() => setCooking(false)}
-        onDone={(note) => { setCooking(false); if (note) toast?.warning(`Marked as cooked. ${note}`); else showSuccess("Marked as cooked."); }} />}
+        onDone={(note, taken) => {
+          setCooking(false);
+          if (note) toast?.warning(`Marked as cooked. ${note}`);
+          else showSuccess(taken?.length ? `Marked as cooked. Taken out of the pantry: ${taken.join(', ')}.` : "Marked as cooked.");
+          onChanged?.();
+        }} />}
     </div>
   );
 }
