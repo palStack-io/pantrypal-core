@@ -64,9 +64,9 @@ export function RecipeHero(p: RecipeHeroProps) {
     </>
   ) : providerLabel([recipe.external_provider || ''])
     ? <>{"From"} <span translate="no">{providerLabel([recipe.external_provider || ''])}</span></>
-    : recipe.source
-      ? <>{"From"} <span translate="no">{recipe.source}</span></>
-      : "From recipe collection";
+    : recipe.source === 'url_import' && recipe.external_url
+      ? <>{"From a link"}</>
+      : recipe.source === 'manual' ? "Your recipe" : "From your recipe collection";
 
   const times = recipe.times_cooked || 0;
   const facts: { label: string; value: string }[] = [];

@@ -346,6 +346,11 @@ class Recipe(Base):
             'missing_ingredient_count': 0,
             'missing_ingredients': [],
             'expiring_ingredients': [],
+            # Why it matched, per ingredient (the recipe page's have / use soon / buy rows)
+            'ingredient_matches': [],
+            'ignored_ingredient_count': 0,
+            'weighted_available': 0,
+            'weighted_total': 0,
             'notes': None,
             'favorite': False,
             'times_cooked': 0,
@@ -361,6 +366,10 @@ class Recipe(Base):
             result['missing_ingredient_count'] = user_prefs.missing_ingredient_count or 0
             result['missing_ingredients'] = user_prefs.missing_ingredients or []
             result['expiring_ingredients'] = user_prefs.expiring_ingredients or []
+            result['ingredient_matches'] = user_prefs.ingredient_matches or []
+            result['ignored_ingredient_count'] = user_prefs.ignored_ingredient_count or 0
+            result['weighted_available'] = float(user_prefs.weighted_available) if user_prefs.weighted_available else 0
+            result['weighted_total'] = float(user_prefs.weighted_total) if user_prefs.weighted_total else 0
             result['notes'] = user_prefs.notes
             result['favorite'] = user_prefs.favorite or False
             result['times_cooked'] = user_prefs.times_cooked or 0
