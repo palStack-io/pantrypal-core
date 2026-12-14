@@ -61,3 +61,22 @@ docker exec pantrypal-postgres psql -U <user> -d <db> -c \
 
 Item pictures drawn with FLUX.2 klein 4B (Apache-2.0) from USDA FoodKeeper names (CC0). They ship under this
 repository's licence.
+## v2: Gouache (2026-12-14)
+
+The team picked style B, Gouache, from the 2026-12-13 picture-style page (`pantrypal/docs/design/2026-12-13-picture-styles/`
+in the monorepo) to replace the AI studio photos. v2 is **one picture per item for both themes**: a flat gouache painting on
+warm cream (`#FAF6F0`), so dark mode shows it as a cream tile. Served at `/pictures/v2/<key>.webp` (512 px, WebP q82).
+v1 (cream + tint photos) stays on the server for phone builds that still ask for it; lemon and quail were added to v1 as
+copies of their v2 picture so an older phone never asks for a missing file.
+
+- **Model and settings:** as v1 (FLUX.2 klein 4B, 4 steps, euler, CFG 1), 1024 px, seed 11. Prompt template in
+  `gouache_gen.py` (`STYLE`); the subject of each item is the v1 subject from `build_catalog.py`.
+- **Review:** every picture was checked by eye on a labelled sheet. 39 weak items were redrawn with a better subject and
+  the best of 3 to 6 seeds; `gouache_overrides.json` records each one's subject and chosen seed (sports_drink carried a
+  cola-style logo, rice was a milk bottle, yuzu a bottle, and several raw meats looked cooked).
+- **Catalogue:** `lemon` is a new item (lemons used to get the citrus picture, an orange); `quail` is no longer withheld;
+  `macadamias` stays withheld (no render read as macadamias), so its card draws the category icon.
+- **Other tools tried:** Codex and Antigravity (Nano Banana) drew more accurately on a 20-item comparison, but the team
+  kept FLUX: free, local, and the same model as the ~6,000 recipe pictures, so the whole app has one illustrator.
+- **Caching:** files under `/pictures/` are cached as immutable. Never change a shipped picture in place; a changed set
+  is a new version folder.

@@ -1,0 +1,165 @@
+{
+ "note": "v2 Gouache redraws chosen by eye 2026-12-14: these items (and lemon, which build_catalog.py does not list yet) use this subject and seed instead of build_catalog.py's subject with seed 11. tube_cans keeps its first render; macadamias is withheld.",
+ "items": {
+  "sports_drink": {
+   "subject": "a plain unlabelled clear plastic bottle of bright blue sports drink with a white cap, no label at all",
+   "seed": 23
+  },
+  "rice": {
+   "subject": "a small ceramic bowl of uncooked white rice grains with a wooden scoop, a few grains spilled",
+   "seed": 23
+  },
+  "yuzu": {
+   "subject": "two whole bumpy yellow yuzu citrus fruits, one cut in half showing pale flesh and seeds",
+   "seed": 11
+  },
+  "ice": {
+   "subject": "a pile of clear ice cubes in a small glass bowl",
+   "seed": 37
+  },
+  "cream": {
+   "subject": "a small glass jug of thick white heavy cream with a drip on the spout",
+   "seed": 23
+  },
+  "string_cheese": {
+   "subject": "three individually wrapped-looking sticks of white mozzarella string cheese lying side by side, one with its end pulled into thin white strings",
+   "seed": 23
+  },
+  "pate": {
+   "subject": "a small white ceramic terrine filled with smooth pink-brown pate, a slice of toast beside it",
+   "seed": 37
+  },
+  "cookie_dough": {
+   "subject": "a scoop of raw cookie dough dotted with chocolate chips on a small plate, a few balls of dough beside it",
+   "seed": 11
+  },
+  "pectin": {
+   "subject": "a small glass jar of fine white pectin powder beside two lemons and a jar of jam",
+   "seed": 23
+  },
+  "dinners": {
+   "subject": "a small plain glass jar of smooth orange vegetable puree baby food with a small spoon",
+   "seed": 23
+  },
+  "instant_noodles": {
+   "subject": "a dry square block of wavy instant ramen noodles, pale golden",
+   "seed": 37
+  },
+  "crab_meat": {
+   "subject": "a small white ramekin of flaky shredded white crab meat with pink-orange edges, one red crab claw shell beside it",
+   "seed": 51
+  },
+  "lean_fish": {
+   "subject": "a raw white cod fillet with visible flakes and a thin grey skin edge, on a small white plate with a lemon wedge",
+   "seed": 37
+  },
+  "cantaloupe": {
+   "subject": "a whole round cantaloupe melon with a beige netted rind and one wedge cut showing bright orange flesh",
+   "seed": 37
+  },
+  "honeydew": {
+   "subject": "a whole smooth pale green honeydew melon with one wedge cut showing light green flesh",
+   "seed": 23
+  },
+  "melons": {
+   "subject": "a whole cantaloupe with netted rind and a wedge of pale green honeydew melon",
+   "seed": 23
+  },
+  "mushrooms": {
+   "subject": "a small pile of brown cremini mushrooms with stems, one cut in half showing pale inside",
+   "seed": 37
+  },
+  "spaghetti_squash": {
+   "subject": "a whole oblong pale yellow spaghetti squash and one cooked half with golden spaghetti-like strands",
+   "seed": 23
+  },
+  "goose": {
+   "subject": "two raw goose legs with pale pink skin on a white plate, uncooked",
+   "seed": 11
+  },
+  "jerky": {
+   "subject": "a few dark reddish-brown strips of dried beef jerky on brown paper",
+   "seed": 37
+  },
+  "formula": {
+   "subject": "a plain unprinted round tin of baby formula with its lid off, fine cream powder and a small scoop, a baby bottle beside it",
+   "seed": 11
+  },
+  "cooked_poultry_dishes": {
+   "subject": "a baking dish of roasted chicken thighs with golden skin and herbs",
+   "seed": 37
+  },
+  "canned_chicken": {
+   "subject": "an open plain unprinted silver tin of pale chunks of cooked chicken meat",
+   "seed": 37
+  },
+  "dry_gravy_mixes": {
+   "subject": "a plain unprinted kraft paper packet of gravy mix beside a small jug of brown gravy",
+   "seed": 11
+  },
+  "sauce_mixes": {
+   "subject": "a plain unprinted kraft paper packet of sauce mix beside a small bowl of creamy sauce",
+   "seed": 23
+  },
+  "bamboo_shoots": {
+   "subject": "a small bowl of sliced pale yellow bamboo shoots, one whole cone-shaped bamboo shoot beside it",
+   "seed": 37
+  },
+  "cherimoya": {
+   "subject": "a whole green cherimoya fruit with scaly heart-shaped skin, one half showing creamy white flesh with black seeds",
+   "seed": 23
+  },
+  "poultry_pieces": {
+   "subject": "raw pink chicken drumsticks and thighs on a small white plate, uncooked",
+   "seed": 37
+  },
+  "pheasant": {
+   "subject": "two raw pink pheasant breasts on a white plate, uncooked",
+   "seed": 23
+  },
+  "bratwurst": {
+   "subject": "three raw plump pale beige-pink bratwurst sausages with herb flecks, lying side by side on brown butcher paper",
+   "seed": 37
+  },
+  "venison": {
+   "subject": "a raw deep red venison steak on brown butcher paper",
+   "seed": 23
+  },
+  "chorizo": {
+   "subject": "two links of deep red chorizo sausage, one sliced showing marbled red slices",
+   "seed": 37
+  },
+  "kimchi": {
+   "subject": "a small glass jar of red napa cabbage kimchi with chili flakes",
+   "seed": 23
+  },
+  "apricots": {
+   "subject": "three small whole orange apricots and one halved showing its stone",
+   "seed": 11
+  },
+  "ham": {
+   "subject": "a raw pink ham with a white fat rim, one slice cut, on a wooden board",
+   "seed": 23
+  },
+  "sausage": {
+   "subject": "raw pink pork sausages linked together on brown paper",
+   "seed": 23
+  },
+  "meat_products": {
+   "subject": "a small selection of raw meats on brown butcher paper: a pink pork chop, a red steak and a sausage",
+   "seed": 23
+  },
+  "quail": {
+   "subject": "two small whole raw plucked quail, pale pink, on a white plate, uncooked",
+   "seed": 37
+  },
+  "macadamias": {
+   "subject": "a small ceramic bowl of round smooth cream-coloured shelled macadamia nuts, two whole round brown macadamia shells beside it, one cracked open",
+   "seed": 11
+  },
+  "lemon": {
+   "subject": "a whole yellow lemon with one cut half beside it",
+   "seed": 11
+  }
+ }
+}
