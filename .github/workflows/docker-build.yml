@@ -3,6 +3,7 @@ name: Build and Push Docker Images
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]   # a release tag (v2.0.0) also publishes :2.0.0 and :2.0 images
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -137,6 +138,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=api-gateway-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push API Gateway
         uses: docker/build-push-action@v7
@@ -181,6 +184,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=inventory-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push Inventory Service
         uses: docker/build-push-action@v7
@@ -225,6 +230,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=lookup-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push Lookup Service
         uses: docker/build-push-action@v7
@@ -269,6 +276,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=web-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push Web UI
         uses: docker/build-push-action@v7
@@ -313,6 +322,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=backup-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push Backup Service
         uses: docker/build-push-action@v7
@@ -357,6 +368,8 @@ jobs:
             type=ref,event=branch
             type=sha,prefix=nginx-
             type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       - name: Build and push Nginx
         uses: docker/build-push-action@v7
