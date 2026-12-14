@@ -15,7 +15,8 @@ from app import pictures as P
     ("Eggs", "eggs"),
     ("Ice cream", "ice_cream"),
     # caught on the demo's 96 items (2026-11-29): FoodKeeper keywords and state words led these astray
-    ("Lemons", "citrus_fruit"),
+    ("Lemons", "lemon"),
+    ("Limes", "citrus_fruit"),
     ("Spinach", "greens"),
     ("Apple Cider Vinegar", "vinegar"),
     ("Jasmine Rice", "rice"),
@@ -62,8 +63,10 @@ def test_every_key_is_unique_and_slug_shaped():
 
 
 def test_a_withheld_picture_gives_none():
-    # quail did not pass review (2026-11-29): its card draws the category icon rather than a wrong picture
-    assert P.picture_key("Quail") is None
+    # macadamias never drew right (2026-11-29, again in v2 2026-12-14): its card draws the category icon instead
+    assert P.picture_key("Macadamias") is None
+    # quail was withheld in v1 and has a reviewed picture in v2
+    assert P.picture_key("Quail") == "quail"
 
 
 def test_every_shipped_key_has_both_pictures():
@@ -123,3 +126,16 @@ def test_the_add_form_preview_gets_the_picture_a_saved_item_would(client):
     for name, fk in (("Greek yogurt", 33), ("Store bread", None)):
         params = {"name": name, **({"foodkeeper_id": fk} if fk else {})}
         assert client.get("/items/picture-key", params=params).json()["picture_key"] == P.picture_key(name, fk)
+
+
+def test_every_item_has_a_shipped_picture():
+    """v2 (Gouache, 2026-12-14): every catalogue item that is not withheld has its file, and nothing else ships."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v2"
+    if not root.is_dir():
+        pytest.skip("web-ui not next to inventory-service in this checkout")
+    cat = P.catalog()
+    expected = {i["key"] for i in cat["items"]} - set(cat["withheld"])
+    shipped = {f.stem for f in root.glob("*.webp")}
+    assert expected - shipped == set(), "items with no picture"
+    assert shipped - expected == set(), "pictures with no item"

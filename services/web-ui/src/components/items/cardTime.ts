@@ -53,14 +53,16 @@ const FAMILY: Record<string, Family> = {
 export const familyOf = (category: string | null | undefined): Family => FAMILY[(category ?? '').trim().toLowerCase()] ?? 'pantry';
 
 /** Version of the shipped picture set: bump with a new set so caches never serve an old picture. */
-export const PICTURES_VERSION = 'v1';
+export const PICTURES_VERSION = 'v2';
 
 /**
- * The picture a card shows: the household's own photo (or a cached barcode photo), then the shipped pantry picture
- * (cream in light mode, tint in dark), else none and the card draws its category icon.
+ * The picture a card shows: the household's own photo (or a cached barcode photo), then the shipped pantry picture,
+ * else none and the card draws its category icon. Since v2 (Gouache, 2026-12-14) there is one picture in both themes:
+ * a painting on warm cream, so dark mode shows it as a cream tile. v1 (cream + tint photos) stays on the server for
+ * phone builds that still ask for it.
  */
-export function pictureFor(item: Pick<Item, 'image_url' | 'picture_key'>, isDark: boolean): { src: string; own: boolean } | null {
+export function pictureFor(item: Pick<Item, 'image_url' | 'picture_key'>, _isDark: boolean): { src: string; own: boolean } | null {
   if (item.image_url) return { src: item.image_url, own: true };
-  if (item.picture_key) return { src: `/pictures/${PICTURES_VERSION}/${isDark ? 'tint' : 'cream'}/${item.picture_key}.webp`, own: false };
+  if (item.picture_key) return { src: `/pictures/${PICTURES_VERSION}/${item.picture_key}.webp`, own: false };
   return null;
 }

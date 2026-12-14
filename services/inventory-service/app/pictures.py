@@ -82,7 +82,7 @@ ALIASES = {
     "milk": ["whole milk", "skim milk", "leche"],
     "eggs": ["egg", "huevos"],
     "cheese": ["cheddar", "cheddar cheese", "parmesan", "parmesan cheese", "swiss cheese", "mozzarella", "queso"],
-    "citrus_fruit": ["lemon", "lemons", "lime", "limes", "orange", "oranges", "grapefruit"],
+    "citrus_fruit": ["lime", "limes", "orange", "oranges", "grapefruit"],  # lemons have their own picture since v2
     "greens": ["spinach", "collard greens", "chard"],
     "corn_on_the_cob": ["corn", "sweet corn", "maiz"],
     "beans": ["black beans", "kidney beans", "pinto beans", "chickpeas", "garbanzo beans", "cannellini beans"],
