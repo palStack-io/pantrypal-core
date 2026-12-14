@@ -147,9 +147,26 @@ def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
     if exact:
         return exact  # the whole name is a known name: "Salsa" is salsa even if an estimate filed it under dips
     if foodkeeper_id is not None and foodkeeper_id in by_fk:
-        return by_fk[foodkeeper_id]
+        fk_key = by_fk[foodkeeper_id]
+        if fk_key not in _GROUP_KEYS:
+            return fk_key
+        # a FoodKeeper row shared by several foods (256 = lemons, limes, oranges...) must not hide a food with its own
+        # picture: "Organic Lemons" with id 256 is the lemon (2026-12-14, v2 added lemon), "Limes" stays citrus
+        named = _best_phrase(words)
+        return named[0] if named and named[1] and named[0] != fk_key else fk_key
     if not words:
         return None
+    named = _best_phrase(words)
+    return named[0] if named else None
+
+
+# Catalogue keys that stand for a FoodKeeper row covering several foods; a name match to one of those foods wins.
+_GROUP_KEYS = {"citrus_fruit"}
+
+
+def _best_phrase(words: list[str]) -> tuple[str, bool] | None:
+    """The best name match in the words and whether it ends on the head noun; None when nothing matches."""
+    _, phrases = _index()
     best: tuple[int, int, int, int] | None = None  # (ends on the head noun, phrase words, end position, letters)
     best_key = None
     for phrase, key in phrases:
@@ -159,4 +176,4 @@ def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
         score = (int(end == len(words)), len(phrase), end, sum(map(len, phrase)))
         if best is None or score > best:
             best, best_key = score, key
-    return best_key
+    return (best_key, bool(best[0])) if best_key and best else None

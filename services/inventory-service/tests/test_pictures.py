@@ -139,3 +139,15 @@ def test_every_item_has_a_shipped_picture():
     shipped = {f.stem for f in root.glob("*.webp")}
     assert expected - shipped == set(), "items with no picture"
     assert shipped - expected == set(), "pictures with no item"
+
+
+@pytest.mark.parametrize("name,fk,key", [
+    # FoodKeeper 256 covers lemons, limes, oranges...: a date estimate must not turn a lemon back into the citrus picture
+    ("Organic Lemons", 256, "lemon"),
+    ("Lemons", 256, "lemon"),
+    ("Limes", 256, "citrus_fruit"),
+    ("Navel oranges", 256, "citrus_fruit"),
+    ("Clementines", 256, "citrus_fruit"),
+])
+def test_a_shared_foodkeeper_row_does_not_hide_a_named_food(name, fk, key):
+    assert P.picture_key(name, fk) == key
