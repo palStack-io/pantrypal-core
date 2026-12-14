@@ -1,6 +1,9 @@
 # PantryPal Changelog
 
-## [Unreleased]
+## [2.0.0] - 2026-12-14
+
+The first tagged Core release (and the first since 1.4.0). Images: `ghcr.io/palstack-io/pantrypal-*:2.0.0` (or `:2.0`); `:latest`
+follows `main`. It is a major version because of the behaviour changes below: read them before you upgrade.
 
 ### Security: upgrade now
 This release tightens several checks. There is no configuration to change for most installs; read "Behaviour
@@ -78,12 +81,15 @@ columns on the first start after the upgrade; nothing to run by hand. Back up fi
   `GET /api/features` lists what this server offers. See [docs/api-edition.md](docs/api-edition.md).
 - **Home Assistant:** shopping items take a `store_id` and an `aisle`. See [docs/HOME_ASSISTANT.md](docs/HOME_ASSISTANT.md).
 - **The web font** is bundled with the app; your browser no longer loads it from Google Fonts.
+- **New item pictures:** every pantry item picture is now a painted (Gouache) illustration, one picture for light and
+  dark mode (`/pictures/v2/`). Lemons get their own picture. The old pictures stay under `/pictures/v1/` for older
+  phone apps.
 
 ### Removed
 - Internal templates and build scripts that pushed to an old Docker Hub account, and the phone app build scripts
   (the phone app lives in its own repository).
 
-## Changes since 1.4.0 (2026)
+### Also since 1.4.0
 
 - **Licence:** pantryPal Core is open source under the GNU AGPL v3 (see [LICENSE](LICENSE)).
 - **Images:** prebuilt images are published to `ghcr.io/palstack-io/pantrypal-*`; `docker-compose.yml` pulls them.
