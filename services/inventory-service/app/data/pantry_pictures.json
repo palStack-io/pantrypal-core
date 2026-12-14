@@ -1,6 +1,6 @@
 {
-"version": 1,
-"note": "Pantry pictures: one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
+"version": 2,
+"note": "Pantry pictures (v2 = Gouache, 2026-12-14): one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
 "families": {
 "produce": "deep muted sage green",
 "dairy": "deep muted slate blue",
@@ -7618,10 +7618,20 @@
 "baby wipes"
 ],
 "family": "household"
+},
+{
+"key": "lemon",
+"name": "Lemon",
+"name_es": "Limón",
+"keywords": [
+"lemon",
+"lemons"
+],
+"family": "produce",
+"foodkeeper_ids": []
 }
 ],
 "withheld": [
-"quail",
 "macadamias"
 ]
 }

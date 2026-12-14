@@ -46,10 +46,10 @@ describe('familyOf and pictureFor', () => {
     expect(familyOf('Something new')).toBe('pantry');
     expect(familyOf(null)).toBe('pantry');
   });
-  it('own photo, then the shipped picture by theme, else none', () => {
+  it('own photo, then the shipped picture (one Gouache set for both themes), else none', () => {
     expect(pictureFor({ image_url: '/x.jpg', picture_key: 'milk' }, false)).toEqual({ src: '/x.jpg', own: true });
-    expect(pictureFor({ picture_key: 'milk' }, false)).toEqual({ src: '/pictures/v1/cream/milk.webp', own: false });
-    expect(pictureFor({ picture_key: 'milk' }, true)).toEqual({ src: '/pictures/v1/tint/milk.webp', own: false });
+    expect(pictureFor({ picture_key: 'milk' }, false)).toEqual({ src: '/pictures/v2/milk.webp', own: false });
+    expect(pictureFor({ picture_key: 'milk' }, true)).toEqual({ src: '/pictures/v2/milk.webp', own: false });
     expect(pictureFor({}, true)).toBeNull();
   });
 });

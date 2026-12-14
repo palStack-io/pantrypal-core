@@ -42,7 +42,7 @@ interface ItemCardProps {
 /**
  * Inventory card, option E (2026-11-29 polish pass; mockups on the "pantryPal card mockups" canvas, boards E2 and E3).
  *
- * - A picture stage: the household's photo or a shipped pantry picture (cream in light mode, tint in dark), else the
+ * - A picture stage: the household's photo or a shipped pantry picture (v2: one Gouache painting on cream in both themes), else the
  *   category icon drawn large on its family's tint. Past-date cards fade their picture.
  * - The time is a shelf tag on the seam: solid in its freshness colour within a week or past the date, quiet otherwise.
  * - One house-voice line for near and past dates only ("At its best until Wednesday." / "Use by Wednesday." for a
