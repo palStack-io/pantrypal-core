@@ -65,7 +65,7 @@ repository's licence.
 
 The team picked style B, Gouache, from the 2026-12-13 picture-style page (`pantrypal/docs/design/2026-12-13-picture-styles/`
 in the monorepo) to replace the AI studio photos. v2 is **one picture per item for both themes**: a flat gouache painting on
-warm cream (`#FAF6F0`), so dark mode shows it as a cream tile. Served at `/pictures/v2/<key>.webp` (512 px, WebP q82).
+warm cream (`#FAF6F0`), so dark mode shows it as a cream tile. Served at `/pictures/v2/<key>.webp` (the web app uses v3 since 2026-12-16) (512 px, WebP q82).
 v1 (cream + tint photos) stays on the server for phone builds that still ask for it; lemon and quail were added to v1 as
 copies of their v2 picture so an older phone never asks for a missing file.
 
@@ -80,3 +80,21 @@ copies of their v2 picture so an older phone never asks for a missing file.
   kept FLUX: free, local, and the same model as the ~6,000 recipe pictures, so the whole app has one illustrator.
 - **Caching:** files under `/pictures/` are cached as immutable. Never change a shipped picture in place; a changed set
   is a new version folder.
+
+## v3: the second check (2026-12-16)
+
+Harun: "minced beef is a slab, bacon is ham, sweet potatoes look very AI". All 522 v2 pictures were looked at again on
+labelled sheets: 90 showed the wrong food or a broken drawing, 72 were weak. v3 has 541 pictures: 161 redrawn, 19 new,
+361 copied from v2.
+
+- **New items:** ground beef, pork and lamb (FoodKeeper rows 43, 73 and 50 now point at them), pork belly, burger patties,
+  tuna steak, black beans, kidney beans, chickpeas, green beans, baked beans, lime, spaghetti, parmesan, mozzarella, fish
+  sauce, canned tomatoes, hot dog buns, dried cranberries. They are copied into v1 and v2 for older phone builds.
+- **Renderer:** FLUX as before for 168; Codex image generation for the 12 it could not draw (four minces, two lobster tails,
+  string cheese, nutmeg, pork rinds, rabbit, parmesan, plastic wrap). Parmesan and pork rinds had their yellow background
+  corrected to the house cream. Subjects and seeds: `gouache_overrides.json`.
+- **Writing a subject FLUX can draw:** describe the shape, not the name ("four long thin wavy strips, alternating stripes of
+  pink meat and white fat", not "bacon"). Say how small and how many ("hundreds of tiny seeds") or grains turn into
+  chickpeas; a scoop or spoon gives them scale. Birds: "roasted, like a miniature roast chicken", or they come out alive.
+- **Matching:** singular and plural agree ("potato" used to find nothing), amounts are ignored ("Ground beef 1 lb"), and a
+  shared FoodKeeper row gives way to a food with its own picture (`_GROUP_KEYS` in `pictures.py`).

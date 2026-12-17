@@ -1,5 +1,5 @@
 {
- "note": "v2 Gouache redraws chosen by eye 2026-12-14: these items (and lemon, which build_catalog.py does not list yet) use this subject and seed instead of build_catalog.py's subject with seed 11. tube_cans keeps its first render; macadamias is withheld.",
+ "note": "v2 Gouache redraws chosen by eye 2026-12-14: these items (and lemon, which build_catalog.py does not list yet) use this subject and seed instead of build_catalog.py's subject with seed 11. tube_cans keeps its first render; macadamias is withheld. 2026-12-16 (v3): 180 more, after a second check by eye; tube_cans was redrawn too. \"model\": \"codex\" marks the 12 that FLUX could not draw.",
  "items": {
   "sports_drink": {
    "subject": "a plain unlabelled clear plastic bottle of bright blue sports drink with a white cap, no label at all",
@@ -22,8 +22,8 @@
    "seed": 23
   },
   "string_cheese": {
-   "subject": "three individually wrapped-looking sticks of white mozzarella string cheese lying side by side, one with its end pulled into thin white strings",
-   "seed": 23
+   "subject": "two cream-white mozzarella string cheese sticks, one with its top end peeled into thin strings",
+   "model": "codex"
   },
   "pate": {
    "subject": "a small white ceramic terrine filled with smooth pink-brown pate, a slice of toast beside it",
@@ -34,7 +34,7 @@
    "seed": 11
   },
   "pectin": {
-   "subject": "a small glass jar of fine white pectin powder beside two lemons and a jar of jam",
+   "subject": "a small plain paper sachet torn open with fine white powder spilling onto a teaspoon, a slice of apple beside it",
    "seed": 23
   },
   "dinners": {
@@ -46,35 +46,35 @@
    "seed": 37
   },
   "crab_meat": {
-   "subject": "a small white ramekin of flaky shredded white crab meat with pink-orange edges, one red crab claw shell beside it",
-   "seed": 51
+   "subject": "a small white bowl of white flaky shredded crab meat with pink edges, a lemon wedge beside it",
+   "seed": 23
   },
   "lean_fish": {
    "subject": "a raw white cod fillet with visible flakes and a thin grey skin edge, on a small white plate with a lemon wedge",
    "seed": 37
   },
   "cantaloupe": {
-   "subject": "a whole round cantaloupe melon with a beige netted rind and one wedge cut showing bright orange flesh",
+   "subject": "half a cantaloupe melon with beige netted rind, orange flesh and a hollow of seeds, beside one crescent melon slice with the same netted rind",
    "seed": 37
   },
   "honeydew": {
-   "subject": "a whole smooth pale green honeydew melon with one wedge cut showing light green flesh",
-   "seed": 23
+   "subject": "a pale green honeydew melon cut in half showing light green flesh and a seed hollow, one wedge beside it",
+   "seed": 11
   },
   "melons": {
    "subject": "a whole cantaloupe with netted rind and a wedge of pale green honeydew melon",
    "seed": 23
   },
   "mushrooms": {
-   "subject": "a small pile of brown cremini mushrooms with stems, one cut in half showing pale inside",
-   "seed": 37
-  },
-  "spaghetti_squash": {
-   "subject": "a whole oblong pale yellow spaghetti squash and one cooked half with golden spaghetti-like strands",
+   "subject": "a small group of whole white button mushrooms, round smooth caps on short stems, five of them",
    "seed": 23
   },
+  "spaghetti_squash": {
+   "subject": "a whole oval smooth bright yellow spaghetti squash beside one squash half with stringy golden flesh",
+   "seed": 89
+  },
   "goose": {
-   "subject": "two raw goose legs with pale pink skin on a white plate, uncooked",
+   "subject": "a whole roast goose, deep golden-brown, no head, long body with two legs, on an oval platter",
    "seed": 11
   },
   "jerky": {
@@ -90,8 +90,8 @@
    "seed": 37
   },
   "canned_chicken": {
-   "subject": "an open plain unprinted silver tin of pale chunks of cooked chicken meat",
-   "seed": 37
+   "subject": "an open low silver tin packed with shredded white flaky chicken meat, a fork with chicken flakes beside it",
+   "seed": 11
   },
   "dry_gravy_mixes": {
    "subject": "a plain unprinted kraft paper packet of gravy mix beside a small jug of brown gravy",
@@ -110,12 +110,12 @@
    "seed": 23
   },
   "poultry_pieces": {
-   "subject": "raw pink chicken drumsticks and thighs on a small white plate, uncooked",
-   "seed": 37
+   "subject": "two roasted golden-brown chicken drumsticks and a roasted chicken thigh on a small plate",
+   "seed": 11
   },
   "pheasant": {
-   "subject": "two raw pink pheasant breasts on a white plate, uncooked",
-   "seed": 23
+   "subject": "a whole small roast pheasant, golden brown, no head, legs tied with string, on an oval plate with a sprig of thyme",
+   "seed": 11
   },
   "bratwurst": {
    "subject": "three raw plump pale beige-pink bratwurst sausages with herb flecks, lying side by side on brown butcher paper",
@@ -150,8 +150,8 @@
    "seed": 23
   },
   "quail": {
-   "subject": "two small whole raw plucked quail, pale pink, on a white plate, uncooked",
-   "seed": 37
+   "subject": "two small golden roasted game birds like miniature roast chickens, plump breast and drumsticks tied with string, crisp brown skin, on a plate with thyme",
+   "seed": 89
   },
   "macadamias": {
    "subject": "a small ceramic bowl of round smooth cream-coloured shelled macadamia nuts, two whole round brown macadamia shells beside it, one cracked open",
@@ -160,6 +160,678 @@
   "lemon": {
    "subject": "a whole yellow lemon with one cut half beside it",
    "seed": 11
+  },
+  "bagel": {
+   "subject": "two plain New York bagels, matte golden-brown chewy crust scattered with sesame seeds and poppy seeds, one sliced open showing dense white bread",
+   "seed": 11
+  },
+  "biscuits": {
+   "subject": "three tall American buttermilk biscuits with flat tops, straight sides and visible flaky layers, golden on top and pale on the sides, on a small plate",
+   "seed": 23
+  },
+  "puff_pastry": {
+   "subject": "a square baked puff pastry seen from the side with dozens of thin crisp flaky layers, beside a folded sheet of raw pastry dough",
+   "seed": 11
+  },
+  "tube_cans": {
+   "subject": "a cardboard tube of refrigerated biscuit dough lying on its side, popped open, round discs of pale raw dough sliding out in a row",
+   "seed": 23
+  },
+  "coffee_creamer": {
+   "subject": "a small white ceramic jug pouring white cream into a cup of coffee, a pale swirl in the coffee",
+   "seed": 11
+  },
+  "egg_substitutes": {
+   "subject": "a small glass jug of clear pale yellow liquid egg white, two broken empty eggshell halves beside it",
+   "seed": 23
+  },
+  "powdered_milk": {
+   "subject": "a heap of dry fine white milk powder spilling from a metal scoop, loose powder on the table",
+   "seed": 23
+  },
+  "canadian_bacon": {
+   "subject": "five thin round slices of pink lean Canadian back bacon fanned out in a row, each with a thin golden edge, on a small plate",
+   "seed": 23
+  },
+  "fruit_cut": {
+   "subject": "a bowl of cut fruit: melon cubes, pineapple chunks, halved strawberries, kiwi slices and orange segments",
+   "seed": 23
+  },
+  "main_dishes_or_meals": {
+   "subject": "a rectangular baking dish of lasagna with browned cheese on top, one square portion cut out showing the layers",
+   "seed": 23
+  },
+  "fruit_juice_in_cartons_fruit_drinks_punch": {
+   "subject": "a plain gable-top cardboard juice carton in solid orange with a blank front, a glass of orange juice beside it",
+   "seed": 23
+  },
+  "lime_juice": {
+   "subject": "a small clear glass bottle of pale green lime juice, a bright green lime cut in half beside it",
+   "seed": 23
+  },
+  "red_wine": {
+   "subject": "a dark green glass bottle of red wine with a blank cream label, a filled glass of red wine standing next to it",
+   "seed": 11
+  },
+  "sherbet_sorbet": {
+   "subject": "three round scoops of bright pink raspberry sorbet with an icy scooped texture in a footed glass dessert dish, a mint leaf on top",
+   "seed": 23
+  },
+  "cat_litter": {
+   "subject": "a blue plastic litter scoop with slots, filled with fine grey sandy gravel, a small loose pile of grey gravel beneath it",
+   "seed": 23
+  },
+  "diapers": {
+   "subject": "two white disposable baby diapers with stretchy leg ruffles and fastening tabs, one open and one folded",
+   "seed": 11
+  },
+  "fabric_softener": {
+   "subject": "a plain pastel lilac plastic bottle of fabric softener with a white cap and handle, a small folded towel beside it",
+   "seed": 23
+  },
+  "light_bulbs": {
+   "subject": "two classic round incandescent light bulbs, each with a clear glass bulb on top and one metal screw base at the bottom only, filament visible",
+   "seed": 11
+  },
+  "bacon": {
+   "subject": "four long thin wavy strips of raw streaky bacon lying side by side, alternating stripes of pink meat and white fat along their length",
+   "seed": 23
+  },
+  "chicken": {
+   "subject": "a whole raw oven-ready chicken, no head, no feet, breast side up with two drumsticks pointing to the right, wings tucked, pale pink-yellow skin, on a white tray",
+   "seed": 23
+  },
+  "chicken_parts": {
+   "subject": "raw chicken pieces on a white tray: two drumsticks with bone ends, one flat boneless chicken breast and one wing, pale pink with yellowish skin",
+   "seed": 11
+  },
+  "duckling": {
+   "subject": "two raw duck breasts lying flat, thick cream-white fat skin scored in a diamond crosshatch pattern, dark red meat visible at the edge",
+   "seed": 11
+  },
+  "pastrami": {
+   "subject": "a pile of thin folded slices of pastrami, dark red-brown meat with a black peppery crust along the edges, on a wooden board",
+   "seed": 11
+  },
+  "turkey_bacon": {
+   "subject": "four long flat straight strips of turkey bacon lying side by side, reddish-brown with one paler pink stripe along each strip",
+   "seed": 23
+  },
+  "beans": {
+   "subject": "a small sack of mixed dried beans spilled open: red kidney beans, black beans, white beans and speckled pinto beans",
+   "seed": 23
+  },
+  "bouillon_cubes": {
+   "subject": "four small brown stock cubes with sharp square edges, two wrapped in plain gold foil and two unwrapped, one crumbled at a corner",
+   "seed": 11
+  },
+  "breadcrumbs": {
+   "subject": "a small bowl filled with fine dry golden breadcrumbs like coarse sand, a spoonful scattered beside it, a small slice of bread behind",
+   "seed": 23
+  },
+  "buckwheat": {
+   "subject": "a wooden scoop of small brown triangular pyramid-shaped buckwheat groats, tiny grains scattered",
+   "seed": 11
+  },
+  "capers": {
+   "subject": "a small open glass jar of tiny round green capers the size of peas, in brine, a few small capers on a spoon beside it",
+   "seed": 11
+  },
+  "cashews": {
+   "subject": "a bowl of cream-coloured cashew nuts, each one a clearly curved crescent kidney shape, three cashews lying in front",
+   "seed": 23
+  },
+  "cinnamon": {
+   "subject": "a bundle of rolled brown cinnamon bark sticks tied with string, beside a small dish of fine brown cinnamon powder",
+   "seed": 11
+  },
+  "cocoa_and_cocoa_mixes": {
+   "subject": "a small bowl heaped with fine dark brown cocoa powder, a spoon of cocoa powder beside it",
+   "seed": 11
+  },
+  "cornmeal": {
+   "subject": "a small bowl heaped with fine yellow cornmeal flour, powdery like sand, a wooden scoop in it",
+   "seed": 23
+  },
+  "fruit": {
+   "subject": "a small open glass jar of smooth pale orange fruit puree baby food with a small spoon, half a peach beside it",
+   "seed": 11
+  },
+  "fruits_dried": {
+   "subject": "a small heap of dried fruit: wrinkled orange dried apricots, dark prunes, raisins and dried banana chips",
+   "seed": 11
+  },
+  "granola": {
+   "subject": "a bowl of crunchy granola clusters: toasted rolled oat flakes, almonds slivers and raisins in golden clumps",
+   "seed": 11
+  },
+  "ground_ginger": {
+   "subject": "a small mound of dry pale beige ginger powder on a small plate, a knobbly piece of fresh ginger root beside it",
+   "seed": 11
+  },
+  "horseradish": {
+   "subject": "a long thick tapered brown horseradish root like a rough parsnip, cut at one end showing white flesh, beside a small dish of white grated horseradish",
+   "seed": 11
+  },
+  "jams_jellies_and_preserves": {
+   "subject": "a small open glass jar of smooth glossy strawberry jam, deep red, a spoon with jam beside it",
+   "seed": 11
+  },
+  "lentils": {
+   "subject": "a small bowl of tiny flat disc-shaped green-brown lentils, hundreds of small lentils, a few scattered",
+   "seed": 23
+  },
+  "marinades": {
+   "subject": "a clear glass bottle of dark amber marinade with floating herbs and chopped garlic, a basting brush beside it",
+   "seed": 23
+  },
+  "mung_bean": {
+   "subject": "a wooden scoop full of tiny round bright green dried mung beans, hundreds of little beans, a few scattered",
+   "seed": 11
+  },
+  "mustard": {
+   "subject": "a small open glass jar of smooth bright yellow mustard, a wooden spoon with yellow mustard beside it",
+   "seed": 11
+  },
+  "pasta": {
+   "subject": "a small heap of uncooked dry penne and fusilli pasta, pale golden, plain with no sauce",
+   "seed": 11
+  },
+  "pine_nuts": {
+   "subject": "a small bowl of tiny slender ivory-cream pine nuts, teardrop-shaped seeds, a few scattered",
+   "seed": 23
+  },
+  "potato_chips": {
+   "subject": "a bowl of thin round wavy golden potato crisps, paper-thin curled slices with browned edges",
+   "seed": 11
+  },
+  "pumpkin_seeds": {
+   "subject": "a small bowl of flat green hulled pumpkin seeds, pepitas, thin pointed ovals, dark green",
+   "seed": 11
+  },
+  "refried_beans": {
+   "subject": "a small bowl of smooth thick mashed brown refried beans swirled with a spoon, crumbled white cheese on top",
+   "seed": 23
+  },
+  "seafood": {
+   "subject": "a platter of fresh seafood: pink shrimp, black mussels and a salmon fillet with a lemon wedge",
+   "seed": 11
+  },
+  "spaghetti_sauce": {
+   "subject": "an open glass jar of thick red tomato pasta sauce with small green basil flecks, a fresh basil leaf and a tomato beside it",
+   "seed": 11
+  },
+  "sugar_substitutes": {
+   "subject": "three small plain paper sachets in pink, blue and yellow, one torn open with fine white powder spilling out",
+   "seed": 23
+  },
+  "sunflower_seeds": {
+   "subject": "a small heap of black and white striped sunflower seeds in their shells, narrow teardrop shapes, in a small bowl",
+   "seed": 23
+  },
+  "vegetable_oil_sprays": {
+   "subject": "a tall slim plain yellow aerosol can of cooking oil spray with a white spray nozzle, fine mist coming out",
+   "seed": 11
+  },
+  "yeast": {
+   "subject": "a small torn plain paper sachet with fine tan yeast granules spilling out, tiny grains like sand, a teaspoon beside it",
+   "seed": 23
+  },
+  "arugula": {
+   "subject": "a small bunch of arugula rocket leaves, long dark green leaves with deeply notched jagged lobes and thin stems",
+   "seed": 11
+  },
+  "bean_sprouts": {
+   "subject": "a small heap of mung bean sprouts, long thin white crunchy stems with tiny yellow heads, tangled together",
+   "seed": 11
+  },
+  "berries": {
+   "subject": "a small pile of mixed berries: raspberries, blueberries, blackberries and one strawberry",
+   "seed": 11
+  },
+  "cucumbers": {
+   "subject": "one long dark green cucumber with bumpy skin beside four round cucumber slices showing pale green flesh and small seeds",
+   "seed": 11
+  },
+  "ginger_root": {
+   "subject": "a knobbly branching fresh ginger root with tan papery skin, one end sliced showing plain solid pale yellow fibrous flesh",
+   "seed": 23
+  },
+  "guava": {
+   "subject": "two green guavas, one cut in half showing bright pink flesh with a ring of tiny pale seeds",
+   "seed": 11
+  },
+  "kohlrabi": {
+   "subject": "a pale green kohlrabi bulb, smooth round green bulb with several thin stems and green leaves growing from its top and sides",
+   "seed": 11
+  },
+  "lemongrass": {
+   "subject": "three long straight lemongrass stalks, thick pale white-lilac bulb ends fading to long pale green stiff blades, tied together",
+   "seed": 23
+  },
+  "radicchio": {
+   "subject": "a round head of radicchio, deep purple-red leaves with thick bright white veins, cut in half beside it",
+   "seed": 23
+  },
+  "turnips": {
+   "subject": "two round turnips, bright white at the bottom and vivid purple at the top, with short green stems",
+   "seed": 23
+  },
+  "yams_sweet_potatoes": {
+   "subject": "two sweet potatoes, long tapered pointed ends, rough reddish-copper skin, one cut across showing bright orange flesh",
+   "seed": 23
+  },
+  "yuca_cassava": {
+   "subject": "two long cylindrical cassava roots with rough dark brown bark-like skin, one snapped in half showing solid bright white flesh",
+   "seed": 23
+  },
+  "crab_legs": {
+   "subject": "a cluster of cooked snow crab legs, long thin jointed orange-red legs with pale undersides, no body, on a plate",
+   "seed": 11
+  },
+  "fresh_whole_lobster": {
+   "subject": "a whole red lobster seen from directly above, symmetrical, two large claws at the front, long antennae, segmented tail with a fan at the back",
+   "seed": 11
+  },
+  "squid": {
+   "subject": "a whole raw squid, long white tube body with two triangular fins and a cluster of tentacles, beside three white squid rings",
+   "seed": 11
+  },
+  "cookies": {
+   "subject": "three round chocolate chip cookies with many dark chocolate chunks, cracked golden surface",
+   "seed": 11
+  },
+  "dairy_filled_eclairs": {
+   "subject": "two long finger-shaped eclairs with shiny dark chocolate icing on top, cream showing along the side, on a plate",
+   "seed": 23
+  },
+  "fruit_cake": {
+   "subject": "a loaf-shaped dark brown fruit cake with one slice cut, packed with red cherries, raisins and nuts",
+   "seed": 23
+  },
+  "pastries_danish": {
+   "subject": "a square danish pastry with folded flaky corners and glossy apricot jam in the middle, white icing drizzle",
+   "seed": 23
+  },
+  "pies": {
+   "subject": "a whole apple pie with a golden lattice crust in a pie dish, apple filling visible between the strips",
+   "seed": 11
+  },
+  "cottage_cheese": {
+   "subject": "a small bowl of cottage cheese, distinct small white lumpy curds in cream, a spoon beside it",
+   "seed": 11
+  },
+  "egg_dishes": {
+   "subject": "a folded yellow omelette with green herbs on a small plate",
+   "seed": 11
+  },
+  "casseroles": {
+   "subject": "a rectangular baking dish of baked pasta casserole with a browned bubbling cheese crust, a serving spoon in it",
+   "seed": 23
+  },
+  "potato_salad": {
+   "subject": "a bowl of creamy potato salad: big pale yellow potato chunks in white mayonnaise dressing with chopped chives",
+   "seed": 11
+  },
+  "seafood_salads": {
+   "subject": "a bowl of seafood salad: pink shrimp, white crab sticks and celery in creamy dressing on a lettuce leaf",
+   "seed": 11
+  },
+  "cream_liquors": {
+   "subject": "a dark brown glass bottle of cream liqueur with a blank cream label, beside a small glass of milky light-brown liqueur with ice",
+   "seed": 11
+  },
+  "juice_boxes": {
+   "subject": "two small rectangular cardboard drink cartons with flat tops, plain orange and plain green, each with a bendy white straw",
+   "seed": 11
+  },
+  "soy_or_rice_beverage": {
+   "subject": "a glass of creamy white soy milk beside a small pile of pale yellow soybeans",
+   "seed": 23
+  },
+  "vegetable_juice": {
+   "subject": "a glass of thick tomato-red vegetable juice with a celery stick in it, a tomato beside it",
+   "seed": 11
+  },
+  "juice_concentrates": {
+   "subject": "a short cardboard can of frozen orange juice concentrate, opened, with frosty bright orange slush inside, an orange half beside it",
+   "seed": 23
+  },
+  "soy_crumbles_and_hot_dogs": {
+   "subject": "two plain plant-based hot dog sausages beside a small pile of brown soy crumbles, on a plate",
+   "seed": 23
+  },
+  "coffee_filters": {
+   "subject": "a nested stack of white paper cone and basket coffee filters with crimped pleated edges, like fluted paper cups",
+   "seed": 23
+  },
+  "cornish_hens": {
+   "subject": "two small whole raw hens, no heads, no feet, breast side up, legs tied with string, pale skin, side by side in a roasting tin",
+   "seed": 11
+  },
+  "fried_chicken": {
+   "subject": "three pieces of crispy fried chicken, two drumsticks with bone ends and one thigh, craggy golden-brown crust, on a plate",
+   "seed": 11
+  },
+  "giblets": {
+   "subject": "raw poultry liver and hearts in a small white bowl, smooth dark red-brown pieces",
+   "seed": 11
+  },
+  "prosciutto": {
+   "subject": "thin delicate ruffled slices of prosciutto ham, translucent deep pink with white fat edges, loosely folded on a wooden board",
+   "seed": 23
+  },
+  "turkey": {
+   "subject": "a whole raw oven-ready turkey, large broad breast, no head, no feet, legs tied together, pale skin, in a roasting tin",
+   "seed": 23
+  },
+  "turkey_parts": {
+   "subject": "two large raw turkey drumsticks with pale skin and visible bone ends, on a white tray",
+   "seed": 23
+  },
+  "veal": {
+   "subject": "three thin flat raw veal cutlets, pale pink lean meat, overlapping on butcher paper",
+   "seed": 23
+  },
+  "almonds": {
+   "subject": "a small bowl full of about twenty brown almonds, pointed ovals with fine ridged skin, a few scattered in front",
+   "seed": 11
+  },
+  "amaranth": {
+   "subject": "a wooden spoon of very tiny pale golden amaranth seeds, fine like sand, a little pile of tiny seeds around it",
+   "seed": 11
+  },
+  "black_pepper": {
+   "subject": "a small pile of tiny wrinkled black peppercorns beside a wooden pepper mill, ground black pepper scattered",
+   "seed": 23
+  },
+  "chia_seeds": {
+   "subject": "a wooden spoon heaped with very tiny black and grey chia seeds, hundreds of specks, spilling on the table",
+   "seed": 11
+  },
+  "chicken_broth_stock_consomm": {
+   "subject": "a small bowl of clear golden chicken broth with a few parsley flecks, steam rising",
+   "seed": 11
+  },
+  "cloves": {
+   "subject": "a small pile of dried cloves, dark brown nail-shaped spice with a thin stem and a small round four-pointed bud on top",
+   "seed": 11
+  },
+  "cumin": {
+   "subject": "a wooden spoon of tiny thin ridged brown cumin seeds beside a small mound of brown cumin powder",
+   "seed": 11
+  },
+  "farro": {
+   "subject": "a wooden scoop of small pale brown elongated farro wheat grains, hundreds of little grains",
+   "seed": 11
+  },
+  "graham_cracker_animal_cracker": {
+   "subject": "a stack of flat rectangular honey-brown graham crackers with rows of small dots and a score line down the middle",
+   "seed": 23
+  },
+  "grits": {
+   "subject": "a bowl of creamy smooth white corn grits porridge with a pat of melting yellow butter on top",
+   "seed": 11
+  },
+  "gummy_fruit_snacks": {
+   "subject": "a small pile of translucent shiny gummy sweets in fruit shapes, red, orange, green and purple",
+   "seed": 11
+  },
+  "hoisin_sauce": {
+   "subject": "a small dish of thick glossy very dark brown, nearly black hoisin sauce, a spoon dripping with it",
+   "seed": 11
+  },
+  "millet": {
+   "subject": "a wooden spoon of tiny round yellow millet seeds, hundreds of little beads, spilling on the table",
+   "seed": 11
+  },
+  "oyster_sauce": {
+   "subject": "a clear glass bottle of thick glossy very dark brown sauce, one oyster shell beside it",
+   "seed": 11
+  },
+  "polenta": {
+   "subject": "a bowl of smooth bright yellow polenta porridge with a little grated cheese on top",
+   "seed": 23
+  },
+  "seasoning_blends": {
+   "subject": "a small glass spice jar with a metal shaker lid, filled with fine mixed green and red-brown dried herb seasoning, a little pile beside it",
+   "seed": 11
+  },
+  "sesame_seeds": {
+   "subject": "a wooden spoon heaped with tiny flat ivory sesame seeds, hundreds of them, spilling on the table",
+   "seed": 11
+  },
+  "sorghum": {
+   "subject": "a wooden scoop of small round cream and reddish sorghum grains, tiny beads, hundreds of them",
+   "seed": 23
+  },
+  "tamarind_paste": {
+   "subject": "a small open glass jar of sticky dark brown tamarind paste, long curved brown bean-like tamarind pods beside it",
+   "seed": 11
+  },
+  "teff": {
+   "subject": "a wooden spoon of extremely tiny dark brown teff grains, as fine as poppy seeds, spilling like sand",
+   "seed": 11
+  },
+  "tuna": {
+   "subject": "an open low round silver tin packed with flaky light beige-pink tuna, a fork beside it",
+   "seed": 11
+  },
+  "vanilla_beans": {
+   "subject": "four long very thin wrinkled black vanilla pods tied with string, a white vanilla orchid flower beside them",
+   "seed": 23
+  },
+  "baby_carrots": {
+   "subject": "a small pile of short smooth peeled baby carrots, rounded at both ends, bright orange, no green tops",
+   "seed": 11
+  },
+  "brussels_sprouts": {
+   "subject": "a pile of small green brussels sprouts, one cut in half showing tightly packed pale yellow leaf layers",
+   "seed": 11
+  },
+  "celery_root": {
+   "subject": "a rough knobbly beige celeriac root with small roots at the base, beside a plain solid cream-white slice",
+   "seed": 23
+  },
+  "cherry_tomatoes": {
+   "subject": "a vine of seven tiny round red cherry tomatoes on a green stem",
+   "seed": 11
+  },
+  "chives": {
+   "subject": "a thin bunch of fine grass-like dark green chives, very slender straight blades, tied with string",
+   "seed": 23
+  },
+  "cranberries": {
+   "subject": "a small pile of loose tiny oval bright red cranberries, no stems, one cut open",
+   "seed": 11
+  },
+  "hot_peppers": {
+   "subject": "three slender pointed chili peppers, two red and one green, long and curved with green stems",
+   "seed": 11
+  },
+  "rhubarb": {
+   "subject": "three long slender bright pink-red rhubarb stalks with green tips, lying side by side",
+   "seed": 23
+  },
+  "rutabagas": {
+   "subject": "two round rutabagas, purple-brown on top and pale yellow below, rough skin, one cut showing solid yellow flesh",
+   "seed": 23
+  },
+  "swiss_chard": {
+   "subject": "a bunch of swiss chard, large crinkled dark green leaves with bright red, yellow and pink stems",
+   "seed": 23
+  },
+  "taro": {
+   "subject": "two barrel-shaped taro roots with rough hairy dark brown ringed skin, one cut across showing white flesh with fine purple specks",
+   "seed": 11
+  },
+  "fatty_fish": {
+   "subject": "one raw salmon fillet, long piece with rounded top, bright orange flesh with thin white diagonal lines and silver skin on one side",
+   "seed": 11
+  },
+  "herring": {
+   "subject": "two slim whole silver-blue herring fish side by side, plain shiny silver scales, forked tails",
+   "seed": 11
+  },
+  "shrimp_crayfish": {
+   "subject": "three raw shrimp, curved grey-pink bodies with segmented shells, tails and long thin antennae, no claws",
+   "seed": 11
+  },
+  "black_beans": {
+   "subject": "a small bowl of shiny small black beans, a few scattered in front",
+   "seed": 23
+  },
+  "kidney_beans": {
+   "subject": "a small bowl of glossy dark red kidney beans, a few scattered in front",
+   "seed": 11
+  },
+  "chickpeas": {
+   "subject": "a small bowl of round beige chickpeas with little pointed tips, a few scattered in front",
+   "seed": 11
+  },
+  "green_beans": {
+   "subject": "a small bunch of long slender green beans, smooth thin round pods, none open, no peas",
+   "seed": 23
+  },
+  "baked_beans": {
+   "subject": "a small bowl of white haricot beans in thick orange tomato sauce",
+   "seed": 11
+  },
+  "lime": {
+   "subject": "a whole bright green lime with one lime half beside it showing pale green flesh",
+   "seed": 23
+  },
+  "spaghetti": {
+   "subject": "a bundle of long straight uncooked dry spaghetti tied with string, pale golden",
+   "seed": 23
+  },
+  "mozzarella": {
+   "subject": "a smooth soft white ball of fresh mozzarella cheese, with two slices cut from it",
+   "seed": 23
+  },
+  "fish_sauce": {
+   "subject": "a slim clear glass bottle of thin amber-brown fish sauce, two tiny silver anchovies beside it",
+   "seed": 11
+  },
+  "burger_patties": {
+   "subject": "two round flat raw beef burger patties with coarse ground texture, stacked with a square of white paper between them",
+   "seed": 23
+  },
+  "macaroons": {
+   "subject": "three small round coconut macaroon cookies, soft white domes of fine shredded coconut, lightly toasted golden on top, on a small plate",
+   "seed": 11
+  },
+  "cheese_curds": {
+   "subject": "a small plate of fresh cheese curds, irregular chunky bite-size pieces of pale cream cheese with uneven rounded edges, different sizes",
+   "seed": 37
+  },
+  "tempeh": {
+   "subject": "a flat rectangular cake of tempeh with a bumpy surface of pressed tan soybeans bound in white, cut into five neat slices showing a mosaic of soybeans",
+   "seed": 51
+  },
+  "capon": {
+   "subject": "a whole raw chicken seen from above on a white tray, plump breast, two drumsticks tied together with string at the bottom, pale yellowish skin",
+   "seed": 51
+  },
+  "stuffed_raw_chicken_breasts": {
+   "subject": "one raw chicken breast fillet cut open along the side and filled with green spinach and white cream cheese, flat teardrop shape, pale pink, on a white tray",
+   "seed": 23
+  },
+  "bacon_bits": {
+   "subject": "a small heap of tiny crumbled crispy bacon flakes, thin uneven red and brown shards, on a small plate",
+   "seed": 11
+  },
+  "pecans": {
+   "subject": "a small pile of about ten shelled pecan halves on the table, reddish-brown elongated ovals with wrinkled ridges like a walnut",
+   "seed": 11
+  },
+  "textured_soy_protein": {
+   "subject": "a small open kraft paper bag with dry beige soy mince flakes spilling out, small uneven crumbs like coarse breadcrumbs",
+   "seed": 11
+  },
+  "turmeric": {
+   "subject": "a small dish heaped with bright yellow-orange turmeric powder, two small finger-shaped brown turmeric rhizomes lying beside it",
+   "seed": 23
+  },
+  "jicama": {
+   "subject": "a whole jicama, a round squat light brown root vegetable shaped like a turnip, beside a bowl of crisp white jicama sticks",
+   "seed": 51
+  },
+  "toaster_pastries": {
+   "subject": "two very thin flat rectangular pastry pockets lying flat, crimped edges, white icing with rainbow sprinkles on top, seen from above",
+   "seed": 73
+  },
+  "plantains": {
+   "subject": "a bunch of three large green plantains, like big thick green bananas, curved, joined at the top",
+   "seed": 73
+  },
+  "pork_belly": {
+   "subject": "a thick square block of raw pork belly seen from the side, five flat horizontal stripes alternating white fat and pink meat, a layer of skin on top",
+   "seed": 73
+  },
+  "canned_tomatoes": {
+   "subject": "a tall cylindrical silver food can with an open jagged lid, red peeled plum tomatoes and tomato sauce at the top, one whole peeled tomato beside it",
+   "seed": 51
+  },
+  "hot_dog_buns": {
+   "subject": "two soft golden hot dog rolls, long narrow bread rolls with a slit along the top showing white bread inside, side by side",
+   "seed": 51
+  },
+  "dried_cranberries": {
+   "subject": "a small heap of dried cranberries, small flat wrinkled dark red pieces like raisins, about thirty of them, on a small plate",
+   "seed": 51
+  },
+  "tuna_steak": {
+   "subject": "a thick raw tuna steak lying on a white plate, smooth bright ruby-red flesh with fine pale lines, a lemon slice",
+   "seed": 11
+  },
+  "re_hydrated_textured_soy_protein": {
+   "subject": "a bowl of brown crumbly vegetarian mince, fine loose irregular crumbs, a wooden spoon in it",
+   "seed": 23
+  },
+  "lobster_tails": {
+   "subject": "two raw lobster tails in their shells (tails only: no claws, no head, no legs), a fan-shaped tail fin at one end and white meat at the cut end, with a light frost",
+   "model": "codex"
+  },
+  "fresh_lobster_tails": {
+   "subject": "two fresh raw lobster tails in their shells (tails only: no claws, no head, no legs), fan-shaped tail fin, dark red-brown shell, a lemon wedge beside them",
+   "model": "codex"
+  },
+  "nutmeg": {
+   "subject": "two whole nutmegs (small oval wrinkled brown seeds), one nutmeg half showing the marbled cut face, and a small dish of ground nutmeg",
+   "model": "codex"
+  },
+  "pork_rinds": {
+   "subject": "a bowl of crispy puffed pork rinds, irregular curled airy golden pieces with a blistered surface",
+   "model": "codex"
+  },
+  "rabbit": {
+   "subject": "raw rabbit meat for cooking: one skinless hind leg joint and a saddle piece, pale pink, no paws, on butcher paper",
+   "model": "codex"
+  },
+  "parmesan": {
+   "subject": "a wedge of parmesan cheese, hard dark-gold rind, pale grainy crumbly face with no holes, a few broken shards beside it",
+   "model": "codex"
+  },
+  "ground_beef": {
+   "subject": "raw ground beef on a white butcher's tray, a soft crumbly mound of short fine mince strands, bright red with small white fat flecks",
+   "model": "codex"
+  },
+  "ground_pork": {
+   "subject": "raw ground pork on a white butcher's tray, a soft crumbly mound of short fine mince strands, light pink with small white fat flecks",
+   "model": "codex"
+  },
+  "ground_lamb": {
+   "subject": "raw ground lamb on a white butcher's tray, a soft crumbly mound of short fine mince strands, deep pink-red with small white fat flecks, a rosemary sprig beside it",
+   "model": "codex"
+  },
+  "ground_turkey_or_chicken": {
+   "subject": "raw ground turkey on a white butcher's tray, a soft crumbly mound of short fine mince strands, very pale pink",
+   "model": "codex"
+  },
+  "plastic_wrap": {
+   "subject": "a roll of clear plastic wrap with a transparent shiny sheet pulled out from it",
+   "model": "codex"
   }
  }
 }

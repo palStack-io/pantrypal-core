@@ -53,13 +53,13 @@ const FAMILY: Record<string, Family> = {
 export const familyOf = (category: string | null | undefined): Family => FAMILY[(category ?? '').trim().toLowerCase()] ?? 'pantry';
 
 /** Version of the shipped picture set: bump with a new set so caches never serve an old picture. */
-export const PICTURES_VERSION = 'v2';
+export const PICTURES_VERSION = 'v3';
 
 /**
  * The picture a card shows: the household's own photo (or a cached barcode photo), then the shipped pantry picture,
  * else none and the card draws its category icon. Since v2 (Gouache, 2026-12-14) there is one picture in both themes:
- * a painting on warm cream, so dark mode shows it as a cream tile. v1 (cream + tint photos) stays on the server for
- * phone builds that still ask for it.
+ * a painting on warm cream, so dark mode shows it as a cream tile. v1 (cream + tint photos) and v2 stay on the server
+ * for phone builds that still ask for them.
  */
 export function pictureFor(item: Pick<Item, 'image_url' | 'picture_key'>, _isDark: boolean): { src: string; own: boolean } | null {
   if (item.image_url) return { src: item.image_url, own: true };
