@@ -1,6 +1,6 @@
 {
-"version": 3,
-"note": "Pantry pictures (v3 = Gouache, checked again 2026-12-16): one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
+"version": 4,
+"note": "Pantry pictures (v4 = Gouache, checked again 2026-12-16, team review 2026-12-17): one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
 "families": {
 "produce": "deep muted sage green",
 "dairy": "deep muted slate blue",
@@ -3232,9 +3232,23 @@
 ],
 "family": "frozen",
 "foodkeeper_ids": [
-331,
 365
 ]
+},
+{
+"key": "frozen_mixed_vegetables",
+"name": "Frozen mixed vegetables",
+"name_es": "Vegetales mixtos congelados",
+"keywords": [
+"frozen mixed vegetables",
+"frozen vegetables",
+"mixed vegetables"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+331
+],
+"source": "extra"
 },
 {
 "key": "fresh_pasta",
@@ -4035,6 +4049,17 @@
 "foodkeeper_ids": [
 392
 ]
+},
+{
+"key": "tortilla_chips",
+"name": "Tortilla chips",
+"name_es": "Totopos (tortilla chips)",
+"keywords": [
+"tortilla chips"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
 },
 {
 "key": "pretzels",
@@ -7826,6 +7851,17 @@
 "name_es": "Tomates enlatados",
 "keywords": [
 "canned tomatoes"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "canned_vegetables",
+"name": "Canned vegetables",
+"name_es": "Vegetales enlatados",
+"keywords": [
+"canned vegetables"
 ],
 "family": "pantry",
 "foodkeeper_ids": [],

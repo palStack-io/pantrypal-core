@@ -125,7 +125,8 @@ ALIASES = {
     "red_pepper_flakes": ["chili flakes", "crushed red pepper", "chilli flakes"],
     "smoked_paprika": ["pimenton", "pimentón"],
     "spaghetti_sauce": ["pasta sauce", "marinara", "marinara sauce"],
-    "potato_chips": ["tortilla chips", "chips", "crisps"],
+    "potato_chips": ["chips", "crisps"],
+    "tortilla_chips": ["tortilla chips", "corn chips", "totopos", "nacho chips"],
     "chocolate": ["chocolate chips", "cocoa nibs"],
     "oils": ["vegetable oil", "olive oil", "extra virgin olive oil", "sunflower oil"],
     "vinegar": ["apple cider vinegar", "white vinegar", "rice vinegar", "red wine vinegar"],
@@ -136,6 +137,11 @@ ALIASES = {
     "canned_tomatoes": ["canned tomatoes", "tinned tomatoes", "crushed tomatoes", "diced tomatoes", "chopped tomatoes",
                         "peeled tomatoes"],
     "dried_cranberries": ["dried cranberries", "craisins"],
+    # team review 2026-12-17: canned and frozen vegetables shared the plain "vegetables" picture
+    "canned_vegetables": ["canned vegetables", "canned mixed vegetables", "canned assorted vegetables",
+                          "tinned vegetables", "tinned mixed vegetables"],
+    "frozen_mixed_vegetables": ["frozen mixed vegetables", "frozen vegetables", "frozen vegetable mix",
+                                "frozen vegetables mix", "mixed vegetables", "frozen veg"],
     # made from a food, but not that food
     "cornstarch": ["potato starch"],
     "tomato_sauce": ["tomato puree", "passata"],

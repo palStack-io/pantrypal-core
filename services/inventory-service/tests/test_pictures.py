@@ -129,9 +129,9 @@ def test_the_add_form_preview_gets_the_picture_a_saved_item_would(client):
 
 
 def test_every_item_has_a_shipped_picture():
-    """v3 (2026-12-16): every catalogue item that is not withheld has its file, and nothing else ships."""
+    """v4 (2026-12-17): every catalogue item that is not withheld has its file, and nothing else ships."""
     from pathlib import Path
-    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v3"
+    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v4"
     if not root.is_dir():
         pytest.skip("web-ui not next to inventory-service in this checkout")
     cat = P.catalog()
@@ -187,3 +187,34 @@ def test_everyday_names_do_not_borrow_another_foods_picture(name, key):
 ])
 def test_a_shared_row_gives_way_to_a_food_with_its_own_picture(name, fk, key):
     assert P.picture_key(name, fk) == key
+
+
+# ── 2026-12-17 team review (tortilla chips were potato crisps; canned and frozen vegetables shared one sack) ────────
+@pytest.mark.parametrize("name,key", [
+    ("Tortilla Chips", "tortilla_chips"), ("Tortilla chips", "tortilla_chips"), ("Potato chips", "potato_chips"),
+    ("Crisps", "potato_chips"),
+    ("Canned Vegetables Assorted", "canned_vegetables"), ("Canned assorted vegetables", "canned_vegetables"),
+    ("Canned mixed vegetables", "canned_vegetables"), ("Tinned vegetables", "canned_vegetables"),
+    ("Frozen Vegetables Mix", "frozen_mixed_vegetables"), ("Frozen mixed vegetables", "frozen_mixed_vegetables"),
+    ("Mixed vegetables", "frozen_mixed_vegetables"), ("Vegetales mixtos congelados", "frozen_mixed_vegetables"),
+    ("Vegetables", "vegetables"), ("Frozen peas", "peas"), ("Frozen shrimp", "shrimp_crayfish"),
+])
+def test_team_review_names_get_their_own_picture(name, key):
+    assert P.picture_key(name) == key, (name, P.picture_key(name))
+
+
+def test_frozen_vegetables_foodkeeper_row_shows_the_frozen_mix():
+    # FoodKeeper 331 is "Vegetables" in the Frozen category (365 is baby food)
+    assert P.picture_key("Store vegetables", 331) == "frozen_mixed_vegetables"
+    assert P.picture_key("Canned vegetables", 331) == "canned_vegetables"
+
+
+def test_older_sets_have_every_new_key():
+    """Phones still ask for v2 and v3 (and v1 cream/tint): a key added later must exist there too, or the card is blank."""
+    from pathlib import Path
+    pics = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures"
+    if not pics.is_dir():
+        pytest.skip("web-ui not next to inventory-service in this checkout")
+    for key in ("tortilla_chips", "canned_vegetables", "frozen_mixed_vegetables"):
+        for folder in ("v2", "v3", "v4", "v1/cream", "v1/tint"):
+            assert (pics / folder / f"{key}.webp").exists(), (folder, key)

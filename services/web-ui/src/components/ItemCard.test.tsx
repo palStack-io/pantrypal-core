@@ -66,7 +66,7 @@ describe('ItemCard, option E (2026-11-29)', () => {
 
   it('the picture: own photo first, then the shipped one, none means the category icon', () => {
     expect(card({ image_url: '/mine.jpg', picture_key: 'milk' }).container.querySelector('img')?.getAttribute('src')).toBe('/mine.jpg');
-    expect(card({ picture_key: 'milk' }).container.querySelector('img')?.getAttribute('src')).toBe('/pictures/v3/milk.webp');
+    expect(card({ picture_key: 'milk' }).container.querySelector('img')?.getAttribute('src')).toBe('/pictures/v4/milk.webp');
     expect(card({}).container.querySelector('img')).toBeNull();
   });
 
