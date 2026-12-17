@@ -83,7 +83,7 @@ copies of their v2 picture so an older phone never asks for a missing file.
 
 ## v3: the second check (2026-12-16)
 
-Harun: "minced beef is a slab, bacon is ham, sweet potatoes look very AI". All 522 v2 pictures were looked at again on
+A review found minced beef drawn as a slab, bacon as ham, and sweet potatoes that looked AI-made. All 522 v2 pictures were looked at again on
 labelled sheets: 90 showed the wrong food or a broken drawing, 72 were weak. v3 has 541 pictures: 161 redrawn, 19 new,
 361 copied from v2.
 
@@ -113,10 +113,9 @@ were the same white rolls. v4 = v3 with 6 pictures redrawn and 3 new items (545 
   `canned_tomatoes` pattern) and `frozen_mixed_vegetables` (a frosty bowl; FoodKeeper 331, the frozen "Vegetables" row,
   points here now; 365 is baby food and stays on `vegetables`). Aliases in `pictures.py`; the new keys are copied into
   v1 cream and tint, v2 and v3 so older phone builds never ask for a missing file.
-- **The harness** (`harness/`, Harun 2026-12-17: no prompt-only pictures): `briefs.json` holds each subject and its checks
-  ("Do any of the peppers touch?" -> no). On llm: `python3 render.py briefs.json out` (8 seeds each, the v2 `STYLE`),
+- **The harness** (`harness/`, 2026-12-17: no prompt-only pictures): `briefs.json` holds each subject and its checks
+  ("Do any of the peppers touch?" -> no). On the machine running ComfyUI and Ollama: `python3 render.py briefs.json out` (8 seeds each, the v2 `STYLE`),
   `python3 check.py briefs.json out` (Ollama `qwen3-vl:8b-instruct`, the team's complaint as a question plus common checks:
   no writing, nothing fused, painted, cream background), `python3 sheet.py out sheets`, then pick by eye from the PASSes.
   71 of 72 passed; the eye still threw out 7 toilet-paper renders the checker passed (a loose cardboard tube beside the
   roll), so the checker filters and the eye decides. Chosen seeds are in `gouache_overrides.json`.
-- Run 2026-12-17 on llm in `~/pantry-images/team-review-2026-12-17/`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pantry picture harness render: gouache STYLE from pantrypal premium scripts/pictures/gouache_gen.py, 8 seeds each.
+"""pantry picture harness render: gouache STYLE from scripts/pictures/gouache_gen.py, 8 seeds each.
 usage: render.py briefs.json outdir [key ...]  -> outdir/<key>-s<seed>.png (resumable)"""
 import json, sys, os, time, urllib.request, shutil, glob
 briefs, out = json.load(open(sys.argv[1])), sys.argv[2]; only=set(sys.argv[3:])
