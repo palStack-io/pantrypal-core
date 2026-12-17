@@ -16,7 +16,7 @@ from app import pictures as P
     ("Ice cream", "ice_cream"),
     # caught on the demo's 96 items (2026-11-29): FoodKeeper keywords and state words led these astray
     ("Lemons", "lemon"),
-    ("Limes", "citrus_fruit"),
+    ("Limes", "lime"),
     ("Spinach", "greens"),
     ("Apple Cider Vinegar", "vinegar"),
     ("Jasmine Rice", "rice"),
@@ -129,9 +129,9 @@ def test_the_add_form_preview_gets_the_picture_a_saved_item_would(client):
 
 
 def test_every_item_has_a_shipped_picture():
-    """v2 (Gouache, 2026-12-14): every catalogue item that is not withheld has its file, and nothing else ships."""
+    """v4 (2026-12-17): every catalogue item that is not withheld has its file, and nothing else ships."""
     from pathlib import Path
-    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v2"
+    root = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures" / "v4"
     if not root.is_dir():
         pytest.skip("web-ui not next to inventory-service in this checkout")
     cat = P.catalog()
@@ -145,9 +145,76 @@ def test_every_item_has_a_shipped_picture():
     # FoodKeeper 256 covers lemons, limes, oranges...: a date estimate must not turn a lemon back into the citrus picture
     ("Organic Lemons", 256, "lemon"),
     ("Lemons", 256, "lemon"),
-    ("Limes", 256, "citrus_fruit"),
+    ("Limes", 256, "lime"),
     ("Navel oranges", 256, "citrus_fruit"),
     ("Clementines", 256, "citrus_fruit"),
 ])
 def test_a_shared_foodkeeper_row_does_not_hide_a_named_food(name, fk, key):
     assert P.picture_key(name, fk) == key
+
+
+# ── 2026-12-16 picture check (Harun: "minced beef is a slab") ───────────────────────────────────────────────────
+@pytest.mark.parametrize("name,key", [
+    # minced meat is not a steak or a chop
+    ("Chicken Breast", "chicken_breast"), ("Boneless skinless chicken breasts", "chicken_breast"),
+    ("Minced beef", "ground_beef"), ("Ground Beef 80/20", "ground_beef"), ("Ground pork", "ground_pork"),
+    ("Minced lamb", "ground_lamb"), ("Pork belly", "pork_belly"), ("Beef steak", "beef"), ("Burger patties", "burger_patties"),
+    ("Tuna steak", "tuna_steak"), ("Canned tuna", "tuna"),
+    # dried, baked and green beans are not pea pods
+    ("Black beans", "black_beans"), ("Kidney beans", "kidney_beans"), ("Chickpeas", "chickpeas"), ("Beans", "beans"),
+    ("Green beans", "green_beans"), ("Baked beans", "baked_beans"), ("Coffee beans", "coffee"), ("Frozen peas", "peas"),
+    # foods that borrowed a neighbour's picture
+    ("Lime", "lime"), ("Orange", "citrus_fruit"), ("Spaghetti", "spaghetti"), ("Parmesan", "parmesan"),
+    ("Mozzarella", "mozzarella"), ("Egg whites", "egg_substitutes"), ("Fish sauce", "fish_sauce"),
+    ("Canned tomatoes", "canned_tomatoes"), ("Hot dog buns", "hot_dog_buns"), ("Hot dogs", "hot_dogs"),
+    ("Dried cranberries", "dried_cranberries"), ("Chicken stock", "chicken_broth_stock_consomm"),
+    # one potato is the same food as two
+    ("Potato", "potatoes"), ("Tomato", "tomatoes"), ("Sweet potato", "yams_sweet_potatoes"), ("Radish", "radishes"),
+    ("Peach", "peaches_nectarines_plums_pears_sapote"), ("Mangoes", "papaya_mango_feijoa_passionfruit_casaha_melon"),
+    ("Quiches", "quiche"), ("Cheeses", "cheese"),
+    # a product made FROM a potato is not a potato
+    ("Potato starch", "cornstarch"), ("Tomato puree", "tomato_sauce"),
+])
+def test_everyday_names_do_not_borrow_another_foods_picture(name, key):
+    assert P.picture_key(name) == key, (name, P.picture_key(name))
+
+
+@pytest.mark.parametrize("name,fk,key", [
+    ("Chicken Breast", 116, "chicken_breast"), ("Chicken thighs", 116, "chicken_parts"),
+    ("Lean ground beef 1 lb", 43, "ground_beef"), ("Something minced", 43, "ground_beef"), ("Ribeye", 34, "beef"),
+    ("Organic black beans", 333, "black_beans"), ("Store beans", 333, "beans"),
+    ("Grated parmesan", 4, "parmesan"), ("Barilla spaghetti", 335, "spaghetti"), ("Sharp cheddar", 3, "cheese"),
+])
+def test_a_shared_row_gives_way_to_a_food_with_its_own_picture(name, fk, key):
+    assert P.picture_key(name, fk) == key
+
+
+# ── 2026-12-17 team review (tortilla chips were potato crisps; canned and frozen vegetables shared one sack) ────────
+@pytest.mark.parametrize("name,key", [
+    ("Tortilla Chips", "tortilla_chips"), ("Tortilla chips", "tortilla_chips"), ("Potato chips", "potato_chips"),
+    ("Crisps", "potato_chips"),
+    ("Canned Vegetables Assorted", "canned_vegetables"), ("Canned assorted vegetables", "canned_vegetables"),
+    ("Canned mixed vegetables", "canned_vegetables"), ("Tinned vegetables", "canned_vegetables"),
+    ("Frozen Vegetables Mix", "frozen_mixed_vegetables"), ("Frozen mixed vegetables", "frozen_mixed_vegetables"),
+    ("Mixed vegetables", "frozen_mixed_vegetables"), ("Vegetales mixtos congelados", "frozen_mixed_vegetables"),
+    ("Vegetables", "vegetables"), ("Frozen peas", "peas"), ("Frozen shrimp", "shrimp_crayfish"),
+])
+def test_team_review_names_get_their_own_picture(name, key):
+    assert P.picture_key(name) == key, (name, P.picture_key(name))
+
+
+def test_frozen_vegetables_foodkeeper_row_shows_the_frozen_mix():
+    # FoodKeeper 331 is "Vegetables" in the Frozen category (365 is baby food)
+    assert P.picture_key("Store vegetables", 331) == "frozen_mixed_vegetables"
+    assert P.picture_key("Canned vegetables", 331) == "canned_vegetables"
+
+
+def test_older_sets_have_every_new_key():
+    """Phones still ask for v2 and v3 (and v1 cream/tint): a key added later must exist there too, or the card is blank."""
+    from pathlib import Path
+    pics = Path(__file__).resolve().parents[2] / "web-ui" / "public" / "pictures"
+    if not pics.is_dir():
+        pytest.skip("web-ui not next to inventory-service in this checkout")
+    for key in ("tortilla_chips", "canned_vegetables", "frozen_mixed_vegetables"):
+        for folder in ("v2", "v3", "v4", "v1/cream", "v1/tint"):
+            assert (pics / folder / f"{key}.webp").exists(), (folder, key)

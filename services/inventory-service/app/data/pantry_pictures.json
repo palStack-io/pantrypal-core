@@ -1,6 +1,6 @@
 {
-"version": 2,
-"note": "Pantry pictures (v2 = Gouache, 2026-12-14): one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
+"version": 4,
+"note": "Pantry pictures (v4 = Gouache, checked again 2026-12-16, team review 2026-12-17): one entry per item, matched by app/pictures.py. Built by scripts/pictures/build_catalog.py from FoodKeeper (CC0) plus household basics. 'withheld': items whose picture did not pass review; picture_key returns None for them so the card draws the icon.",
 "families": {
 "produce": "deep muted sage green",
 "dairy": "deep muted slate blue",
@@ -334,8 +334,7 @@
 39,
 40,
 41,
-42,
-43
+42
 ]
 },
 {
@@ -357,7 +356,6 @@
 47,
 48,
 49,
-50,
 51,
 52,
 53,
@@ -407,7 +405,6 @@
 67,
 69,
 72,
-73,
 74,
 75
 ]
@@ -709,6 +706,17 @@
 117,
 118
 ]
+},
+{
+"key": "chicken_breast",
+"name": "Chicken breast",
+"name_es": "Pechuga de pollo",
+"keywords": [
+"chicken breast"
+],
+"family": "meat",
+"foodkeeper_ids": [],
+"source": "extra"
 },
 {
 "key": "turkey_parts",
@@ -3224,9 +3232,23 @@
 ],
 "family": "frozen",
 "foodkeeper_ids": [
-331,
 365
 ]
+},
+{
+"key": "frozen_mixed_vegetables",
+"name": "Frozen mixed vegetables",
+"name_es": "Vegetales mixtos congelados",
+"keywords": [
+"frozen mixed vegetables",
+"frozen vegetables",
+"mixed vegetables"
+],
+"family": "frozen",
+"foodkeeper_ids": [
+331
+],
+"source": "extra"
 },
 {
 "key": "fresh_pasta",
@@ -4027,6 +4049,17 @@
 "foodkeeper_ids": [
 392
 ]
+},
+{
+"key": "tortilla_chips",
+"name": "Tortilla chips",
+"name_es": "Totopos (tortilla chips)",
+"keywords": [
+"tortilla chips"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
 },
 {
 "key": "pretzels",
@@ -7629,6 +7662,232 @@
 ],
 "family": "produce",
 "foodkeeper_ids": []
+},
+{
+"key": "ground_beef",
+"name": "Ground beef",
+"name_es": "Carne molida de res",
+"keywords": [
+"ground beef"
+],
+"family": "meat",
+"foodkeeper_ids": [
+43
+],
+"source": "extra"
+},
+{
+"key": "ground_pork",
+"name": "Ground pork",
+"name_es": "Carne molida de cerdo",
+"keywords": [
+"ground pork"
+],
+"family": "meat",
+"foodkeeper_ids": [
+73
+],
+"source": "extra"
+},
+{
+"key": "ground_lamb",
+"name": "Ground lamb",
+"name_es": "Carne molida de cordero",
+"keywords": [
+"ground lamb"
+],
+"family": "meat",
+"foodkeeper_ids": [
+50
+],
+"source": "extra"
+},
+{
+"key": "pork_belly",
+"name": "Pork belly",
+"name_es": "Panceta de cerdo",
+"keywords": [
+"pork belly"
+],
+"family": "meat",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "burger_patties",
+"name": "Burger patties",
+"name_es": "Hamburguesas",
+"keywords": [
+"burger patties"
+],
+"family": "meat",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "tuna_steak",
+"name": "Tuna steak",
+"name_es": "Filete de atún",
+"keywords": [
+"tuna steak"
+],
+"family": "seafood",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "black_beans",
+"name": "Black beans",
+"name_es": "Frijoles negros",
+"keywords": [
+"black beans"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "kidney_beans",
+"name": "Kidney beans",
+"name_es": "Frijoles rojos",
+"keywords": [
+"kidney beans"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "chickpeas",
+"name": "Chickpeas",
+"name_es": "Garbanzos",
+"keywords": [
+"chickpeas"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "green_beans",
+"name": "Green beans",
+"name_es": "Judías verdes",
+"keywords": [
+"green beans"
+],
+"family": "produce",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "baked_beans",
+"name": "Baked beans",
+"name_es": "Frijoles horneados",
+"keywords": [
+"baked beans"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "lime",
+"name": "Lime",
+"name_es": "Lima",
+"keywords": [
+"lime"
+],
+"family": "produce",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "spaghetti",
+"name": "Spaghetti",
+"name_es": "Espaguetis",
+"keywords": [
+"spaghetti"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "parmesan",
+"name": "Parmesan",
+"name_es": "Queso parmesano",
+"keywords": [
+"parmesan"
+],
+"family": "dairy",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "mozzarella",
+"name": "Mozzarella",
+"name_es": "Queso mozzarella",
+"keywords": [
+"mozzarella"
+],
+"family": "dairy",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "fish_sauce",
+"name": "Fish sauce",
+"name_es": "Salsa de pescado",
+"keywords": [
+"fish sauce"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "canned_tomatoes",
+"name": "Canned tomatoes",
+"name_es": "Tomates enlatados",
+"keywords": [
+"canned tomatoes"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "canned_vegetables",
+"name": "Canned vegetables",
+"name_es": "Vegetales enlatados",
+"keywords": [
+"canned vegetables"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "hot_dog_buns",
+"name": "Hot dog buns",
+"name_es": "Panes para hot dog",
+"keywords": [
+"hot dog buns"
+],
+"family": "bakery",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
+"key": "dried_cranberries",
+"name": "Dried cranberries",
+"name_es": "Arándanos secos",
+"keywords": [
+"dried cranberries"
+],
+"family": "pantry",
+"foodkeeper_ids": [],
+"source": "extra"
 }
 ],
 "withheld": [

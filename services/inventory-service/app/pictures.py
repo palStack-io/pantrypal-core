@@ -39,10 +39,19 @@ def _words(text: str) -> list[str]:
     return _WORD.findall(_fold(text))
 
 
+# An amount is not part of the food: "Ground beef 80/20" and "Ground beef 1 lb" both end on "beef".
+_UNITS = {"lb", "lbs", "oz", "g", "kg", "ml", "l", "ct", "pk"}
+
+
+def _food_words(name: str | None) -> list[str]:
+    return [w for w in _words(name or "") if w not in _STOP and w not in _UNITS and not w.isdigit()]
+
+
 def _singular(w: str) -> str:
     if len(w) > 4 and w.endswith("ies"):
         return w[:-3] + "y"
-    if len(w) > 3 and w.endswith("es") and w[-3] in "sxz":
+    # "potatoes", "peaches", "radishes", "boxes" lose "es"; "cheeses" and "quiches" only lose "s"
+    if len(w) > 4 and w.endswith(("oes", "ches", "shes", "sses", "xes", "zes")) and w != "quiches":
         return w[:-2]
     if len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
         return w[:-1]
@@ -75,26 +84,49 @@ _WEAK_KEYWORDS = {"box", "boxes", "pouch", "pouches", "can", "cans", "jar", "jar
 ALIASES = {
     # Everyday names FoodKeeper does not list, checked against the demo's 96 items (2026-11-29). FoodKeeper's own
     # keyword lists are NOT used: they put "lemon" on chiffon pies and "spinach" on canned goods.
-    "chicken_parts": ["chicken thigh", "chicken drumstick", "chicken wing", "chicken breast", "chicken leg"],
+    "chicken_parts": ["chicken thigh", "chicken drumstick", "chicken wing", "chicken leg"],
+    "chicken_breast": ["chicken breast"],
     "chicken_nuggets_patties": ["chicken tenders", "chicken nuggets", "chicken strips"],
-    "beef": ["ground beef", "steak", "beef mince", "minced beef"],
+    "beef": ["steak", "beef steak"],
+    "ground_beef": ["ground beef", "minced beef", "beef mince", "hamburger meat"],
+    "ground_pork": ["ground pork", "minced pork", "pork mince"],
+    "ground_lamb": ["ground lamb", "minced lamb", "lamb mince"],
+    "ground_turkey_or_chicken": ["ground turkey", "ground chicken", "turkey mince", "chicken mince", "minced turkey",
+                                 "minced chicken"],
+    "burger_patties": ["burger patties", "beef patties", "hamburger patties", "beef burgers"],
+    "hot_dog_buns": ["hot dog buns", "hot dog rolls"],
+    "tuna_steak": ["tuna steak", "ahi tuna"],
+    "fish_sauce": ["fish sauce"],
+    "egg_substitutes": ["egg whites", "liquid egg whites"],
+    "chicken_broth_stock_consomm": ["chicken stock", "chicken broth"],
     "bananas": ["banana"],
     "milk": ["whole milk", "skim milk", "leche"],
     "eggs": ["egg", "huevos"],
-    "cheese": ["cheddar", "cheddar cheese", "parmesan", "parmesan cheese", "swiss cheese", "mozzarella", "queso"],
-    "citrus_fruit": ["lime", "limes", "orange", "oranges", "grapefruit"],  # lemons have their own picture since v2
+    "cheese": ["cheddar", "cheddar cheese", "swiss cheese", "queso"],
+    "parmesan": ["parmesan", "parmesan cheese", "parmigiano reggiano"],
+    "mozzarella": ["mozzarella", "mozzarella cheese", "fresh mozzarella"],
+    "citrus_fruit": ["orange", "oranges", "grapefruit"],  # lemons have their own picture since v2, limes since v3
     "greens": ["spinach", "collard greens", "chard"],
     "corn_on_the_cob": ["corn", "sweet corn", "maiz"],
-    "beans": ["black beans", "kidney beans", "pinto beans", "chickpeas", "garbanzo beans", "cannellini beans"],
+    "beans": ["beans", "dried beans", "pinto beans", "cannellini beans", "navy beans", "white beans", "butter beans"],
+    "black_beans": ["black beans"],
+    "kidney_beans": ["kidney beans", "red beans"],
+    "chickpeas": ["chickpeas", "garbanzo beans", "garbanzos", "garbanzo"],
+    "green_beans": ["green beans", "string beans", "french beans"],
+    "baked_beans": ["baked beans"],
+    "coffee": ["coffee beans"],
+    "peas": ["peas", "green peas"],
     "rice": ["jasmine rice", "basmati rice", "brown rice", "white rice", "arroz"],
-    "pasta": ["penne", "spaghetti", "fusilli", "macaroni", "linguine", "noodles"],
+    "pasta": ["penne", "fusilli", "macaroni", "rigatoni", "noodles"],
+    "spaghetti": ["spaghetti", "linguine", "angel hair", "spaghettini"],
     "oats": ["oatmeal", "rolled oats"],
     "hot_sauce": ["sriracha", "tabasco"],
     "spice_spices": ["mixed spices", "spice mix"],
     "red_pepper_flakes": ["chili flakes", "crushed red pepper", "chilli flakes"],
     "smoked_paprika": ["pimenton", "pimentón"],
     "spaghetti_sauce": ["pasta sauce", "marinara", "marinara sauce"],
-    "potato_chips": ["tortilla chips", "chips", "crisps"],
+    "potato_chips": ["chips", "crisps"],
+    "tortilla_chips": ["tortilla chips", "corn chips", "totopos", "nacho chips"],
     "chocolate": ["chocolate chips", "cocoa nibs"],
     "oils": ["vegetable oil", "olive oil", "extra virgin olive oil", "sunflower oil"],
     "vinegar": ["apple cider vinegar", "white vinegar", "rice vinegar", "red wine vinegar"],
@@ -102,6 +134,17 @@ ALIASES = {
     "bread": ["sandwich bread", "loaf"],
     "seasoning_blends": ["herbes de provence", "taco seasoning"],
     "pure_vanilla_extract": ["vanilla extract"],
+    "canned_tomatoes": ["canned tomatoes", "tinned tomatoes", "crushed tomatoes", "diced tomatoes", "chopped tomatoes",
+                        "peeled tomatoes"],
+    "dried_cranberries": ["dried cranberries", "craisins"],
+    # team review 2026-12-17: canned and frozen vegetables shared the plain "vegetables" picture
+    "canned_vegetables": ["canned vegetables", "canned mixed vegetables", "canned assorted vegetables",
+                          "tinned vegetables", "tinned mixed vegetables"],
+    "frozen_mixed_vegetables": ["frozen mixed vegetables", "frozen vegetables", "frozen vegetable mix",
+                                "frozen vegetables mix", "mixed vegetables", "frozen veg"],
+    # made from a food, but not that food
+    "cornstarch": ["potato starch"],
+    "tomato_sauce": ["tomato puree", "passata"],
     "fatty_fish": ["salmon", "smoked salmon", "mackerel", "trout"],
 }
 
@@ -142,7 +185,7 @@ def picture_key(name: str | None, foodkeeper_id: int | None = None) -> str | Non
 
 def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
     by_fk, phrases = _index()
-    words = [w for w in _words(name or "") if w not in _STOP]
+    words = _food_words(name)
     exact = dict(phrases).get(tuple(words)) if words else None
     if exact:
         return exact  # the whole name is a known name: "Salsa" is salsa even if an estimate filed it under dips
@@ -151,7 +194,7 @@ def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
         if fk_key not in _GROUP_KEYS:
             return fk_key
         # a FoodKeeper row shared by several foods (256 = lemons, limes, oranges...) must not hide a food with its own
-        # picture: "Organic Lemons" with id 256 is the lemon (2026-12-14, v2 added lemon), "Limes" stays citrus
+        # picture: "Organic Lemons" with id 256 is the lemon (2026-12-14), "Clementines" stays citrus
         named = _best_phrase(words)
         return named[0] if named and named[1] and named[0] != fk_key else fk_key
     if not words:
@@ -161,7 +204,8 @@ def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
 
 
 # Catalogue keys that stand for a FoodKeeper row covering several foods; a name match to one of those foods wins.
-_GROUP_KEYS = {"citrus_fruit"}
+_GROUP_KEYS = {"citrus_fruit", "beef", "pork", "lamb", "chicken_parts", "beans", "beans_and_peas", "cheese", "pasta", "tomatoes",
+               "fish", "cranberries", "canned_goods", "fatty_fish", "tuna"}
 
 
 def _best_phrase(words: list[str]) -> tuple[str, bool] | None:

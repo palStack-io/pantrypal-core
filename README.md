@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/inventory.png" alt="The inventory: each item with a picture, where it is kept and the days left before it expires, soonest first; a check-in card and the Use these first panel at the top" width="900">
+  <img src="docs/screenshots/inventory.png" alt="The inventory: each item with its drawn picture, where it is kept and the days left before it expires, soonest first; a check-in card and the Use these first panel at the top" width="900">
 </p>
 
 pantryPal is a pantry tracker you run on your own server. Type in what you buy, see what is about to expire,
@@ -87,7 +87,7 @@ No install at all? The **[live demo](https://pantrydemo.palstack.io)** shows the
 | | pantryPal Core (this repo, self-hosted) | Hosted pantryPal (palstack.io) |
 |---|---|---|
 | Inventory, barcode lookup, expiry tracking, locations, categories, QR labels | Yes | Yes |
-| Item pages, your own item photos, dates from USDA FoodKeeper, storage tips, the weekly check-in | Yes | Yes |
+| Item pages, drawn item pictures, your own item photos, dates from USDA FoodKeeper, storage tips, the weekly check-in | Yes | Yes |
 | Shopping list by store and aisle, works offline | Yes | Yes |
 | Recipes by hand, from a link or from Mealie or Tandoor; cooking mode | Yes | Yes |
 | Meal plan with suggestions from your own recipes, leftovers and meal times | Yes | Yes |
@@ -112,6 +112,10 @@ Everything in Core stays open source and complete. The hosted edition funds this
 - **Barcode lookup through the API.** Add an item to `POST /api/items` with a barcode (Home Assistant, a script, the
   phone app) and the product details come from Open Food Facts, with a UPCitemDB fallback, cached for 30 days. The
   web app does not look up barcodes.
+- **Drawn item pictures.** About 540 everyday foods and household basics have a gouache painting of their own, shipped
+  with pantryPal and matched by the item's name ("Tortilla chips", "Frozen mixed vegetables"); anything else shows its
+  category icon. Drawn locally with an open model (FLUX.2 klein, Apache-2.0); how they are made and checked is in
+  [`scripts/pictures/README.md`](scripts/pictures/README.md).
 - **Item pages.** Each item's dates, where it is kept, what you paid and where, and a photo you take yourself.
 - **Dates you can trust.** The printed date comes first. With none, a name that clearly matches a
   [USDA FoodKeeper](https://catalog.data.gov/dataset/fsis-foodkeeper-data) product gets an "about" date, marked as an
