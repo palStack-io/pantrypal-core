@@ -1,5 +1,5 @@
 {
- "note": "v2 Gouache redraws chosen by eye 2026-12-14: these items (and lemon, which build_catalog.py does not list yet) use this subject and seed instead of build_catalog.py's subject with seed 11. tube_cans keeps its first render; macadamias is withheld. 2026-12-16 (v3): 180 more, after a second check by eye; tube_cans was redrawn too. \"model\": \"codex\" marks the 12 that FLUX could not draw.",
+ "note": "v2 Gouache redraws chosen by eye 2026-12-14: these items (and lemon, which build_catalog.py does not list yet) use this subject and seed instead of build_catalog.py's subject with seed 11. tube_cans keeps its first render; macadamias is withheld. 2026-12-16 (v3): 180 more, after a second check by eye; tube_cans was redrawn too. \"model\": \"codex\" marks the 12 that FLUX could not draw. 2026-12-17 (v4, team review): 9 more (peppers, broccoli, shrimp, breadcrumbs, paper towels, toilet paper redrawn; tortilla_chips, canned_vegetables, frozen_mixed_vegetables new), best of 8 seeds after the vision check in scripts/pictures/harness/.",
  "items": {
   "sports_drink": {
    "subject": "a plain unlabelled clear plastic bottle of bright blue sports drink with a white cap, no label at all",
@@ -266,8 +266,8 @@
    "seed": 11
   },
   "breadcrumbs": {
-   "subject": "a small bowl filled with fine dry golden breadcrumbs like coarse sand, a spoonful scattered beside it, a small slice of bread behind",
-   "seed": 23
+   "subject": "a small plain white bowl filled with fine dry golden breadcrumbs like coarse sand, a small pinch of crumbs scattered beside the bowl",
+   "seed": 42
   },
   "buckwheat": {
    "subject": "a wooden scoop of small brown triangular pyramid-shaped buckwheat groats, tiny grains scattered",
@@ -674,8 +674,8 @@
    "seed": 11
   },
   "shrimp_crayfish": {
-   "subject": "three raw shrimp, curved grey-pink bodies with segmented shells, tails and long thin antennae, no claws",
-   "seed": 11
+   "subject": "three raw shrimp lying side by side in a neat row, each one fully separate with a gap between them: a curved grey-pink body with a segmented shell and a fanned tail, no claws",
+   "seed": 51
   },
   "black_beans": {
    "subject": "a small bowl of shiny small black beans, a few scattered in front",
@@ -836,6 +836,34 @@
   "chicken_breast": {
    "subject": "two raw boneless skinless chicken breasts on a white butcher tray, smooth plump teardrop-shaped pale pink fillets, no bones, no skin, no drumsticks",
    "model": "codex"
+  },
+  "tortilla_chips": {
+   "subject": "a small plain bowl of crisp corn tortilla chips: flat golden-yellow triangles with three straight edges and slightly toasted corners, a few loose triangles lying beside the bowl",
+   "seed": 11
+  },
+  "peppers": {
+   "subject": "three whole bell peppers standing apart in a row with a clear gap of cream background between each one: one red, one yellow and one green, each with its own short green stem",
+   "seed": 23
+  },
+  "broccoli_and_broccoli_raab_rapini": {
+   "subject": "one single head of fresh broccoli on its own: a dense domed crown of tiny dark green florets on one thick pale green stalk",
+   "seed": 42
+  },
+  "canned_vegetables": {
+   "subject": "a tall cylindrical plain unprinted silver food can with its lid opened back, filled to the top with diced orange carrots, round green peas, yellow corn kernels and short cut green beans",
+   "seed": 42
+  },
+  "frozen_mixed_vegetables": {
+   "subject": "a small plain bowl heaped with frozen mixed vegetables: tiny orange carrot cubes, round green peas, yellow corn kernels and short cut green bean pieces, all lightly dusted with white frost crystals",
+   "seed": 11
+  },
+  "paper_towels": {
+   "subject": "one tall roll of white paper towels standing upright on a simple wooden holder, taller than it is wide, the loose end of the roll hanging down in front showing a dotted tear line and a soft quilted pattern",
+   "seed": 51
+  },
+  "toilet_paper": {
+   "subject": "one short squat roll of soft white toilet paper lying on its side, wider than it is tall, a long strip of paper unrolled across the ground in front of it, a small brown cardboard tube in the middle",
+   "seed": 7
   }
  }
 }

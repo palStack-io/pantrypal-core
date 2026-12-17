@@ -65,7 +65,7 @@ repository's licence.
 
 The team picked style B, Gouache, from the 2026-12-13 picture-style page (`pantrypal/docs/design/2026-12-13-picture-styles/`
 in the monorepo) to replace the AI studio photos. v2 is **one picture per item for both themes**: a flat gouache painting on
-warm cream (`#FAF6F0`), so dark mode shows it as a cream tile. Served at `/pictures/v2/<key>.webp` (the web app uses v3 since 2026-12-16) (512 px, WebP q82).
+warm cream (`#FAF6F0`), so dark mode shows it as a cream tile. Served at `/pictures/v2/<key>.webp` (the web app uses v3 since 2026-12-16 and v4 since 2026-12-17) (512 px, WebP q82).
 v1 (cream + tint photos) stays on the server for phone builds that still ask for it; lemon and quail were added to v1 as
 copies of their v2 picture so an older phone never asks for a missing file.
 
@@ -98,3 +98,25 @@ labelled sheets: 90 showed the wrong food or a broken drawing, 72 were weak. v3 
   chickpeas; a scoop or spoon gives them scale. Birds: "roasted, like a miniature roast chicken", or they come out alive.
 - **Matching:** singular and plural agree ("potato" used to find nothing), amounts are ignored ("Ground beef 1 lb"), and a
   shared FoodKeeper row gives way to a food with its own picture (`_GROUP_KEYS` in `pictures.py`).
+
+## v4: the team review (2026-12-17)
+
+The team looked at the demo and named seven problems: tortilla chips looked like potato slices, the bell peppers ran into
+each other, the broccoli had a cabbage beside it, one shrimp sat inside another, the breadcrumbs had a spoon and bread
+behind the bowl, canned and frozen mixed vegetables showed the same sack of carrots, and paper towels and toilet paper
+were the same white rolls. v4 = v3 with 6 pictures redrawn and 3 new items (545 files).
+
+- **Redrawn:** `peppers` (three apart, a gap between each), `broccoli_and_broccoli_raab_rapini` (one head only; the
+  "and rapini" in the key drew a second vegetable), `shrimp_crayfish` (three curled shrimp, none touching), `breadcrumbs`
+  (bowl only), `paper_towels` (one tall roll on a stand), `toilet_paper` (one squat roll, paper unrolled).
+- **New items:** `tortilla_chips` (it used to fall back to `potato_chips`), `canned_vegetables` (open plain tin, the
+  `canned_tomatoes` pattern) and `frozen_mixed_vegetables` (a frosty bowl; FoodKeeper 331, the frozen "Vegetables" row,
+  points here now; 365 is baby food and stays on `vegetables`). Aliases in `pictures.py`; the new keys are copied into
+  v1 cream and tint, v2 and v3 so older phone builds never ask for a missing file.
+- **The harness** (`harness/`, Harun 2026-12-17: no prompt-only pictures): `briefs.json` holds each subject and its checks
+  ("Do any of the peppers touch?" -> no). On llm: `python3 render.py briefs.json out` (8 seeds each, the v2 `STYLE`),
+  `python3 check.py briefs.json out` (Ollama `qwen3-vl:8b-instruct`, the team's complaint as a question plus common checks:
+  no writing, nothing fused, painted, cream background), `python3 sheet.py out sheets`, then pick by eye from the PASSes.
+  71 of 72 passed; the eye still threw out 7 toilet-paper renders the checker passed (a loose cardboard tube beside the
+  roll), so the checker filters and the eye decides. Chosen seeds are in `gouache_overrides.json`.
+- Run 2026-12-17 on llm in `~/pantry-images/team-review-2026-12-17/`.
