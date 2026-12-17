@@ -832,6 +832,10 @@
   "plastic_wrap": {
    "subject": "a roll of clear plastic wrap with a transparent shiny sheet pulled out from it",
    "model": "codex"
+  },
+  "chicken_breast": {
+   "subject": "two raw boneless skinless chicken breasts on a white butcher tray, smooth plump teardrop-shaped pale pink fillets, no bones, no skin, no drumsticks",
+   "model": "codex"
   }
  }
 }

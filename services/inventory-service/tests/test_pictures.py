@@ -156,6 +156,7 @@ def test_a_shared_foodkeeper_row_does_not_hide_a_named_food(name, fk, key):
 # ── 2026-12-16 picture check (Harun: "minced beef is a slab") ───────────────────────────────────────────────────
 @pytest.mark.parametrize("name,key", [
     # minced meat is not a steak or a chop
+    ("Chicken Breast", "chicken_breast"), ("Boneless skinless chicken breasts", "chicken_breast"),
     ("Minced beef", "ground_beef"), ("Ground Beef 80/20", "ground_beef"), ("Ground pork", "ground_pork"),
     ("Minced lamb", "ground_lamb"), ("Pork belly", "pork_belly"), ("Beef steak", "beef"), ("Burger patties", "burger_patties"),
     ("Tuna steak", "tuna_steak"), ("Canned tuna", "tuna"),
@@ -179,6 +180,7 @@ def test_everyday_names_do_not_borrow_another_foods_picture(name, key):
 
 
 @pytest.mark.parametrize("name,fk,key", [
+    ("Chicken Breast", 116, "chicken_breast"), ("Chicken thighs", 116, "chicken_parts"),
     ("Lean ground beef 1 lb", 43, "ground_beef"), ("Something minced", 43, "ground_beef"), ("Ribeye", 34, "beef"),
     ("Organic black beans", 333, "black_beans"), ("Store beans", 333, "beans"),
     ("Grated parmesan", 4, "parmesan"), ("Barilla spaghetti", 335, "spaghetti"), ("Sharp cheddar", 3, "cheese"),

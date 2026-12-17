@@ -708,6 +708,17 @@
 ]
 },
 {
+"key": "chicken_breast",
+"name": "Chicken breast",
+"name_es": "Pechuga de pollo",
+"keywords": [
+"chicken breast"
+],
+"family": "meat",
+"foodkeeper_ids": [],
+"source": "extra"
+},
+{
 "key": "turkey_parts",
 "name": "Turkey parts",
 "name_es": "Partes de pavo",

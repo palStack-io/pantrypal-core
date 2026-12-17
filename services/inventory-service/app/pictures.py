@@ -84,7 +84,8 @@ _WEAK_KEYWORDS = {"box", "boxes", "pouch", "pouches", "can", "cans", "jar", "jar
 ALIASES = {
     # Everyday names FoodKeeper does not list, checked against the demo's 96 items (2026-11-29). FoodKeeper's own
     # keyword lists are NOT used: they put "lemon" on chiffon pies and "spinach" on canned goods.
-    "chicken_parts": ["chicken thigh", "chicken drumstick", "chicken wing", "chicken breast", "chicken leg"],
+    "chicken_parts": ["chicken thigh", "chicken drumstick", "chicken wing", "chicken leg"],
+    "chicken_breast": ["chicken breast"],
     "chicken_nuggets_patties": ["chicken tenders", "chicken nuggets", "chicken strips"],
     "beef": ["steak", "beef steak"],
     "ground_beef": ["ground beef", "minced beef", "beef mince", "hamburger meat"],
@@ -197,8 +198,8 @@ def _match(name: str | None, foodkeeper_id: int | None) -> str | None:
 
 
 # Catalogue keys that stand for a FoodKeeper row covering several foods; a name match to one of those foods wins.
-_GROUP_KEYS = {"citrus_fruit", "beef", "pork", "lamb", "beans", "beans_and_peas", "cheese", "pasta", "tomatoes", "fish",
-               "cranberries", "canned_goods", "fatty_fish", "tuna"}
+_GROUP_KEYS = {"citrus_fruit", "beef", "pork", "lamb", "chicken_parts", "beans", "beans_and_peas", "cheese", "pasta", "tomatoes",
+               "fish", "cranberries", "canned_goods", "fatty_fish", "tuna"}
 
 
 def _best_phrase(words: list[str]) -> tuple[str, bool] | None:
